@@ -56,6 +56,12 @@
       "url": "https://github.com/ventoy/espack/releases/download/v1.2/espack-1.2.zip",
       "sha256": "6a7542cdcabb86c34a92c788a5e15c6715955c1dd5b9f07fcb1c6715f9803ef3",
       "note": "Ventoy espack：把目录打包成 ESP 磁盘镜像"
+    },
+    "ocbinarydata_resources": {
+      "version": "OcBinaryData c97da35b",
+      "url": "https://github.com/acidanthera/OcBinaryData/archive/c97da35bc2e0f3905c70a99c9e0ff22435cbf0a7.zip",
+      "sha256": "174f77fe82168e8eb1a15cd56b788b85fcd4ad073972b2a90489055575a774e1",
+      "note": "OpenCanopy 图形主题与字体（Resources/Font、Resources/Image/Acidanthera/Chardonnay）"
     }
   }
 }

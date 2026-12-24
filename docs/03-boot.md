@@ -25,6 +25,7 @@
 | `ExFatDxe.efi` | `Drivers` | 读取 exFAT 卷（Ventoy A 模式读取 Recovery）；来自 OcBinaryData |
 | `Ps2KeyboardDxe.efi` | `Drivers` | 在 OpenCore/OpenShell 阶段提供内置 PS/2 键盘 |
 | `OpenRuntime.efi` | `Drivers` | OpenCore 运行时服务（必需） |
+| `OpenCanopy.efi` | `Drivers` | 图形化 Picker（主题资源在 `Resources/`） |
 | `ResetNvramEntry.efi` | `Drivers` | Picker 中的清空 NVRAM 入口 |
 | `OpenShell.efi` | `Tools` | 故障时进入 UEFI Shell 检查/替换文件 |
 
@@ -76,7 +77,9 @@
 
 ## 7. Picker 与调试
 
-- `PickerMode=Builtin`，`ShowPicker=true`，`HideAuxiliary=false`，`Timeout=10`；
+- `PickerMode=External`，使用 `OpenCanopy.efi` 图形化界面，主题 `Acidanthera\Chardonnay`；
+- `PickerAttributes=17`，`ShowPicker=true`，`HideAuxiliary=false`，`Timeout=10`；
+- 主题资源位于 `EFI/OC/Resources/Font` 和 `EFI/OC/Resources/Image/Acidanthera/Chardonnay`；
 - `ScanPolicy=0`，允许扫描 USB 上的 Recovery；
 - `Misc → Debug`：`Target=67`、`SysReport=true`、`AppleDebug=true`、`ApplePanic=true`；
 - 日志会写入 EFI 分区根目录并可能包含机器标识，只保存在本地 U 盘，不提交。

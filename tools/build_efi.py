@@ -29,7 +29,7 @@ def main() -> int:
         raise SystemExit("缺少上游依赖，请先运行: python3 tools/fetch_deps.py")
 
     # 清理生成目录（保留由 build-acpi 生成的内容稍后重建）
-    for sub in ["BOOT", "OC/Drivers", "OC/Tools", "OC/Kexts"]:
+    for sub in ["BOOT", "OC/Drivers", "OC/Tools", "OC/Kexts", "OC/Resources"]:
         target = EFI / sub
         if target.exists():
             shutil.rmtree(target)
@@ -41,8 +41,13 @@ def main() -> int:
 
     for drv in ["OpenHfsPlus.efi", "Ps2KeyboardDxe.efi", "OpenRuntime.efi", "ResetNvramEntry.efi"]:
         shutil.copy2(oc / "X64/EFI/OC/Drivers" / drv, OC / "Drivers" / drv)
-    shutil.copy2(DEPS / "exfatdxe" / "ExFatDxe.efi", OC / "Drivers" / "ExFatDxe.efi")
+    shutil.copy2(oc / "X64/EFI/OC/Drivers/OpenCanopy.efi", OC / "Drivers/OpenCanopy.efi")
+    shutil.copy2(DEPS / "exfatdxe" / "ExFatDxe.efi", OC / "Drivers/ExFatDxe.efi")
     shutil.copy2(oc / "X64/EFI/OC/Tools/OpenShell.efi", OC / "Tools/OpenShell.efi")
+
+    res_src = DEPS / "ocbinarydata_resources" / "OcBinaryData-c97da35bc2e0f3905c70a99c9e0ff22435cbf0a7" / "Resources"
+    shutil.copytree(res_src / "Font", OC / "Resources/Font")
+    shutil.copytree(res_src / "Image/Acidanthera/Chardonnay", OC / "Resources/Image/Acidanthera/Chardonnay")
 
     kexts = [
         (DEPS / "lilu" / "Lilu.kext", "Lilu.kext"),

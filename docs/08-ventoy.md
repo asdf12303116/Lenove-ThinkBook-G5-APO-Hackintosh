@@ -42,7 +42,7 @@ build/OpenCore-EFI.img
 
 - ESP 卷标：`OCEFI`
 - 额外预留：128 MiB
-- 总大小约 139 MiB
+- 总大小约 142 MiB（加入 OpenCanopy 主题资源后）
 - 依赖：`espack`（已由 `fetch_deps.py` 下载）
 
 espack 只能生成 FAT12/FAT16，不能生成 FAT32。之前默认的 `-e 16` 会生成 FAT12；现在默认 `-e 128`，明确生成 FAT16。
@@ -113,8 +113,9 @@ Ventoy 数据分区（exFAT）
 - 启动 U 盘时选择 UEFI 模式的 Ventoy；
 - 先选择 `OpenCore-EFI.img`（GPT + FAT16）；
 - 若报 `No bootfile found for UEFI`，再选择 `OpenCore-EFI-fat32.img`（GPT + FAT32）；
-- 进入 OpenCore Picker 后应能看到 Recovery 条目；
-- 首次进入 Picker 可执行一次 `Reset NVRAM`。
+- 进入 OpenCanopy 图形 Picker 后应能看到 Recovery 图标/条目；
+- 首次进入 Picker 可执行一次 `Reset NVRAM`；
+- 如果看不到 Recovery，先用 `UEFI Shell` 的 `map -r` 检查 exFAT 卷，再用 B 模式 `OpenCore-Recovery.img` 对照。
 
 ## 6. 日志
 

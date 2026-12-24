@@ -11,7 +11,7 @@
 | VoodooPS2Controller 2.3.7 | https://github.com/acidanthera/VoodooPS2 | 见 `LICENSES/VoodooPS2.txt` |
 | VoodooI2C 2.9.1（含 VoodooI2CHID） | https://github.com/VoodooI2C/VoodooI2C | 见 `LICENSES/VoodooI2C.txt` |
 | RealtekRTL8111 3.0.0 | https://github.com/Mieze/RTL8111_driver_for_OS_X | GPLv2（`LICENSES/RealtekRTL8111.txt`） |
-| ExFatDxe.efi（OcBinaryData c97da35b） | https://github.com/acidanthera/OcBinaryData | Apple Boot Camp 来源，OcBinaryData 未附独立许可证文件（`LICENSES/ExFatDxe.txt`） |
+| OcBinaryData c97da35b | https://github.com/acidanthera/OcBinaryData | Apple Boot Camp exFAT 驱动（`ExFatDxe.efi`）及 OpenCanopy 主题/字体资源；未附独立许可证文件（`LICENSES/ExFatDxe.txt`） |
 | espack 1.2 | https://github.com/ventoy/espack | GPLv2（`LICENSES/espack.txt`） |
 | AppleMCEReporterDisabler 1.2 | 社区 codeless kext（XLNC），Info.plist 参考公开配置 | 原说明见 `src/kexts/.../Info.plist` |
 

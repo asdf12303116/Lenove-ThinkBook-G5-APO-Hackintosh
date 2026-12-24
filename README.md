@@ -10,7 +10,7 @@
 
 | 项目 | 值 |
 | --- | --- |
-| OpenCore | 1.0.8 |
+| OpenCore | 1.0.8，OpenCanopy 图形 Picker（`Acidanthera\Chardonnay`） |
 | 目标 macOS | 26.7.2 (25G332)，与 nullarc v0.12.0 基线对齐 |
 | SMBIOS | MacBookPro16,1（模板中为空，构建时本地生成） |
 | CPU | AMD Ryzen 7 7840H（8C/16T，Zen 4） |
@@ -52,7 +52,7 @@ python3 tools/personalize.py          # 生成唯一 SMBIOS，输出 build/EFI
 python3 tools/make_ventoy_img.py
 ```
 
-默认生成 **GPT + FAT16** 镜像 `build/OpenCore-EFI.img`（额外预留 128 MiB，约 139 MiB）。把它和 `com.apple.recovery.boot/` 一起放到 Ventoy exFAT 数据分区根目录，从 Ventoy 主菜单选择 `OpenCore-EFI.img`。该镜像通过 `ExFatDxe.efi` 读取 exFAT 上的 Recovery。
+默认生成 **GPT + FAT16** 镜像 `build/OpenCore-EFI.img`（额外预留 128 MiB，约 142 MiB）。把它和 `com.apple.recovery.boot/` 一起放到 Ventoy exFAT 数据分区根目录，从 Ventoy 主菜单选择 `OpenCore-EFI.img`。该镜像通过 `ExFatDxe.efi` 读取 exFAT 上的 Recovery。
 
 如果仍报 `No bootfile found for UEFI`，再生成 GPT + FAT32 备用镜像（需要 `dosfstools`、`mtools`、`gdisk`）：
 
