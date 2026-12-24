@@ -6,6 +6,6 @@
 - 添加 `SSDT-CPUR`、`SSDT-USBX`、`SSDT-XOSI` 源文件；
 - 添加 OpenCore 1.0.8 配置模板：AMD 26.x 内核补丁、MacBookPro16,1 SMBIOS 占位、Recovery 调试参数；
 - 添加基础输入栈：PS/2 键盘、VoodooI2C + VoodooI2CHID 触摸板、VoodooPS2 键盘；
-- 添加 RTL8168 有线网卡和 NVMeFix；
+- 按 Recovery 最小集保留基础输入和有线网卡，不启用 NVMeFix、RestrictEvents 等非引导必需项；SIP 保持默认；
 - 添加依赖锁文件、构建/校验/生成 SMBIOS 脚本和文档；
 - `ocvalidate 1.0.8` 静态校验通过；尚未实机启动。

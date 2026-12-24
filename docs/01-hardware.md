@@ -10,7 +10,7 @@
 | 内存 | 32 GiB LPDDR5-6400 | 无需额外内存补丁 |
 | 核显 | Radeon 780M `1002:15BF`，UMA 4096 MiB | 本阶段只用固件帧缓冲；后续接 nullarc |
 | 屏幕 | 16" 2560x1600 120Hz eDP（LEN160WQ） | Recovery 阶段依赖 OpenCore 控制台/GOP |
-| NVMe | UMIS RPEYJ1T24MKN2QWY 1TB，PCIe 4.0 x4 | 启用 NVMeFix；本阶段不写入内置盘 |
+| NVMe | UMIS RPEYJ1T24MKN2QWY 1TB，PCIe 4.0 x4 | 本阶段不加载 NVMeFix，使用原生 `IONVMeFamily`；不写入内置盘 |
 | 有线网卡 | Realtek RTL8168 `10EC:8168` | 启用 RealtekRTL8111，便于 Recovery 联网安装 |
 | 无线网卡 | MediaTek MT7921 `14C3:7961` | macOS 无现成稳定驱动，本阶段不处理 |
 | 音频 | AMD HDEF + Realtek ALC257（`10EC:0257`） | 本阶段不处理 |

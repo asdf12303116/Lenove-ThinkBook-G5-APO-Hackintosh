@@ -17,7 +17,7 @@
 | GPU | Radeon 780M `1002:15BF`，本阶段**不加载** nullarc 内核驱动 |
 | 输入 | 内置 PS/2 键盘、`PNP0C50` I2C HID 触摸板、USB 键鼠 |
 | 网络 | 仅启用 Realtek RTL8168 有线网卡；MT7921 无线暂不支持 |
-| 存储 | NVMeFix 已启用；不修改内置盘 EFI |
+| 存储 | 不加载 NVMeFix，使用原生 `IONVMeFamily`；不修改内置盘 EFI |
 
 本阶段**不启用**：声卡、Wi-Fi/蓝牙、电池、触控板手势以外的精密调校、睡眠、780M 图形加速。GPU 后续使用 [AgnoyZ/nullarc](https://github.com/AgnoyZ/nullarc)，接入步骤见 [docs/07-nullarc.md](docs/07-nullarc.md)。
 

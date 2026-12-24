@@ -36,19 +36,17 @@
 | 1 | `Lilu.kext` | 内核补丁框架 | 必需 |
 | 2 | `VirtualSMC.kext` | 模拟 SMC | 必需 |
 | 3 | `AppleMCEReporterDisabler.kext` | 屏蔽 `AppleIntelMCEReporter` | codeless，无二进制 |
-| 4 | `RestrictEvents.kext` | CPU 名称/更新事件处理 | 配合 NVRAM `revcpu` 等 |
-| 5 | `ForgedInvariant.kext` | 稳定 AMD TSC | 避免多核时间漂移 |
-| 6 | `NVMeFix.kext` | NVMe APST/电源修复 | UMIS NVMe 可能受益 |
-| 7 | `VoodooPS2Controller.kext` | PS/2 控制器 | 仅键盘插件被单独加载 |
-| 8 | `…/VoodooPS2Keyboard.kext` | 内置键盘 | 不加载 PS2 鼠标/触摸板插件 |
-| 9 | `…/VoodooI2CServices.kext` | I2C 服务 | 来自 `VoodooI2C.kext` 内置插件 |
-| 10 | `…/VoodooGPIO.kext` | GPIO 中断/引脚 | 对应 `_SB.GPIO` |
-| 11 | `…/VoodooInput.kext` | 输入事件聚合 | 仅使用 VoodooI2C 这一份 |
-| 12 | `VoodooI2C.kext` | I2C 总线 | 对应 `_SB.I2CA` |
-| 13 | `VoodooI2CHID.kext` | I2C HID 设备 | 按 `PNP0C50` 匹配本机活动的触摸板设备 |
-| 14 | `RealtekRTL8111.kext` | RTL8168 有线网卡 | 便于 Recovery 联网安装 |
+| 4 | `ForgedInvariant.kext` | 稳定 AMD TSC | 避免多核时间漂移 |
+| 5 | `VoodooPS2Controller.kext` | PS/2 控制器 | 仅键盘插件被单独加载 |
+| 6 | `…/VoodooPS2Keyboard.kext` | 内置键盘 | 不加载 PS2 鼠标/触摸板插件 |
+| 7 | `…/VoodooI2CServices.kext` | I2C 服务 | 来自 `VoodooI2C.kext` 内置插件 |
+| 8 | `…/VoodooGPIO.kext` | GPIO 中断/引脚 | 对应 `_SB.GPIO` |
+| 9 | `…/VoodooInput.kext` | 输入事件聚合 | 仅使用 VoodooI2C 这一份 |
+| 10 | `VoodooI2C.kext` | I2C 总线 | 对应 `_SB.I2CA` |
+| 11 | `VoodooI2CHID.kext` | I2C HID 设备 | 按 `PNP0C50` 匹配本机活动的触摸板设备 |
+| 12 | `RealtekRTL8111.kext` | RTL8168 有线网卡 | 便于 Recovery 联网安装 |
 
-本阶段**没有**：`PhxBringup`、`PhxCPPC`、`NMTrust`、`AMFIPass`、`AppleALC`、`VoodooHDA`、`AirportMtkWlan`、`SMCBatteryManager`、USB 端口映射、xHCI 专用补丁。它们分别属于 GPU/音频/无线/电池/后续 USB 调优阶段。
+本阶段**没有**：`RestrictEvents`、`NVMeFix`、`PhxBringup`、`PhxCPPC`、`NMTrust`、`AMFIPass`、`AppleALC`、`VoodooHDA`、`AirportMtkWlan`、`SMCBatteryManager`、USB 端口映射、xHCI 专用补丁。`RestrictEvents` 只影响 CPU 名称和更新事件，`NVMeFix` 只影响内置 NVMe 电源管理，二者都延后到安装成功后按需加回。
 
 ## 5. 内核补丁与 Quirks
 
@@ -66,15 +64,14 @@
 `boot-args`：
 
 ```text
--v keepsyms=1 debug=0x100 revpatch=cpuname,sbvmm -vi2c-force-polling
+-v keepsyms=1 debug=0x100 -vi2c-force-polling
 ```
 
 - `-v keepsyms=1 debug=0x100`：首轮排查必须保留；
-- `revpatch=cpuname,sbvmm`：RestrictEvents 使用；
 - `-vi2c-force-polling`：让 VoodooI2C 走轮询，降低本机 GPIO 中断不确定性；若实机触摸板异常，可先去掉该项对照；
-- 不包含 `amfi=0x80`、`-amfipassbeta`、`phxdebug=1`、`alcid=...`。
+- 不包含 `revpatch`、`amfi=0x80`、`-amfipassbeta`、`phxdebug=1`、`alcid=...`。
 
-`csr-active-config = 7F080000`，`SecureBootModel=Disabled`。这是为后续安装和 nullarc 预留的宽松 SIP；本阶段仅 Recovery 也可改为默认 SIP，但会与后续步骤不一致，故先统一。
+`csr-active-config = 00000000`，即 Recovery 阶段保持默认 SIP；`SecureBootModel=Disabled`。等安装完成、进入 nullarc 阶段时，再按 nullarc 的要求评估是否调整 SIP。NVRAM 中不再注入 `revcpu`、`revcpuname`、`revpatch`。
 
 ## 7. Picker 与调试
 
