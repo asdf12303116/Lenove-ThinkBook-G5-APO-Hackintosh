@@ -4,7 +4,7 @@
 
 当前目标是：**从 USB 启动 OpenCore，进入 macOS Recovery，并具备可用的 USB、内置键盘、I2C 触摸板和有线上网能力，便于后续安装和故障恢复。**
 
-> 状态：配置、ACPI 源文件和文档已完成静态构建并通过 `ocvalidate 1.0.8`；**尚未在本机实机启动验证**。请按 [docs/05-testing.md](docs/05-testing.md) 逐项记录结果。
+> 实机已从 Ventoy 进入 Picker，选择外置 Recovery 后可见内核日志。当前排查从内核启动到恢复界面的停滞，见 [实机记录](docs/bringup-log.md)。
 
 ## 当前配置
 
@@ -95,7 +95,7 @@ LICENSES/                    第三方许可证
 - **没有添加 `SSDT-EC`**：本机原生 `_SB.PCI0.LPC0.EC0` 已是 `PNP0C09` 且 `_STA=0x0F`，不重复伪造 EC。
 - **没有照搬 HPET/RTC/TIMR rename**：本机 DSDT 已通过 `HPEN` 和 `OSTB` 协调 HPET/RTC 资源，XOSI 生效后 HPET 正常启用。
 - **添加 `SSDT-XOSI` 并仅对 DSDT 做 `_OSI -> XOSI`**：本机触摸板候选设备（`TPD0/4/5/6/7/8`）的 `_STA` 都要求 `TPOS >= 0x60`，默认 Darwin 下 `TPOS=0`，设备会被隐藏。
-- **没有加载 `PhxBringup`、`AMFIPass`、`amfi=0x80`**：这些属于后续 nullarc 阶段，先隔离变量确保 Recovery 能进。
+- **Recovery 使用固件显示**。当前 EFI 启用了 `AMFIPass.kext` 和 `amfi=0x80`，计划在安装后评估 `PhxBringup` 和系统侧显示驱动。见 [nullarc 分析](docs/07-nullarc.md)。
 
 详细依据见 [docs/02-acpi.md](docs/02-acpi.md)、[docs/03-boot.md](docs/03-boot.md) 和 [docs/04-input.md](docs/04-input.md)。
 
