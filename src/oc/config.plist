@@ -47,6 +47,20 @@
 				<key>TableSignature</key>
 				<data>U1NEVA==</data>
 			</dict>
+			<dict>
+				<key>All</key>
+				<false/>
+				<key>Comment</key>
+				<string>Remove OEM ssdt15.dat: duplicates GPP6 WLAN power objects and GPP7.DEV0._RMV</string>
+				<key>Enabled</key>
+				<true/>
+				<key>OemTableId</key>
+				<data>Q0ItMDEgICA=</data>
+				<key>TableLength</key>
+				<integer>4164</integer>
+				<key>TableSignature</key>
+				<data>U1NEVA==</data>
+			</dict>
 		</array>
 		<key>Patch</key>
 		<array>

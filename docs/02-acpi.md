@@ -75,7 +75,13 @@ Device (TPD0) {
 
 原始 `ssdt5.dat` 长度为 `0x99`，其内容向 `\_SB.PCI0.GP18.SATA` 添加 `PRT0`。原始 DSDT 的 `GP18` 设备只包含 `NPU`，不存在 `SATA` 子设备。macOS 加载这张表时会产生 `GP18` 命名空间查找错误，因此在 `ACPI → Delete` 中按 `SSDT`、`OemTableId=CB-01   ` 和长度 `153` 精确删除它。其他 OEM SSDT 保持不变。
 
-### 6. USB 供电：`SSDT-USBX`
+### 6. 删除重复的 OEM `ssdt15.dat`
+
+加载原始 DSDT 与全部 OEM SSDT 的 ACPICA `acpiexec -l` 检查显示，`ssdt15.dat`（长度 `0x1044`）重复定义了 `\_SB.PCI0.GPP6._S0W`、`_PRW`、`GPP6.WLAN.PCIC`、`GPP6.WLAN._S0W`，并与另一张表重复定义 `GPP7.DEV0._RMV`。删除 `ssdt5.dat` 后仍能稳定复现这些 `AE_ALREADY_EXISTS`。删除 `ssdt15.dat` 后，原始 DSDT 加其余表不再出现 `AE_ALREADY_EXISTS`，同时保留 `ssdt13.dat` 的 WLAN 电源方法。当前阶段无线网卡不启用，删除该重复表不会影响进入 Recovery 所需的 NVMe、USB 和有线网卡路径。
+
+在 `ACPI → Delete` 中按 `SSDT`、`OemTableId=CB-01   `、长度 `4164` 精确删除。实机测试若有 GPP5/GPP7 电源或有线网卡异常，再单独恢复该表做对照。
+
+### 7. USB 供电：`SSDT-USBX`
 
 提供 `kUSBSleepPowerSupply`、`kUSBSleepPortCurrentLimit`、`kUSBWakePowerSupply`、`kUSBWakePortCurrentLimit`，避免 USB 设备在 Recovery 中因供电属性缺失被限制。USB 端口映射留到 Recovery 稳定后按实际控制器再做。
 
@@ -88,4 +94,4 @@ Device (TPD0) {
 | 3 | `SSDT-XOSI.aml` | Windows `_OSI` 兼容层 |
 | Patch | DSDT `_OSI` → `XOSI` | 仅改 DSDT，让触摸板和 I2C 控制器启用 |
 
-未加载：`SSDT-EC`、`SSDT-GPIO`、HPET/RTC/TIMR rename、参考仓库中的 `SSDT-ALIB` / `SSDT-USB-Reset` 等机型专用补丁。删除：原始 `ssdt5.dat`（失效的 `GP18.SATA` scope）。
+未加载：`SSDT-EC`、`SSDT-GPIO`、HPET/RTC/TIMR rename、参考仓库中的 `SSDT-ALIB` / `SSDT-USB-Reset` 等机型专用补丁。删除：原始 `ssdt5.dat`（失效的 `GP18.SATA` scope） 和 `ssdt15.dat`（重复的 GPP6/GPP7 对象）。
