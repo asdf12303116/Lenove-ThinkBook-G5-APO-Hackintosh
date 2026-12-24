@@ -1,0 +1,76 @@
+# ACPI 分析与补丁依据
+
+原始表见 [../hwinfo/acpi/original](../hwinfo/acpi/original)，表清单和哈希见 [../hwinfo/acpi/tables.csv](../hwinfo/acpi/tables.csv)。
+
+## 表清单概况
+
+- DSDT：`CB-01`，修订 2，长度 `0x1215B`；
+- 27 张 SSDT：`CB-01`，修订 1 或 2；
+- 主要 OEM 为 LENOVO，编译器为 ACPI 4.0。
+
+## 本机关键结论
+
+### 1. 处理器：需要 `SSDT-CPUR`
+
+DSDT 在 `\_SB.PLTF` 下定义了 16 个 `ACPI0007` 设备 `C000`–`C00F`，**没有**传统 `Processor()` 对象。为了让 macOS 正确映射逻辑处理器，`src/acpi/SSDT-CPUR.dsl` 添加 `\_SB.PR00`–`PR0F` 并分别返回对应的 `C000`–`C00F`。
+
+### 2. EC：不需要伪造 `SSDT-EC`
+
+本机原生 EC 为：
+
+```asl
+\_SB.PCI0.LPC0.EC0
+  _HID = PNP0C09
+  _STA = 0x0F
+```
+
+它已具备 macOS 需要的 EC 标识和状态，因此**不添加** `SSDT-EC`，避免两个 `PNP0C09` 设备竞争或干扰电池/EC 方法。这一点与部分参考仓库的 `SSDT-EC` 方案不同，以本机表为准。
+
+### 3. HPET/RTC：不启用参考仓库的 rename 补丁
+
+本机 DSDT 中：
+
+- `HPET._CRS` 使用 IRQ 0 与 IRQ 8；
+- `RTC._CRS` 在 `HPEN == 1` 时返回不含 IRQ 8 的 `BUF0`，否则返回含 IRQ 8 的 `BUF1`；
+- `HPET._STA` 在 `HPEN == 1` 且 `OSTB >= 0x40` 时返回 `0x0F`；
+- `OSTP()` 根据 `_OSI("Windows ...")` 设置 `OSTB`。
+
+当 XOSI 让 DSDT 走 `Windows 2015` 分支后，`OSTB=0x70`，HPET 正常启用，RTC 自动让出 IRQ 8。因此本配置**不添加** HPET `_STA`/`_CRS` rename 和 PIC/RTC/TMR IRQ 补丁，减少不必要改动。实机若出现 HPET/RTC 相关 panic，再根据日志回到这一结论复核。
+
+### 4. I2C 触摸板：需要 `SSDT-XOSI`
+
+DSDT 中触摸板候选为 `\_SB.I2CA.TPD0`（还有 TPD4/TPD5/TPD6/TPD7/TPD8 等不同型号分支）：
+
+```asl
+Device (TPD0) {
+    Name (_HID, "ELAN06FA")
+    Name (_CID, "PNP0C50")
+    _CRS: I2cSerialBusV2(0x15, ..., "\_SB.I2CA"), GpioInt(..., "\_SB.GPIO", pin 8)
+    _STA: If ((TPOS >= 0x60) & (THPD == 0x15)) Return (0x0F) Else Return (Zero)
+}
+```
+
+`_SB.I2CA` 是 `AMDI0010`，`_STA` 依赖 `TSOS >= 0x70` 和 `IC0E == 1`。
+
+`TPOS` 由 `OSTP()` 设置；在 macOS 下没有 `_OSI("Windows ...")` 返回真，`TPOS` 保持 0，`TPD0._STA` 返回 0，触摸板会从 ACPI 中隐藏。因此：
+
+1. 在 `ACPI → Patch` 中把 **DSDT** 内的 `_OSI` 改名为 `XOSI`（`TableSignature=DSDT`，避免影响我们自己的 SSDT）；
+2. 添加 `SSDT-XOSI`，对 `Windows 2001` 到 `Windows 2022` 返回真；
+3. 这样 `OSTP()` 进入 `Windows 2015` 分支，`TPOS=0x70`，`TPD0._STA` 返回 `0x0F`。
+
+`_SB.GPIO` 和 `_SB.I2CA` 均已存在，当前不需要额外 `SSDT-GPIO`。如果实机触摸板仍不出现，再检查是否需要 GPIO pin 固定或中断改轮询（配置已带 `-vi2c-force-polling`）。
+
+### 5. USB 供电：`SSDT-USBX`
+
+提供 `kUSBSleepPowerSupply`、`kUSBSleepPortCurrentLimit`、`kUSBWakePowerSupply`、`kUSBWakePortCurrentLimit`，避免 USB 设备在 Recovery 中因供电属性缺失被限制。USB 端口映射留到 Recovery 稳定后按实际控制器再做。
+
+## 实际加载的 ACPI 项
+
+| 顺序 | 文件/补丁 | 作用 |
+| --- | --- | --- |
+| 1 | `SSDT-CPUR.aml` | 16 个逻辑处理器映射 |
+| 2 | `SSDT-USBX.aml` | USB 供电属性 |
+| 3 | `SSDT-XOSI.aml` | Windows `_OSI` 兼容层 |
+| Patch | DSDT `_OSI` → `XOSI` | 仅改 DSDT，让触摸板和 I2C 控制器启用 |
+
+未加载：`SSDT-EC`、`SSDT-GPIO`、HPET/RTC/TIMR rename、参考仓库中的 `SSDT-ALIB` / `SSDT-USB-Reset` 等机型专用补丁。

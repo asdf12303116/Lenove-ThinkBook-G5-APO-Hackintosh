@@ -1,0 +1,50 @@
+# USB、键盘与触摸板
+
+本阶段把基础输入和 USB 可用性作为 Recovery 验收的一部分。触摸板在 OpenCore Picker/OpenShell 中没有驱动，因此**故障恢复不能只依赖触摸板**。
+
+## 分层可用路径
+
+| 阶段 | 目标输入 | 实现 |
+| --- | --- | --- |
+| OpenCore Picker | USB 键盘、内置键盘 | 固件键盘协议 + `KeySupport=true`；`Ps2KeyboardDxe.efi` 提供内置 PS/2 键盘 |
+| OpenShell | 内置键盘（最好也能用 USB 键盘） | `Ps2KeyboardDxe.efi` + UEFI Shell |
+| Recovery | USB 键盘/鼠标、内置键盘、触摸板 | 原生 USB HID；`VoodooPS2Controller` + `VoodooPS2Keyboard`；VoodooI2C 栈 |
+| 故障恢复 | 至少一种键盘 + 一种指针设备 | USB 键鼠兜底；内置键盘/触摸板不依赖外接设备 |
+
+## 键盘
+
+- 内置键盘：`VoodooPS2Controller.kext` + `VoodooPS2Keyboard.kext`；
+- **不加载** `VoodooPS2Mouse.kext`、`VoodooPS2Trackpad.kext`，也不加载 VoodooPS2 自带的 `VoodooInput.kext`，避免与 I2C 触摸板的 `VoodooInput` 冲突；
+- Picker 使用 `KeySupport=true`，不加载 `OpenUsbKbDxe.efi`（`ocvalidate` 明确禁止它与 KeySupport 共用，也禁止与 `Ps2KeyboardDxe.efi` 共存）；
+- 若 Picker 中内置键盘无反应，先用 USB 键盘完成启动，再检查 `Ps2KeyboardDxe.efi` 和固件 USB/PS2 模拟设置。
+
+## 触摸板
+
+本机 DSDT 确认：
+
+- 设备：`\_SB.I2CA.TPD0`；
+- `_HID=ELAN06FA`，`_CID=PNP0C50`；
+- I2C 控制器：`_SB.I2CA`（`AMDI0010`），地址 `0x15`；
+- GPIO：`_SB.GPIO`，pin 8，Level/ActiveLow/ExclusiveAndWake；
+- `_STA` 需要 `TPOS >= 0x60` 且 `THPD == 0x15`，因此必须让 `SSDT-XOSI` 和 DSDT `_OSI → XOSI` 生效，见 [02-acpi.md](02-acpi.md)。
+
+驱动组合：`VoodooI2C.kext` + 内置 `VoodooI2CServices`/`VoodooGPIO`/`VoodooInput` + `VoodooI2CHID.kext`。`boot-args` 带 `-vi2c-force-polling` 作为首轮稳定化选项。
+
+如果进入 Recovery 后触摸板不工作：
+
+1. 先确认 USB 鼠标可用，不要卡在无指针状态；
+2. 检查 `SSDT-XOSI` 是否加载、ACPI Patch 是否只改了 DSDT；
+3. 对照日志检查 `TPD0`/`I2CA` 是否出现在 IOService 中；
+4. 尝试移除 `-vi2c-force-polling` 做对照；
+5. 只有确认是 GPIO/中断问题时，才考虑额外 `SSDT-GPIO` 或参考仓库中的 VoodooI2C 修改版，不能一开始就换用二次修改的驱动。
+
+## USB
+
+- 首轮不加载 xHCI 专用补丁或 USB 端口映射，先确认原生 USB-A 口、U 盘、USB 键鼠在 Picker 和 Recovery 中稳定；
+- 若出现 U 盘掉盘、`validate_root_image` 卡死或 xHCI 超时，再按日志判断是否需要 `WujieXhciIntx`、`PhxXhciKick` 一类方案；
+- Recovery 稳定后再用 USBToolBox 或 ACPI 端口信息制作本机端口映射，避免 15 端口限制；
+- 安装阶段优先使用原生 USB-A 口，暂不依赖 USB4/Type-C。
+
+## 有线网络
+
+`RealtekRTL8111.kext` 驱动板载 RTL8168，用于 Recovery 联网下载安装器或后续安装。MT7921 无线不在本阶段范围；如果安装环境没有有线网络，需要另备完整离线安装器。

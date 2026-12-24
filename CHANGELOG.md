@@ -1,0 +1,11 @@
+# Changelog
+
+## [Unreleased] - Recovery 基线（静态构建完成，待实机验证）
+
+- 导入脱敏硬件摘要与 28 张原始 DSDT/SSDT 反编译结果；
+- 添加 `SSDT-CPUR`、`SSDT-USBX`、`SSDT-XOSI` 源文件；
+- 添加 OpenCore 1.0.8 配置模板：AMD 26.x 内核补丁、MacBookPro16,1 SMBIOS 占位、Recovery 调试参数；
+- 添加基础输入栈：PS/2 键盘、VoodooI2C + VoodooI2CHID 触摸板、VoodooPS2 键盘；
+- 添加 RTL8168 有线网卡和 NVMeFix；
+- 添加依赖锁文件、构建/校验/生成 SMBIOS 脚本和文档；
+- `ocvalidate 1.0.8` 静态校验通过；尚未实机启动。

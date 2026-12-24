@@ -1,0 +1,26 @@
+# 硬件摘要
+
+完整脱敏数据见 [../hwinfo/hardware.yaml](../hwinfo/hardware.yaml)。原始导出文件含机器序列号、UUID、MAC，不进入仓库。
+
+| 模块 | 本机信息 | 与当前配置的关系 |
+| --- | --- | --- |
+| 机型 | Lenovo ThinkBook 16 G5+ APO，21J2 | 参考仓库仅用于对比，不直接套用其 EFI |
+| 固件 | MFCN38WW（2026-01-13），UEFI，TPM 2.0 | 导出时 Secure Boot/HVCI 开启，实机需关闭 Secure Boot |
+| CPU | AMD Ryzen 7 7840H，8C/16T，Zen 4 Phoenix | 需要 AMD_Vanilla 内核补丁和 `SSDT-CPUR` |
+| 内存 | 32 GiB LPDDR5-6400 | 无需额外内存补丁 |
+| 核显 | Radeon 780M `1002:15BF`，UMA 4096 MiB | 本阶段只用固件帧缓冲；后续接 nullarc |
+| 屏幕 | 16" 2560x1600 120Hz eDP（LEN160WQ） | Recovery 阶段依赖 OpenCore 控制台/GOP |
+| NVMe | UMIS RPEYJ1T24MKN2QWY 1TB，PCIe 4.0 x4 | 启用 NVMeFix；本阶段不写入内置盘 |
+| 有线网卡 | Realtek RTL8168 `10EC:8168` | 启用 RealtekRTL8111，便于 Recovery 联网安装 |
+| 无线网卡 | MediaTek MT7921 `14C3:7961` | macOS 无现成稳定驱动，本阶段不处理 |
+| 音频 | AMD HDEF + Realtek ALC257（`10EC:0257`） | 本阶段不处理 |
+| 键盘 | PS/2 内置键盘 | `VoodooPS2Controller` 仅启用键盘插件 |
+| 触摸板 | ELAN06FA，I2C HID，`PNP0C50`，I2C 地址 `0x15` | `VoodooI2C` + `VoodooI2CHID`，依赖 XOSI 启用设备 |
+| 触摸屏 | 未在导出信息或 DSDT 中发现 | 不在本阶段范围 |
+| USB | ACPI 中 XHC0–XHC4 | 先验证原生 USB-A 口和 U 盘稳定性，再做端口映射 |
+
+## 已知限制
+
+- MT7921 无线、蓝牙、ALC257 声卡、电池和睡眠均不在本阶段验收范围。
+- 780M 在 macOS 下没有原生驱动；本阶段不加载 nullarc，避免 GPU 驱动问题干扰 Recovery 引导排查。
+- 硬件信息导出时启用了 Hyper-V/HVCI，但 ACPI 表由本机固件提供；实机安装时应在裸机固件环境启动。
