@@ -8,6 +8,7 @@
 | 2026-12-24 | `41f7a41`（测试记录；镜像本地） | NoI2C：只禁用 5 个 VoodooI2C 栈项目，保留 PS/2 键盘、ACPI 与其余配置 | 仍停滞；触摸板栈输出消失，PS/2 键盘已发布 | I2C 不是唯一阻塞点；继续查 Recovery 根镜像枚举/读取和后续内核等待 |
 | 2026-12-24 | 本地镜像，尚未实测 | Wujie：基线 EFI 单独增加 `WujieXhciIntx.kext` 和 `wujiexhci=1` | IMG 静态校验通过 | 先保持当前 USB 口只换 IMG；无变化时再单独对照原生 USB-A 口 |
 | 2026-12-24 | 本地镜像，尚未实测 | Wujie-NoPS2：在 Wujie 基线上禁用 PS/2 控制器及键盘插件 | IMG 静态校验通过 | 仅用于判断 PS/2 内核驱动是否影响启动；Recovery 阶段需 USB 键盘输入 |
+| 2026-12-24 | 本地镜像，尚未实测 | Recovery-NoHalt：只移除 `debug=0x100` | IMG 静态校验通过 | 判断 panic 停屏是否被看成无输出卡住 |
 
 ## 记录模板
 
@@ -37,6 +38,16 @@ Gate 结果：1 / 2 / 3 / 4
 | Recovery 用户界面 | 未见 `IOConsoleUsers` 或恢复实用工具画面 | 尚未确认 |
 
 当前能确定的是启动已进入 macOS 内核并完成部分设备初始化，最后可见输出在 IOKit 输入设备发布附近。没有根设备或用户界面标志，只能说明照片没有捕捉到这些行，不能据此断言根镜像读取是卡点。
+
+## 定位停止阶段的采集流程
+
+先用 `build/OpenCore-Recovery-NoHalt.img` 做对照。它只从当前 `build/EFI` 的 boot-args 移除 `debug=0x100`，保留 `-v keepsyms=1`、AppleDebug、ApplePanic、OpenCore `Target=67` 和其他设置。移除这个 panic 调试位用于检查 panic 是否停屏伪装成卡住。IMG SHA256：`c94f7d4a4cb3b590130a5a933d8bbe49d3e8f0b788d597fabc580d1237a6be92`。镜像已读回验证，配置只差这一项，`ocvalidate` 通过，无第三方 GPU kext。
+
+每轮记录 IMG 文件名和 SHA256、Ventoy 版本、USB 口、Recovery 目录、选择菜单时刻、最后动态更新的行与等待时间。用连续视频覆盖选中 Recovery 到机器重启或结束等待。每隔约 30 秒拍摄全屏并记录键盘灯、风扇/电源状态。锁灯无响应只表示没有观察到键盘指示灯变化，不作为整机死锁判据。
+
+判读以日志阶段为准。出现自动重启时检查 ESP 根目录的 Apple panic 文件，并保存 `EFI/APPLE/LOGS` 中 boot.efi 记录和 EFI 根目录 `opencore-*.txt`。`BSD root` 表示内核已命名启动根设备，`validate_root_image` 表示开始验证根镜像，`root image authenticated` 表示认证通过，`IOConsoleUsers` 表示进入图形控制台用户阶段。某标志没有出现在照片里只记为“未采集到”，不能记成“卡在该阶段”。
+
+若 NoHalt 轮次出现 panic 重启或生成 panic 文件，按 panic 字符串、回溯和相关 kext 处理。若没有 panic 且屏幕日志仍推进，记录推进到的下一标志。若画面静止且无 panic 文件，现有软件日志仍无法区分内核死循环、设备等待和日志/显示不刷新；需要外接 USB 键盘输入响应、外接显示状态或串口/调试器等独立观测。当前 EFI 没有可用串口日志配置，单靠静态终帧不能再精确定位。
 
 本地 `BaseSystem.dmg`（26.6.2，25G83）已通过配套 chunklist 校验。测试时固定 USB 接口和 exFAT 根目录的 `com.apple.recovery.boot/`，逐次从 Ventoy 启动下列 EFI 镜像。每个对照都从同一基线生成，复用原 SMBIOS。
 
