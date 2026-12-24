@@ -27,7 +27,7 @@
 
 已有个人 EFI 时先备份。下方 `personalize.py` 默认会重建个人目录并生成新身份，沿用原 SMBIOS 时见[更新说明](docs/06-update.md)。
 
-依赖：Python 3、`unzip`、`iasl`（Debian/Ubuntu 的 `acpica-tools` 包）。
+依赖：Python 3、`unzip`。`tools/build_acpi.py` 会先使用仓库忽略的 `.cache/tools/iasl`，找不到时再查找系统 `iasl`（Debian/Ubuntu 的 `acpica-tools` 包）。
 
 ```bash
 sudo apt install acpica-tools unzip   # 已安装可跳过

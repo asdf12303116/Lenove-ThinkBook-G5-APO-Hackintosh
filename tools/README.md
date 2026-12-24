@@ -8,7 +8,7 @@
 - .cache/tools/ 保存本机临时下载的辅助工具。SOURCES.md 记录每个文件的来源和用途。
 - build/ 保存 EFI、Recovery 下载目录和 Ventoy 镜像等生成物，默认不进 Git。
 
-当前工具包括 iasl、acpiexec、ocvalidate.linux、macserial.linux、macrecovery.py、espack64。ocvalidate、macserial、macrecovery 和 espack 的权威来源是 .cache/deps/ 中由 versions.lock.json 校验的 OpenCore 或 espack 包，.cache/tools/ 中是这些文件的工作副本。iasl 和 acpiexec 不在当前锁文件中，来源和用途见 .cache/tools/SOURCES.md。
+当前工具包括 iasl、acpiexec、ocvalidate.linux、macserial.linux、macrecovery.py、espack64。ocvalidate、macserial、macrecovery 和 espack 的权威来源是 .cache/deps/ 中由 versions.lock.json 校验的 OpenCore 或 espack 包，.cache/tools/ 中是这些文件的工作副本。iasl 和 acpiexec 不在当前锁文件中，来源和用途见 .cache/tools/SOURCES.md。`tools/build_acpi.py` 会优先自动使用 `.cache/tools/iasl`，其次使用 PATH 中的 `iasl`，也可通过 `IASL=/path/to/iasl` 指定。
 
 ## 恢复工具
 
