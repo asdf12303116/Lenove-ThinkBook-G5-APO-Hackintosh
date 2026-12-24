@@ -8,5 +8,5 @@
 - 添加基础输入栈：PS/2 键盘、VoodooI2C + VoodooI2CHID 触摸板、VoodooPS2 键盘；
 - 按 Recovery 最小集保留基础输入和有线网卡，不启用 NVMeFix、RestrictEvents 等非引导必需项；SIP 保持默认；
 - 添加依赖锁文件、构建/校验/生成 SMBIOS 脚本和文档；
-- 添加 Ventoy A 模式：`ExFatDxe.efi` + espack 生成 `OpenCore-EFI.img`，Recovery 可放在 Ventoy exFAT 数据分区；
+- 添加 Ventoy A 模式：`ExFatDxe.efi` + espack 生成默认 GPT/FAT16（额外 128 MiB）`OpenCore-EFI.img`，`--fat32` 生成 GPT/FAT32 备用镜像，Recovery 可放在 Ventoy exFAT 数据分区；
 - `ocvalidate 1.0.8` 静态校验通过；尚未实机启动。
