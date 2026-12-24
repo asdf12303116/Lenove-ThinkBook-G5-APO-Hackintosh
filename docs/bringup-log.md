@@ -27,7 +27,7 @@ Gate 结果：1 / 2 / 3 / 4
 
 | 本地镜像 | 相对基线的变化 | 记录内容 |
 | --- | --- | --- |
-| `OpenCore-EFI.img` | `428a3a4` 跳过 ssdt5、ssdt15 | 检查 `_S0W` 是否消失，能否进入恢复实用工具 |
+| `OpenCore-EFI.img` | 当前 ACPI 优化，删除 ssdt5、ssdt15 并加入 `SSDT-PCIPWR.aml` | 检查 `_S0W` 是否消失，能否进入恢复实用工具 |
 | `OpenCore-GOP.img` | 仅将 `UEFI → Output → Resolution` 从 `Max` 改为 `1024x768` | 观察 Picker 与日志字号。若模式未切换，此轮无法排除显示问题 |
 | `OpenCore-XHCI.img` | 从基线单独追加 `PhxXhciKick.kext`，分辨率为 `Max` | 记录 `PhxXhciKick loaded`、`target` 日志和根镜像读取进度 |
 

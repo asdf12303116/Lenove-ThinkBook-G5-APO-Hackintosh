@@ -75,11 +75,13 @@ Device (TPD0) {
 
 原始 `ssdt5.dat` 长度为 `0x99`，其内容向 `\_SB.PCI0.GP18.SATA` 添加 `PRT0`。原始 DSDT 的 `GP18` 设备只包含 `NPU`，不存在 `SATA` 子设备。macOS 加载这张表时会产生 `GP18` 命名空间查找错误，因此在 `ACPI → Delete` 中按 `SSDT`、`OemTableId=CB-01   ` 和长度 `153` 精确删除它。
 
-### 6. 删除重复的 OEM `ssdt15.dat`
+### 6. 保留非重复的 OEM PCIe 电源方法
 
-加载原始 DSDT 与全部 OEM SSDT 的 ACPICA `acpiexec -l` 检查显示，`ssdt15.dat`（长度 `0x1044`）重复定义了 `\_SB.PCI0.GPP6._S0W`、`_PRW`、`GPP6.WLAN.PCIC`、`GPP6.WLAN._S0W`，并与另一张表重复定义 `GPP7.DEV0._RMV`。删除 `ssdt5.dat` 后仍能稳定复现这些 `AE_ALREADY_EXISTS`。删除 `ssdt15.dat` 后，原始 DSDT 加其余表不再出现 `AE_ALREADY_EXISTS`，同时保留 `ssdt13.dat` 的 WLAN 电源方法。该表还包含 GPP5.RTL8 等独立唤醒定义，整表跳过对有线网卡和电源管理的影响仍需实测。
+加载原始 DSDT 与全部 OEM SSDT 的 ACPICA `acpiexec -l` 检查显示，`ssdt15.dat`（长度 `0x1044`）重复定义了 `\_SB.PCI0.GPP6._S0W`、`_PRW`、`GPP6.WLAN.PCIC`、`GPP6.WLAN._S0W`，并与 DSDT 重复定义 `GPP7.DEV0._RMV`。删除 `ssdt5.dat` 后仍能稳定复现这些 `AE_ALREADY_EXISTS`。
 
-在 `ACPI → Delete` 中按 `SSDT`、`OemTableId=CB-01   `、长度 `4164` 精确删除。实机测试若有 GPP5/GPP7 电源或有线网卡异常，再单独恢复该表做对照。
+配置按表头和长度删除原始 `ssdt15.dat`，再加载从该表派生的 `SSDT-PCIPWR.aml`。派生表移除了重复的 GPP6 对象、WLAN PCI 配置区和 GPP7.DEV0._RMV，同时保留 GPP1、GPP2、GPP5、GPP7 的电源/唤醒方法，以及 GPP6 中没有冲突的 `QDSW`、`RTKW` 和 WLAN 辅助方法。原始 `ssdt13.dat` 继续提供 GPP6 WLAN 的基础电源对象。联合加载 DSDT、其余 OEM 表和四张自写 AML 后不再报告 `AE_ALREADY_EXISTS` 或 `AE_NOT_FOUND`。
+
+在 `ACPI → Delete` 中按 `SSDT`、`OemTableId=CB-01   `、长度 `4164` 精确删除。实机测试若有 GPP5/GPP7 电源或有线网卡异常，先禁用 `SSDT-PCIPWR.aml` 做对照，保留原始表的整表恢复方案。
 
 ### 7. USB 供电：`SSDT-USBX`
 
@@ -92,6 +94,7 @@ Device (TPD0) {
 | 1 | `SSDT-CPUR.aml` | 16 个逻辑处理器映射 |
 | 2 | `SSDT-USBX.aml` | USB 供电属性 |
 | 3 | `SSDT-XOSI.aml` | Windows `_OSI` 兼容层 |
+| 4 | `SSDT-PCIPWR.aml` | 保留非重复的 OEM PCIe 电源/唤醒方法 |
 | Patch | DSDT `_OSI` → `XOSI` | 仅改 DSDT，让触摸板和 I2C 控制器启用 |
 
 未加载：`SSDT-EC`、`SSDT-GPIO`、HPET/RTC/TIMR rename、参考仓库中的 `SSDT-ALIB` / `SSDT-USB-Reset` 等机型专用补丁。删除：原始 `ssdt5.dat`（失效的 `GP18.SATA` scope） 和 `ssdt15.dat`（重复的 GPP6/GPP7 对象）。

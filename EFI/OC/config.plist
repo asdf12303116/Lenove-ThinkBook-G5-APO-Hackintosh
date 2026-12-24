@@ -30,6 +30,14 @@
 				<key>Path</key>
 				<string>SSDT-XOSI.aml</string>
 			</dict>
+			<dict>
+				<key>Comment</key>
+				<string>OEM PCIe power methods with duplicate ssdt15 namespace objects removed</string>
+				<key>Enabled</key>
+				<true/>
+				<key>Path</key>
+				<string>SSDT-PCIPWR.aml</string>
+			</dict>
 		</array>
 		<key>Delete</key>
 		<array>
