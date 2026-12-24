@@ -1,6 +1,18 @@
 # 后续 GPU 阶段：nullarc
 
-Recovery 阶段使用固件显示，目标是进入恢复实用工具。完成基础安装后再接入 [AgnoyZ/nullarc](https://github.com/AgnoyZ/nullarc)。
+Recovery 阶段使用固件显示，目标是先进入恢复实用工具。参考顺序先看同为 Ryzen 7 7840HS + Radeon 780M 的设备；GPU 加速方案放在 Recovery 之后。
+
+## 同款 CPU 参考：TongFang 7840HS
+
+[TongFang 7840HS Hackintosh](https://github.com/kevin8717/TongFang-7840HS-Hackintosh/tree/6758dda) 已运行 macOS 26.7.2（Darwin 25.6.0，25G332），CPU、780M PCI ID 和目标系统版本都与本机接近。该 EFI 使用 `SSDT-EC-USBX-LAPTOP`、`SSDT-PLUG-ALT`、`SSDT-ENTP`、背光和电池表，并启用 `apfs_aligned.efi`。其安装说明针对已安装系统启动，没有记录 Recovery 引导结果。
+
+该机加载 VoodooI2C 全栈和 `PhxXhciKick`。维护者记录触摸板靠轮询工作，GPIO 中断仍未打通；`PhxXhciKick` 的用途是修复系统运行后的 ring 1 中断导致的 USB 输入延迟。这些信息与本机 NoI2C 对照相符，但不能证明该 kext 能修复 Recovery 根镜像读取。该 EFI 的 APFS UEFI 驱动也面向从 APFS 系统卷启动；本机 BaseSystem 位于 Ventoy exFAT 数据分区，现有画面已显示内核 APFS 模块启动，不能仅凭同方使用 `apfs_aligned.efi` 就判定本机缺少该驱动。
+
+## Recovery USB 参考：Lecoo N155A
+
+[Lecoo N155A 2025](https://github.com/iicto/Lecoo-N155A-2025-AMD-Hackintosh) 使用 Ryzen 7 H 255、Zen 4 和 Radeon 780M，并已运行 macOS 26.6.2。处理器型号与本机不同，但其 README 针对 USB 启动掉盘和停在 `validate_root_image` 的记录比 GPU 加速部分更贴近当前停滞。它以 `WujieXhciIntx.kext` 加 `wujiexhci=1` 为主力 USB 修复，并要求首次安装从原生 USB-A 口启动。其 SSD 是 YMTC PC41Q，本机是 UMIS NVMe；该仓库使用的 `NVMeFix.kext` 不据此移植。
+
+据此准备了本地 `build/OpenCore-Wujie.img`。它从本机常规 EFI 基线单独加入 Wujie kext 与 boot arg，保留当前 I2C 和 ACPI 配置，SHA256 为 `dc92dd93911be332f15b2902725daa59addf3ba774346aa7f57030861dadf40f`。上游 kext 二进制 SHA256 为 `416b2e4576f74546415cd2106f1808719869fc229129a8dacfcc6d8edffb6cfd`，仅存放在被忽略的 `.cache/deps/reference-lecoo-n155a-main/`。该 IMG 仍只含 EFI，BaseSystem 和 chunklist 留在 Ventoy exFAT 数据分区。尚未实机验证。
 
 ## Recovery 的显示路径
 
