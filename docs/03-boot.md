@@ -15,7 +15,7 @@
 
 ## 2. ACPI
 
-加载 `SSDT-CPUR.aml`、`SSDT-USBX.aml`、`SSDT-XOSI.aml`，并在 DSDT 内把 `_OSI` 改名为 `XOSI`。依据见 [02-acpi.md](02-acpi.md)。
+保留全部原厂 SSDT，依次加载 `SSDT-CPUR.aml`、`SSDT-EC-USBX.aml`、`SSDT-XOSI.aml`。唯一的 Patch 限定在 DSDT 内，将 `_OSI` 改名为 `XOSI`。只有 Darwin 下的 `Windows 2015` 查询会被强制设为真。EC 与 USBX 使用原生 `_OSI` 判断 Darwin。详见 [ACPI 依据](02-acpi.md)。
 
 ## 3. 驱动与工具
 
@@ -52,7 +52,7 @@
 
 本阶段**没有**：`NVMeFix`、`PhxBringup`、`PhxCPPC`、`NMTrust`、`AppleALC`、`VoodooHDA`、`AirportMtkWlan`、`SMCBatteryManager`、USB 端口映射、xHCI 专用补丁。
 
-`AMFIPass.kext` 和 `RestrictEvents.kext` 只用于 Recovery 阶段：前者配合 `amfi=0x80` 解决 AMD 在 AppleKeyStore 初始化阶段提前 panic 的问题；安装 nullarc v0.4.0 时必须移除 `AMFIPass.kext` 和 `amfi=0x80` 相关参数，改用 `NMTrust.kext`。
+`AMFIPass.kext` 和 `RestrictEvents.kext` 只用于 Recovery 阶段：前者配合 `amfi=0x80` 解决 AMD 在 AppleKeyStore 初始化阶段提前 panic 的问题；按[当前 nullarc 接入方案](07-nullarc.md)进行安装后配置时，移除 `AMFIPass.kext` 和 `amfi=0x80` 相关参数，改用 `NMTrust.kext`。
 
 ## 5. 内核补丁与 Quirks
 
@@ -75,7 +75,7 @@
 ```
 
 - `-v keepsyms=1 debug=0x100`：首轮排查必须保留；
-- 当前首轮启动不强制 VoodooI2C 轮询，以便排除触摸板 GPIO 轮询造成的启动停滞；
+- 没有设置 `-vi2c-force-polling`。是否实际使用 GPIO 中断需通过运行时日志确认。
 - `revpatch=cpuname,sbvmm` + `RestrictEvents`、`ipc_control_port_options=0`：与 7840 参考配置一致；
 - `amfi=0x80 amfi_get_out_of_my_way=0x1 -amfipassbeta`：配合 `AMFIPass.kext` 让 Recovery 通过 AppleKeyStore 初始化；
 - 暂不包含 `phxdebug=1`、`alcid=...`（GPU/音频阶段再加）。

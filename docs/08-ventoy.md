@@ -27,6 +27,8 @@ Ventoy 主菜单选择这个 IMG 后：
 
 ## 1. 构建镜像：GPT + FAT16
 
+下列命令用于首次构建。已有个人 EFI 时先按[更新说明](06-update.md)同步配置并备份旧镜像，再运行最后一条打包命令。
+
 ```bash
 python3 tools/fetch_deps.py
 python3 tools/build_efi.py
@@ -45,7 +47,7 @@ build/OpenCore-EFI.img
 - 总大小约 143 MiB（含 OpenCanopy 主题资源）
 - 依赖：`espack`（已由 `fetch_deps.py` 下载）
 
-espack 只能生成 FAT12/FAT16，不能生成 FAT32。之前默认的 `-e 16` 会生成 FAT12；现在默认 `-e 128`，明确生成 FAT16。实机已验证该默认镜像可以通过 Ventoy 启动进入图形化 Picker。
+espack 只能生成 FAT12/FAT16，不能生成 FAT32。之前默认的 `-e 16` 会生成 FAT12；现在默认 `-e 128`，明确生成 FAT16。旧版镜像已通过 Ventoy 启动进入图形化 Picker。新配置的实测状态见[实机记录](bringup-log.md)。
 
 ## 2. 获取 Recovery
 

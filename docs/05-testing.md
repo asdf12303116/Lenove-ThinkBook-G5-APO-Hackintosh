@@ -1,11 +1,11 @@
 # 实机测试与排障
 
-> 当前仓库只完成静态校验，以下步骤需要在本机执行。每轮只改一个变量，并记录到 [bringup-log.md](bringup-log.md)。
+> 旧版已进入 Picker 和 Recovery 内核。本轮只启动最终的 `OpenCore-EFI.img`，沿用原 Recovery 目录与 USB 接口，观察能否进入图形界面。进入后再验证输入和网络。结果记入[实机记录](bringup-log.md)。
 
 ## 1. 准备
 
 1. 备份目标机现有 ESP（或至少确认 Windows 启动项可恢复），准备第二个可启动 U 盘作为回退；
-2. 生成个人 EFI：
+2. 首次生成个人 EFI。已有本轮镜像可跳过构建，沿用已有 SMBIOS 时见[更新说明](06-update.md)。
 
    ```bash
    python3 tools/fetch_deps.py
@@ -55,13 +55,15 @@
 
 ### Gate 2：内核与 Recovery 界面
 
-- [ ] 选择 Recovery 后进入 verbose 输出，没有早期 panic；
+- [ ] 选择 Recovery 后进入 verbose 输出，记录 ACPI 诊断、16 个逻辑 CPU 枚举情况及有无早期 panic；
 - [ ] 能走到 Apple 进度/图形界面，最终进入 Recovery（语言选择/恢复实用工具）；
-- [ ] 终端和磁盘工具可以打开；
 - [ ] U 盘在启动过程中不掉盘，日志无 xHCI/根设备错误。
 
-### Gate 3：输入设备
+若未进入图形界面，记录最后可见输出、等待时长、黑屏或重启情况。
 
+### Gate 3：进入图形界面后的输入设备
+
+- [ ] 终端和磁盘工具可以打开；
 - [ ] USB 鼠标可移动、点击；
 - [ ] USB 键盘可输入；
 - [ ] 拔掉 USB 鼠标后，内置触摸板可移动、点击、滚动；
@@ -94,7 +96,7 @@
 | 内核 panic 提到 `AppleIntelMCEReporter` | 确认 `AppleMCEReporterDisabler.kext` 已加载且顺序正确 |
 | 黑屏但键盘有反应 | 先确认没有加载 GPU 驱动；检查 `UEFI → Output` 与固件 GOP；尝试外接显示或强制分辨率 |
 | Picker 中键盘无反应 | USB 键盘换原生 USB-A 口；检查 `KeySupport`/`Ps2KeyboardDxe`；不要同时加载 `OpenUsbKbDxe` |
-| Recovery 中触摸板不出现 | 检查 XOSI 补丁和活动 TPD 状态；对照移除 `-vi2c-force-polling`；再查 GPIO |
+| Recovery 中触摸板不出现 | 检查 I2CA、XOSI 和活动 TPD 的状态。已枚举却无输入时再排查 GPIO 与轮询 |
 | U 盘中途掉盘 | 换 USB-A 口/去掉 Hub；再评估 xHCI 补丁和 USB 端口映射 |
 | 有线网卡不工作 | 确认 RTL8168 驱动加载；用 `ifconfig`/`ioreg` 查看；本阶段不处理 MT7921 |
 

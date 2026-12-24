@@ -1,6 +1,6 @@
 # USB、键盘与触摸板
 
-本阶段把基础输入和 USB 可用性作为 Recovery 验收的一部分。触摸板在 OpenCore Picker/OpenShell 中没有驱动，因此**故障恢复不能只依赖触摸板**。
+本轮先验证能否进入 Recovery 图形界面，进入后再检查输入设备。触摸板在 OpenCore Picker/OpenShell 中没有驱动，因此**故障恢复不能只依赖触摸板**。
 
 ## 分层可用路径
 
@@ -22,12 +22,12 @@
 
 本机 DSDT 确认：
 
-- 设备：`_SB.I2CA` 下的 `TPD0`/`TPD4`/`TPD5`/`TPD6`/`TPD7`/`TPD8` 之一（由 EC 变量 `THPD` 选择，具体见 [02-acpi.md](02-acpi.md)）；
+- 设备：`_SB.I2CA` 下的 `TPD0`/`TPD4`/`TPD5`/`TPD6`/`TPD7`/`TPD8` 之一（由 `OGNS` 系统内存区的 `THPD` 字段选择，具体见 [02-acpi.md](02-acpi.md)）；
 - `_CID=PNP0C50`，I2C 控制器 `_SB.I2CA`（`AMDI0010`），地址 `0x15`（ELAN）或 `0x2C`（SYNA/CIRQ）；
 - GPIO：`_SB.GPIO`，pin 8，Level/ActiveLow/ExclusiveAndWake；
-- `_STA` 需要 `TPOS >= 0x60` 且 `THPD` 匹配，因此必须让 `SSDT-XOSI` 和 DSDT `_OSI → XOSI` 生效，见 [02-acpi.md](02-acpi.md)。
+- `_STA` 需要 `TPOS >= 0x60` 且 `THPD` 匹配，当前通过 DSDT `_OSI → XOSI` 及 `SSDT-XOSI` 使 `OSTP()` 在 Darwin 下设置 `TPOS=0x70`，见 [02-acpi.md](02-acpi.md)。
 
-驱动组合：`VoodooI2C.kext` + 内置 `VoodooI2CServices`/`VoodooGPIO`/`VoodooInput` + `VoodooI2CHID.kext`。当前首轮启动不强制 `-vi2c-force-polling`，用于先排除触摸板 GPIO 轮询造成的启动停滞。
+驱动组合：`VoodooI2C.kext` + 内置 `VoodooI2CServices`/`VoodooGPIO`/`VoodooInput` + `VoodooI2CHID.kext`。当前未设置 `-vi2c-force-polling`。旧版日志显示 `SYNA2BA6` 已发布，仍需验证实际输入。GPIO pin 8 与 HPET 的传统 IRQ 8 不能仅凭编号判定冲突。
 
 如果进入 Recovery 后触摸板不工作：
 
@@ -39,7 +39,7 @@
 
 ## USB
 
-- 首轮不加载 xHCI 专用补丁或 USB 端口映射，先确认原生 USB-A 口、U 盘、USB 键鼠在 Picker 和 Recovery 中稳定；
+- 保留所有原生 XHC 根集线器，不加载 xHCI 专用补丁或 USB 端口映射，先确认原生 USB-A 口、U 盘、USB 键鼠在 Picker 和 Recovery 中稳定；
 - 若出现 U 盘掉盘、`validate_root_image` 卡死或 xHCI 超时，再按日志判断是否需要 `WujieXhciIntx`、`PhxXhciKick` 一类方案；
 - Recovery 稳定后再用 USBToolBox 或 ACPI 端口信息制作本机端口映射，避免 15 端口限制；
 - 安装阶段优先使用原生 USB-A 口，暂不依赖 USB4/Type-C。

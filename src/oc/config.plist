@@ -16,68 +16,23 @@
 			</dict>
 			<dict>
 				<key>Comment</key>
-				<string>USB power properties</string>
+				<string>Darwin EC and USB power properties (keep native LPC0.EC0)</string>
 				<key>Enabled</key>
 				<true/>
 				<key>Path</key>
-				<string>SSDT-USBX.aml</string>
+				<string>SSDT-EC-USBX.aml</string>
 			</dict>
 			<dict>
 				<key>Comment</key>
-				<string>Windows _OSI compatibility for I2C touchpad</string>
+				<string>Report Windows 2015 support on Darwin for touchpad enumeration</string>
 				<key>Enabled</key>
 				<true/>
 				<key>Path</key>
 				<string>SSDT-XOSI.aml</string>
 			</dict>
-			<dict>
-				<key>Comment</key>
-				<string>OEM PCIe power methods with duplicate ssdt15 namespace objects removed</string>
-				<key>Enabled</key>
-				<true/>
-				<key>Path</key>
-				<string>SSDT-PCIPWR.aml</string>
-			</dict>
-			<dict>
-				<key>Comment</key>
-				<string>Disable the XHC1 root hub on Darwin for an isolated Recovery USB test</string>
-				<key>Enabled</key>
-				<false/>
-				<key>Path</key>
-				<string>SSDT-USB-Reset.aml</string>
-			</dict>
 		</array>
 		<key>Delete</key>
-		<array>
-			<dict>
-				<key>All</key>
-				<false/>
-				<key>Comment</key>
-				<string>Remove OEM ssdt5.dat: GP18.SATA scope is absent from the raw DSDT</string>
-				<key>Enabled</key>
-				<true/>
-				<key>OemTableId</key>
-				<data>Q0ItMDEgICA=</data>
-				<key>TableLength</key>
-				<integer>153</integer>
-				<key>TableSignature</key>
-				<data>U1NEVA==</data>
-			</dict>
-			<dict>
-				<key>All</key>
-				<false/>
-				<key>Comment</key>
-				<string>Remove OEM ssdt15.dat: duplicates GPP6 WLAN power objects and GPP7.DEV0._RMV</string>
-				<key>Enabled</key>
-				<true/>
-				<key>OemTableId</key>
-				<data>Q0ItMDEgICA=</data>
-				<key>TableLength</key>
-				<integer>4164</integer>
-				<key>TableSignature</key>
-				<data>U1NEVA==</data>
-			</dict>
-		</array>
+		<array/>
 		<key>Patch</key>
 		<array>
 			<dict>
@@ -86,7 +41,7 @@
 				<key>BaseSkip</key>
 				<integer>0</integer>
 				<key>Comment</key>
-				<string>DSDT _OSI to XOSI (enable I2CA and PNP0C50 touchpad)</string>
+				<string>DSDT _OSI to XOSI (OSTP and TSOS checks)</string>
 				<key>Count</key>
 				<integer>0</integer>
 				<key>Enabled</key>

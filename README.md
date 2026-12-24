@@ -2,9 +2,9 @@
 
 本仓库记录 **Lenovo ThinkBook 16 G5+ APO（Ryzen 7 7840H / Radeon 780M）** 的 OpenCore 配置、ACPI 分析和排查文档。
 
-当前目标是：**从 USB 启动 OpenCore，进入 macOS Recovery，并具备可用的 USB、内置键盘、I2C 触摸板和有线上网能力，便于后续安装和故障恢复。**
+**当前目标是从 USB 启动 OpenCore，进入 macOS Recovery 图形界面。** 进入后再验证内置键盘、触摸板、USB 外设和有线网络。
 
-> 实机已从 Ventoy 进入 Picker，选择外置 Recovery 后可见内核日志。当前排查从内核启动到恢复界面的停滞，见 [实机记录](docs/bringup-log.md)。
+> 旧版实机已从 Ventoy 进入 Picker 和 Recovery 内核，尚未确认进入恢复实用工具。本版三张 SSDT 的配置已通过静态校验，待实机启动。见[实机记录](docs/bringup-log.md)。
 
 ## 当前配置
 
@@ -23,7 +23,9 @@
 
 ## 快速开始
 
-### 1. 构建
+### 1. 首次构建
+
+已有个人 EFI 时先备份。下方 `personalize.py` 默认会重建个人目录并生成新身份，沿用原 SMBIOS 时见[更新说明](docs/06-update.md)。
 
 依赖：Python 3、`unzip`、`iasl`（Debian/Ubuntu 的 `acpica-tools` 包）。
 
@@ -69,7 +71,7 @@ python3 .cache/tools/macrecovery.py \
 - 关闭 `Secure Boot`、`Fast Boot`；
 - `UMA Frame Buffer Size` 若能设置，先保持/设为 **1 GB** 并记录原值；
 - 从原生 USB-A 口启动 U 盘，首次进入 Picker 先执行一次 `Reset NVRAM`；
-- 选择 Recovery 条目，按 [docs/05-testing.md](docs/05-testing.md) 的四个门槛验证；
+- 选择 Recovery 条目，先确认能否进入图形界面，记录方法见[测试说明](docs/05-testing.md)；
 - **不要先覆盖内置盘 ESP 或删除 Windows 启动项。**
 
 ## 目录
@@ -92,9 +94,9 @@ LICENSES/                    第三方许可证
 
 ## 已做的关键判断
 
-- **没有添加 `SSDT-EC`**：本机原生 `_SB.PCI0.LPC0.EC0` 已是 `PNP0C09` 且 `_STA=0x0F`，不重复伪造 EC。
-- **没有照搬 HPET/RTC/TIMR rename**：本机 DSDT 已通过 `HPEN` 和 `OSTB` 协调 HPET/RTC 资源，XOSI 生效后 HPET 正常启用。
-- **添加 `SSDT-XOSI` 并仅对 DSDT 做 `_OSI -> XOSI`**：本机触摸板候选设备（`TPD0/4/5/6/7/8`）的 `_STA` 都要求 `TPOS >= 0x60`，默认 Darwin 下 `TPOS=0`，设备会被隐藏。
+- 默认只加载 `SSDT-CPUR`、`SSDT-EC-USBX` 和 `SSDT-XOSI`，保留全部原厂表和 USB 根集线器。
+- 保留硬件 `LPC0.EC0`（`PNP0C09`），另为 Darwin 提供 `LPC0.EC`（`ACID0001`）及 `USBX` 供电属性。
+- 仅在 DSDT 中改名 `_OSI → XOSI`。Darwin 下额外响应 `Windows 2015`，使 `OSTP()` 设置触摸板所需的 `TPOS`。HPET 仍受 `HPEN` 与 `OSTB` 控制，沿用固件的 IRQ 分配。
 - **Recovery 使用固件显示**。当前 EFI 启用了 `AMFIPass.kext` 和 `amfi=0x80`，计划在安装后评估 `PhxBringup` 和系统侧显示驱动。见 [nullarc 分析](docs/07-nullarc.md)。
 
 详细依据见 [docs/02-acpi.md](docs/02-acpi.md)、[docs/03-boot.md](docs/03-boot.md) 和 [docs/04-input.md](docs/04-input.md)。
@@ -103,4 +105,4 @@ LICENSES/                    第三方许可证
 
 - 原始 `hwinfo/acpidump/*.dat`、`hwinfo/DESKTOP-*.YAML`、HTML 报告含序列号/UUID/MAC，仅留在本地且被 `.gitignore` 忽略；
 - 提交前检查 `git status`，不要把 `build/`、日志、`SysReport` 或 `SMBIOS.txt` 加入版本库；
-- 实机失败时先恢复上一版可用 EFI，再改配置，每轮只动一个变量。
+- 实机失败时先恢复上一版可用 EFI，记录启动进度和日志后再排查。

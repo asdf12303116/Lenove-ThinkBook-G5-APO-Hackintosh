@@ -97,7 +97,7 @@ input:
       - {device: TPD7, hid: SYNA2BA6, thpd: "0x07", i2c_address: "0x2C"}
       - {device: TPD4, hid: CIRQ1080, thpd: "0x04", i2c_address: "0x2C"}
       - {device: TPD8, hid: CIRQ1080, thpd: "0x08", i2c_address: "0x2C"}
-    note: 由本机 DSDT 确认；实际启用哪一个由 EC 变量 THPD 决定，驱动按 PNP0C50 匹配，不绑定单一 HID
+    note: 候选设备要求 TPOS >= 0x60 且 OGNS 系统内存区中的 THPD 匹配。旧版日志出现过 SYNA2BA6，具体为 TPD5 或 TPD7 待确认
   touchscreen: 未在硬件信息或 DSDT 中发现
 
 usb:

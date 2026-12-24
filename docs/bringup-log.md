@@ -2,15 +2,26 @@
 
 只记录脱敏后的现象和结论；原始照片、OpenCore 日志、SysReport 留在本地。
 
-| 日期 | 提交 | 改动（一次只改一个变量） | 结果 | 结论/下一步 |
+## 2026-12-25 三张 SSDT 的 Recovery 镜像
+
+本轮只使用 `build/OpenCore-EFI.img`。保留原个人 SMBIOS、Recovery 目录和 USB 启动方式，记录 Picker、ACPI、逻辑 CPU 枚举、USB 根设备和恢复实用工具界面的进度。若停滞，记录最后可见输出和等待时长。键盘、触摸板和网络留到进入图形界面后验证。
+
+- 配置仅启用 `SSDT-CPUR`、`SSDT-EC-USBX`、`SSDT-XOSI`。保留全部 OEM 表，唯一改名限定在 DSDT。详见 [ACPI 依据](02-acpi.md)。
+- 静态验证通过。应用改名的 DSDT 副本与 27 张 OEM SSDT、3 张附加表联合加载，复现原厂 1 处缺失引用和 5 处重名，未增加诊断。已模拟 EC 与 USBX 状态、XOSI 查询、触摸板候选和 HPET 分支。
+- 本地 GPT/FAT16 镜像 SHA256 为 `b9d20ea6bb5d0e5f90a51067875d4a375956de508ddb76c0b6228107145818ed`。读回的 85 个文件与个人 EFI 一致，模板、个人配置和镜像内配置均通过 `ocvalidate`。
+- **实机待测**。下方的启动照片、实验镜像及同名旧镜像属于先前配置，不计入本版验收。
+
+## 历史测试与实验镜像
+
+| 日期 | 提交 | 改动 | 结果 | 当时的判断 |
 | --- | --- | --- | --- | --- |
 | 2026-12-24 | `96ebf1c` | 默认：SSDT-PCIPWR；GOP：1024x768；XHCI：PhxXhciKick | 三种都停在同一启动阶段，Recovery 未进入 | Kick 周期日志出现但照片未见 target，仍需确认控制器是否匹配 |
 | 2026-12-24 | `41f7a41`（测试记录；镜像本地） | NoI2C：只禁用 5 个 VoodooI2C 栈项目，保留 PS/2 键盘、ACPI 与其余配置 | 仍停滞；触摸板栈输出消失，PS/2 键盘已发布 | I2C 不是唯一阻塞点；继续查 Recovery 根镜像枚举/读取和后续内核等待 |
-| 2026-12-24 | 本地镜像，尚未实测 | Wujie：基线 EFI 单独增加 `WujieXhciIntx.kext` 和 `wujiexhci=1` | IMG 静态校验通过 | 先保持当前 USB 口只换 IMG；无变化时再单独对照原生 USB-A 口 |
+| 2026-12-24 | 本地镜像，尚未实测 | Wujie：基线 EFI 单独增加 `WujieXhciIntx.kext` 和 `wujiexhci=1` | IMG 静态校验通过 | 用于排查 USB 读盘停滞 |
 | 2026-12-24 | 本地镜像，尚未实测 | Wujie-NoPS2：在 Wujie 基线上禁用 PS/2 控制器及键盘插件 | IMG 静态校验通过 | 仅用于判断 PS/2 内核驱动是否影响启动；Recovery 阶段需 USB 键盘输入 |
 | 2026-12-24 | 本地镜像，尚未实测 | Recovery-NoHalt：只移除 `debug=0x100` | IMG 静态校验通过 | 判断 panic 停屏是否被看成无输出卡住 |
 | 2026-12-24 | 小新参考对照，尚未实测 | Xiaoxin-REC：采用 Lenovo XiaoXin Pro 14 AHP9 的 Kernel/kext 配置，禁用 `PhxBringup`，使用本机 ACPI/SMBIOS，补入 ExFatDxe | 首版因 `ScanPolicy=257` 无启动项；已修正为 `ScanPolicy=0`，静态校验通过 | 测试同为 780M 的参考配置能否进入 Recovery |
-| 2026-12-25 | 本地镜像，尚未实测 | Firebat USB Reset：只增加 `SSDT-USB-Reset.aml`，Darwin 下隐藏本机 `XHC1.RHUB` | AML 编译、ACPICA namespace 加载、`ocvalidate` 均通过；IMG SHA256 `9fb08481e327b19e70f31234849cca27519899d743c9c2367ddc54b6264f6cad` | 这是针对 Firebat 文档所述 `IOUSBHostInterface` 启动延迟的单变量测试；需实机确认 U 盘所在控制器和启动是否推进 |
+| 2026-12-25 | 本地镜像，尚未实测 | Firebat USB Reset：只增加 `SSDT-USB-Reset.aml`，Darwin 下隐藏本机 `XHC1.RHUB` | AML 编译、ACPICA namespace 加载、`ocvalidate` 均通过；IMG SHA256 `9fb08481e327b19e70f31234849cca27519899d743c9c2367ddc54b6264f6cad` | 仅为旧版实验，现已移除 |
 
 ## 记录模板
 
@@ -25,7 +36,7 @@ Gate 结果：1 / 2 / 3 / 4
 下一步：
 ```
 
-## Recovery 停滞与固件显示对照
+## 旧版 Recovery 停滞与固件显示对照
 
 现有照片能确认启动链经过以下阶段，但无法从静态照片确认代码实际停住的位置。最后一条可见输出只是屏幕上最后显示的日志，不等于发生阻塞的代码位置。
 
@@ -41,9 +52,9 @@ Gate 结果：1 / 2 / 3 / 4
 
 当前能确定的是启动已进入 macOS 内核并完成部分设备初始化，最后可见输出在 IOKit 输入设备发布附近。没有根设备或用户界面标志，只能说明照片没有捕捉到这些行，不能据此断言根镜像读取是卡点。
 
-## 定位停止阶段的采集流程
+## 旧版日志采集与镜像对照
 
-先用 `build/OpenCore-Recovery-NoHalt.img` 做对照。它只从当前 `build/EFI` 的 boot-args 移除 `debug=0x100`，保留 `-v keepsyms=1`、AppleDebug、ApplePanic、OpenCore `Target=67` 和其他设置。移除这个 panic 调试位用于检查 panic 是否停屏伪装成卡住。IMG SHA256：`c94f7d4a4cb3b590130a5a933d8bbe49d3e8f0b788d597fabc580d1237a6be92`。镜像已读回验证，配置只差这一项，`ocvalidate` 通过，无第三方 GPU kext。
+当时准备的 `build/OpenCore-Recovery-NoHalt.img` 只从旧版 `build/EFI` 的 boot-args 移除 `debug=0x100`，保留 `-v keepsyms=1`、AppleDebug、ApplePanic、OpenCore `Target=67` 和其他设置。移除这个 panic 调试位用于检查 panic 是否停屏伪装成卡住。IMG SHA256：`c94f7d4a4cb3b590130a5a933d8bbe49d3e8f0b788d597fabc580d1237a6be92`。镜像已读回验证，配置只差这一项，`ocvalidate` 通过，无第三方 GPU kext。
 
 每轮记录 IMG 文件名和 SHA256、Ventoy 版本、USB 口、Recovery 目录、选择菜单时刻、最后动态更新的行与等待时间。用连续视频覆盖选中 Recovery 到机器重启或结束等待。每隔约 30 秒拍摄全屏并记录键盘灯、风扇/电源状态。锁灯无响应只表示没有观察到键盘指示灯变化，不作为整机死锁判据。
 
@@ -51,13 +62,13 @@ Gate 结果：1 / 2 / 3 / 4
 
 若 NoHalt 轮次出现 panic 重启或生成 panic 文件，按 panic 字符串、回溯和相关 kext 处理。若没有 panic 且屏幕日志仍推进，记录推进到的下一标志。若画面静止且无 panic 文件，现有软件日志仍无法区分内核死循环、设备等待和日志/显示不刷新；需要外接 USB 键盘输入响应、外接显示状态或串口/调试器等独立观测。当前 EFI 没有可用串口日志配置，单靠静态终帧不能再精确定位。
 
-小新参考对照使用 `build/OpenCore-Xiaoxin-REC-NoGPU.img`，来源提交 `0622d824c0b81c2d10627d41cfab9aac34152242`。最终镜像 SHA256：`08043b1425e78c7af550fc2531f1a8eaa9c439179b2655db20904403a0df3b66`。首版沿用小新 `ScanPolicy=257`，在当前 Ventoy 外置 Recovery 布局下导致 OpenCore 报 `System has no boot entries`；修正版改用本仓库已验证的 `ScanPolicy=0`、`HideAuxiliary=false` 和外部 Picker 设置。最终镜像进一步物理移除了 `PhxBringup.kext` 及其 Kernel Add 条目，避免因错误选择旧 IMG 继续加载 GPU kext。它保留小新参考的其余 Kernel/kext 配置，但没有直接使用小新 8745H 专用 ACPI，改用本机已验证的 `SSDT-CPUR`、`SSDT-USBX`、`SSDT-XOSI`、`SSDT-PCIPWR` 及本机 SMBIOS；`DeviceProperties → Add` 为空，boot-args 移除 `phxdebug=1`，并加入 `ExFatDxe.efi` 读取 Ventoy exFAT Recovery。IMG 不包含 BaseSystem 或 chunklist，配置通过 `ocvalidate`。
+小新参考对照使用 `build/OpenCore-Xiaoxin-REC-NoGPU.img`，来源提交 `0622d824c0b81c2d10627d41cfab9aac34152242`。最终镜像 SHA256：`08043b1425e78c7af550fc2531f1a8eaa9c439179b2655db20904403a0df3b66`。首版沿用小新 `ScanPolicy=257`，在当前 Ventoy 外置 Recovery 布局下导致 OpenCore 报 `System has no boot entries`；修正版改用本仓库已验证的 `ScanPolicy=0`、`HideAuxiliary=false` 和外部 Picker 设置。最终镜像进一步物理移除了 `PhxBringup.kext` 及其 Kernel Add 条目，避免因错误选择旧 IMG 继续加载 GPU kext。它保留小新参考的其余 Kernel/kext 配置，但没有直接使用小新 8745H 专用 ACPI，改用本机当时的 `SSDT-CPUR`、`SSDT-USBX`、`SSDT-XOSI`、`SSDT-PCIPWR` 及本机 SMBIOS；`DeviceProperties → Add` 为空，boot-args 移除 `phxdebug=1`，并加入 `ExFatDxe.efi` 读取 Ventoy exFAT Recovery。IMG 不包含 BaseSystem 或 chunklist，配置通过 `ocvalidate`。
 
-本地 `BaseSystem.dmg`（26.6.2，25G83）已通过配套 chunklist 校验。测试时固定 USB 接口和 exFAT 根目录的 `com.apple.recovery.boot/`，逐次从 Ventoy 启动下列 EFI 镜像。每个对照都从同一基线生成，复用原 SMBIOS。
+本地 `BaseSystem.dmg`（26.6.2，25G83）已通过配套 chunklist 校验。当时的三个镜像均使用同一 Recovery 目录和 SMBIOS。
 
 | 本地镜像 | 相对基线的变化 | 记录内容 |
 | --- | --- | --- |
-| `OpenCore-EFI.img` | 当前 ACPI 优化，删除 ssdt5、ssdt15 并加入 `SSDT-PCIPWR.aml` | 检查 `_S0W` 是否消失，能否进入恢复实用工具 |
+| `OpenCore-EFI.img`（旧版） | 删除 ssdt5、ssdt15 并加入 `SSDT-PCIPWR.aml` | 检查 `_S0W` 是否消失，能否进入恢复实用工具 |
 | `OpenCore-GOP.img` | 仅将 `UEFI → Output → Resolution` 从 `Max` 改为 `1024x768` | 观察 Picker 与日志字号。若模式未切换，此轮无法排除显示问题 |
 | `OpenCore-XHCI.img` | 从基线单独追加 `PhxXhciKick.kext`，分辨率为 `Max` | 记录 `PhxXhciKick loaded`、`target` 日志和根镜像读取进度 |
 
@@ -65,22 +76,20 @@ Gate 结果：1 / 2 / 3 / 4
 
 XHCI 照片反复打印 `PhxXhciKick: up=49ms p=100us`，确认 kext 周期逻辑在运行。照片没有清晰显示 `target` 控制器匹配日志，不能确认 USB 控制器已被补丁接管。小新和同方将该驱动用于已安装系统的 USB 输入延迟修复，Lecoo 对 `validate_root_image` 的处理则使用了不同的 `WujieXhciIntx`。这次 XHCI 对照仍停在与默认相同的位置，尚未证明 Recovery 根镜像读盘得到改善。[小新 EFI](https://github.com/YYY887/Lenovo-Xiaoxin-Pro14-AHP9-Hackintosh/tree/0622d824c0b81c2d10627d41cfab9aac34152242/EFI/OC) · [同方说明](https://github.com/kevin8717/TongFang-7840HS-Hackintosh/tree/6758dda) · [Lecoo 说明](https://github.com/iicto/Lecoo-N155A-2025-AMD-Hackintosh)
 
-## NoI2C 实测结果与下一步
+## 旧版 NoI2C 实测结果
 
 默认、GOP 和 XHCI 三组都停在相近阶段。`build/OpenCore-NoI2C.img` 用于检查停滞是否与 I2C 触摸板启动栈相关。镜像 SHA256 为 `927e0d55580306aaeba259259ca117d150d28c025957a8e3d68bf392169f99f6`。它基于当时的 `build/EFI`，仅将 `VoodooI2CServices`、`VoodooGPIO`、I2C 内嵌 `VoodooInput`、`VoodooI2C` 和 `VoodooI2CHID` 的 `Enabled` 设为 `False`；PS/2 控制器与键盘、ACPI Add 项及其余 Kernel Add 项均与基线一致。实机 Recovery 不包含在 IMG，仍从 Ventoy exFAT 数据分区的 `com.apple.recovery.boot/` 读取。
 
 NoI2C 实测照片里没有 VoodooI2C、VoodooGPIO 或 SYNA2BA6 初始化，PS/2 控制器和键盘均有发布输出，之后未见进到 Recovery UI。该对照证明照片所示启动中 I2C 项已关闭，但因为没有更完整的内核运行跟踪，不能据此确认停滞发生于根镜像读取。
 
-随后照片又显示 `VoodooGPIO` 注册 GPIO pin 8、SYNA2BA6 进入 Precision Touchpad Mode，说明这次启动的 I2C 栈处于启用状态。日志发布了 `ApplePS2Keyboard` consumer，但用户报告 Caps Lock 和 Num Lock 无响应；consumer 发布只能证明服务已注册，不能证明按键事件已正常传递。当前照片可见范围未见 `WujieXhciIntx loaded (boot-arg 1)`。该字符串存在于参考 kext 二进制中，故本次是否使用并成功加载 Wujie IMG 尚无法确认；先核对启动镜像或补拍含该行的内核 kext 日志，再判断 Wujie 对照结果。锁定灯无反应也不能单独证明整机死锁。
+随后照片又显示 `VoodooGPIO` 注册 GPIO pin 8、SYNA2BA6 进入 Precision Touchpad Mode，说明这次启动的 I2C 栈处于启用状态。日志发布了 `ApplePS2Keyboard` consumer，但用户报告 Caps Lock 和 Num Lock 无响应；consumer 发布只能证明服务已注册，不能证明按键事件已正常传递。当前照片可见范围未见 `WujieXhciIntx loaded (boot-arg 1)`。该字符串存在于参考 kext 二进制中，故本次是否使用并成功加载 Wujie IMG 尚无法确认。锁定灯无反应也不能单独证明整机死锁。
 
-现有照片没有 GPU panic 或 GPU 接管证据，但也没有足够运行跟踪用来排除 GPU、USB、输入设备或内核其他等待。Recovery 内核集合不含 PhxBringup/PhxAccel，因此当前没有引入 nullarc。先核实本次使用的 IMG，并取得从选中 Recovery 到停滞的连续记录；若测试 Wujie IMG，检查是否出现其明确启动行 `WujieXhciIntx loaded (boot-arg 1)`。
+现有照片没有 GPU panic 或 GPU 接管证据，但也没有足够运行跟踪用来排除 GPU、USB、输入设备或内核其他等待。Recovery 内核集合不含 PhxBringup/PhxAccel，因此当前没有引入 nullarc。旧版 `build/OpenCore-Wujie-NoPS2.img` 在 Wujie 基线上禁用 PS/2 内核控制器与键盘插件，保留 Picker 的 `Ps2KeyboardDxe.efi`。未确认该镜像的实机结果。
 
-确认 Wujie 日志出现并仍停滞后，再用 `build/OpenCore-Wujie-NoPS2.img` 对照。该镜像只在 Wujie 基线上禁用 `VoodooPS2Controller.kext` 与 `VoodooPS2Keyboard.kext`，保留 Picker 的 `Ps2KeyboardDxe.efi`，因此可以用内置键盘选择 Recovery；进入 macOS 后内置键盘不可用，观察 GUI 输入需要 USB 键盘。
-
-## Firebat U6C USB Reset 对照
+## Firebat U6C USB Reset 历史实验（已移除）
 
 [Firebat U6C EFI](https://github.com/luuumi-dev/firebat-u6c-hackintosh-efi) 使用 Ryzen 7 H 255、8 核 16 线程和 Radeon 780M。README 记载 `SSDT-USB-Reset.aml` 用于缓解 XHC1 内部摄像头造成的约 60 秒 `IOUSBHostInterface` 启动延迟。仓库标题仍写 Sonoma，README 正文描述 Tahoe，按其中的 EFI 内容和 Darwin 25 配置作为近似硬件参考。
 
 下载并反汇编该仓库的原始 AML 后，确认它在 OSI Darwin 为真时让 `\_SB.PCI0.GP17.XHC1.RHUB._STA` 返回 0，其它系统返回 0x0F。它隐藏整个 XHC1 根集线器，包含该控制器下的内部摄像头和其它 USB 端口。SHA256 为 `6e019b51d620e5d817fd8e3ba35f81af68a76622d19b895b7d88f87d9e31d9d4`。本机原始 DSDT 在 `\_SB.PCI0.GP17.XHC1.RHUB.PRT1` 下有 `CAM1`/`ICAM`，且 RHUB 本身没有 `_STA`；因此同一 SSDT 路径在 ACPICA 中可加载且未产生重复对象错误。控制器下的物理 USB 端口分配仍需实机确认。
 
-`build/OpenCore-XHC1-Reset.img` 基于当前 `build/EFI`，只额外启用上述 SSDT，其余 ACPI、Kernel Add、boot-args 和 SMBIOS 保持不变。镜像仅含 EFI，Recovery 仍从现有介质启动。测试时应继续使用同一 USB 口，记录内置键盘、USB 输入是否可用，以及日志是否越过当前停滞位置。成功进入 Recovery 会把问题范围收窄到 XHC1 根集线器或其下设备初始化。该镜像目前只通过静态验证，尚无本机实测结果。
+旧版 `build/OpenCore-XHC1-Reset.img` 仅额外启用该 SSDT，通过静态校验，未记录实机结果。当前模板已移除实验表和配置项，保留原生 XHC1 根集线器。

@@ -1,100 +1,77 @@
-# ACPI 分析与补丁依据
+# Recovery ACPI 配置与依据
 
-原始表见 [../hwinfo/acpi/original](../hwinfo/acpi/original)，表清单和哈希见 [../hwinfo/acpi/tables.csv](../hwinfo/acpi/tables.csv)。
+本机固件提供 1 张 DSDT 和 27 张 SSDT。OpenCore 保留全部原厂表，`ACPI → Delete` 为空。仅在 DSDT 中将 `_OSI` 改名为 `XOSI`，再按下列顺序加载三张表。原始反编译结果和哈希见[原表目录](../hwinfo/acpi/original/)与[表清单](../hwinfo/acpi/tables.csv)。
 
-## 表清单概况
+| 启用的表 | 作用 |
+| --- | --- |
+| [SSDT-CPUR](../src/acpi/SSDT-CPUR.dsl) | 为 `\_SB.PLTF.C000` 至 `C00F` 的 16 个 `ACPI0007` 设备提供传统 `Processor` 对象。旧版实机日志已显示 16 个逻辑 CPU |
+| [SSDT-EC-USBX](../src/acpi/SSDT-EC-USBX.dsl) | 为 Darwin 补充 `EC` 兼容节点和 `USBX` 供电属性，保留原生硬件控制器 |
+| [SSDT-XOSI](../src/acpi/SSDT-XOSI.dsl) | 仅在 Darwin 下对 `Windows 2015` 查询额外返回真，保留触摸板枚举所需的固件分支 |
 
-- DSDT：`CB-01`，修订 2，长度 `0x1215B`；
-- 27 张 SSDT：`CB-01`，修订 1 或 2；
-- 主要 OEM 为 LENOVO，编译器为 ACPI 4.0。
+## 硬件 EC、兼容节点与 USB 供电
 
-## 本机关键结论
-
-### 1. 处理器：需要 `SSDT-CPUR`
-
-DSDT 在 `\_SB.PLTF` 下定义了 16 个 `ACPI0007` 设备 `C000`–`C00F`，**没有**传统 `Processor()` 对象。为了让 macOS 正确映射逻辑处理器，`src/acpi/SSDT-CPUR.dsl` 添加 `\_SB.PR00`–`PR0F` 并分别返回对应的 `C000`–`C00F`。
-
-### 2. EC：不需要伪造 `SSDT-EC`
-
-本机原生 EC 为：
-
-```asl
-\_SB.PCI0.LPC0.EC0
-  _HID = PNP0C09
-  _STA = 0x0F
-```
-
-它已具备 macOS 需要的 EC 标识和状态，因此**不添加** `SSDT-EC`，避免两个 `PNP0C09` 设备竞争或干扰电池/EC 方法。这一点与部分参考仓库的 `SSDT-EC` 方案不同，以本机表为准。
-
-### 3. HPET/RTC：不启用参考仓库的 rename 补丁
-
-本机 DSDT 中：
-
-- `HPET._CRS` 使用 IRQ 0 与 IRQ 8；
-- `RTC._CRS` 在 `HPEN == 1` 时返回不含 IRQ 8 的 `BUF0`，否则返回含 IRQ 8 的 `BUF1`；
-- `HPET._STA` 在 `HPEN == 1` 且 `OSTB >= 0x40` 时返回 `0x0F`；
-- `OSTP()` 根据 `_OSI("Windows ...")` 设置 `OSTB`。
-
-当 XOSI 让 DSDT 走 `Windows 2015` 分支后，`OSTB=0x70`，HPET 正常启用，RTC 自动让出 IRQ 8。因此本配置**不添加** HPET `_STA`/`_CRS` rename 和 PIC/RTC/TMR IRQ 补丁，减少不必要改动。实机若出现 HPET/RTC 相关 panic，再根据日志回到这一结论复核。
-
-### 4. I2C 触摸板：需要 `SSDT-XOSI`
-
-DSDT 中触摸板有 6 个互斥候选，均使用 `_CID=PNP0C50`，由 EC 变量 `THPD` 决定实际启用哪一个：
-
-| 设备 | `_HID` | `THPD` | I2C 地址 | GPIO |
-| --- | --- | --- | --- | --- |
-| `TPD0` | `ELAN06FA` | `0x15` | `0x15` | pin 8 |
-| `TPD6` | `ELAN06FA` | `0x06` | `0x15` | pin 8 |
-| `TPD5` | `SYNA2BA6` | `0x05` | `0x2C` | pin 8 |
-| `TPD7` | `SYNA2BA6` | `0x07` | `0x2C` | pin 8 |
-| `TPD4` | `CIRQ1080` | `0x04` | `0x2C` | pin 8 |
-| `TPD8` | `CIRQ1080` | `0x08` | `0x2C` | pin 8 |
-
-以 `TPD0` 为例：
-
-```asl
-Device (TPD0) {
-    Name (_HID, "ELAN06FA")
-    Name (_CID, "PNP0C50")
-    _CRS: I2cSerialBusV2(0x15, ..., "\_SB.I2CA"), GpioInt(..., "\_SB.GPIO", pin 8)
-    _STA: If ((TPOS >= 0x60) & (THPD == 0x15)) Return (0x0F) Else Return (Zero)
-}
-```
-
-`_SB.I2CA` 是 `AMDI0010`，`_STA` 依赖 `TSOS >= 0x70` 和 `IC0E == 1`。驱动使用 `VoodooI2CHID`，按 `PNP0C50` 匹配，不依赖具体厂商 HID。
-
-`TPOS` 由 `OSTP()` 设置；在 macOS 下没有 `_OSI("Windows ...")` 返回真，`TPOS` 保持 0，所有触摸板 `_STA` 都返回 0，触摸板会从 ACPI 中隐藏。因此：
-
-1. 在 `ACPI → Patch` 中把 **DSDT** 内的 `_OSI` 改名为 `XOSI`（`TableSignature=DSDT`，避免影响我们自己的 SSDT）；
-2. 添加 `SSDT-XOSI`，对 `Windows 2001` 到 `Windows 2022` 返回真；
-3. 这样 `OSTP()` 进入 `Windows 2015` 分支，`TPOS=0x70`，实际匹配 `THPD` 的那个 TPD 设备 `_STA` 返回 `0x0F`。
-
-`_SB.GPIO` 和 `_SB.I2CA` 均已存在，当前不需要额外 `SSDT-GPIO`。首轮启动不强制 VoodooI2C 轮询，先排除 GPIO 轮询造成的启动停滞。如果系统稳定但触摸板没有响应，再单独添加 `-vi2c-force-polling` 做对照。
-
-### 5. 删除一张失效的 OEM SSDT
-
-原始 `ssdt5.dat` 长度为 `0x99`，其内容向 `\_SB.PCI0.GP18.SATA` 添加 `PRT0`。原始 DSDT 的 `GP18` 设备只包含 `NPU`，不存在 `SATA` 子设备。macOS 加载这张表时会产生 `GP18` 命名空间查找错误，因此在 `ACPI → Delete` 中按 `SSDT`、`OemTableId=CB-01   ` 和长度 `153` 精确删除它。
-
-### 6. 保留非重复的 OEM PCIe 电源方法
-
-加载原始 DSDT 与全部 OEM SSDT 的 ACPICA `acpiexec -l` 检查显示，`ssdt15.dat`（长度 `0x1044`）重复定义了 `\_SB.PCI0.GPP6._S0W`、`_PRW`、`GPP6.WLAN.PCIC`、`GPP6.WLAN._S0W`，并与 DSDT 重复定义 `GPP7.DEV0._RMV`。删除 `ssdt5.dat` 后仍能稳定复现这些 `AE_ALREADY_EXISTS`。
-
-配置按表头和长度删除原始 `ssdt15.dat`，再加载从该表派生的 `SSDT-PCIPWR.aml`。派生表移除了重复的 GPP6 对象、WLAN PCI 配置区和 GPP7.DEV0._RMV，同时保留 GPP1、GPP2、GPP5、GPP7 的电源/唤醒方法，以及 GPP6 中没有冲突的 `QDSW`、`RTKW` 和 WLAN 辅助方法。原始 `ssdt13.dat` 继续提供 GPP6 WLAN 的基础电源对象。联合加载 DSDT、其余 OEM 表和四张自写 AML 后不再报告 `AE_ALREADY_EXISTS` 或 `AE_NOT_FOUND`。
-
-在 `ACPI → Delete` 中按 `SSDT`、`OemTableId=CB-01   `、长度 `4164` 精确删除。实机测试若有 GPP5/GPP7 电源或有线网卡异常，先禁用 `SSDT-PCIPWR.aml` 做对照，保留原始表的整表恢复方案。
-
-### 7. USB 供电：`SSDT-USBX`
-
-提供 `kUSBSleepPowerSupply`、`kUSBSleepPortCurrentLimit`、`kUSBWakePowerSupply`、`kUSBWakePortCurrentLimit`，避免 USB 设备在 Recovery 中因供电属性缺失被限制。USB 端口映射留到 Recovery 稳定后按实际控制器再做。
-
-## 实际加载的 ACPI 项
-
-| 顺序 | 文件/补丁 | 作用 |
+| 路径 | 标识 | 行为 |
 | --- | --- | --- |
-| 1 | `SSDT-CPUR.aml` | 16 个逻辑处理器映射 |
-| 2 | `SSDT-USBX.aml` | USB 供电属性 |
-| 3 | `SSDT-XOSI.aml` | Windows `_OSI` 兼容层 |
-| 4 | `SSDT-PCIPWR.aml` | 保留非重复的 OEM PCIe 电源/唤醒方法 |
-| Patch | DSDT `_OSI` → `XOSI` | 仅改 DSDT，让触摸板和 I2C 控制器启用 |
+| `\_SB.PCI0.LPC0.EC0` | `PNP0C09` | [原厂硬件控制器](../hwinfo/acpi/original/dsdt.dsl#L5469)，使用 I/O 端口 `0x62`、`0x66`，`_STA` 返回 `0x0F`。`_REG` 负责通知电源、电池和上盖设备 |
+| `\_SB.PCI0.LPC0.EC` | `ACID0001` | 提供 macOS 兼容节点，不声明硬件资源，不接管 `EC0` 的方法 |
+| `\_SB.USBX` | `_ADR = 0` | `_DSM` 提供 USB 睡眠、唤醒的供电属性及端口电流上限，两组取值均为 `0x13EC`、`0x0834` |
 
-未加载：`SSDT-EC`、`SSDT-GPIO`、HPET/RTC/TIMR rename、参考仓库中的 `SSDT-ALIB` / `SSDT-USB-Reset` 等机型专用补丁。删除：原始 `ssdt5.dat`（失效的 `GP18.SATA` scope） 和 `ssdt15.dat`（重复的 GPP6/GPP7 对象）。
+新表的两个节点都调用原生 `_OSI("Darwin")`，匹配时 `_STA` 返回 `0x0F`，其他系统返回 `0`。原生 `EC0` 不改名、不隐藏。`USBX` 不做端口映射，也不改变 XHC 控制器或根集线器的可见性。供电参数沿用原模板，实际 USB 稳定性仍需实机验证。
+
+## XOSI 与触摸板枚举
+
+[DSDT 的模块级代码](../hwinfo/acpi/original/dsdt.dsl#L12498)将 `TSOS` 初始化为 `0x75`。若此时能解析改名后的 `XOSI`，对 `Windows 2009`、`Windows 2015` 的查询可依次将它改为 `0x50`、`0x70`。在本次 ACPICA 按 DSDT、OEM SSDT、附加 SSDT 顺序加载时，读到的初值为 `0x75`。实际值取决于解释器加载时序。`GPIO._STA` 要求 `TSOS >= 0x70`，[I2CA._STA](../hwinfo/acpi/original/dsdt.dsl#L13487) 还要求 `\_SB.IC0E == 1`。
+
+[PCI0._INI](../hwinfo/acpi/original/dsdt.dsl#L1317) 调用 [OSTP()](../hwinfo/acpi/original/dsdt.dsl#L701)。首次执行时，若存在查询方法但所有 Windows 查询都返回假，`OSTB` 和 `TPOS` 保持零。最后一项 `Windows 2015` 命中后，两者均为 `0x70`。因此只需在 Darwin 下为该项返回 `Ones`。其余查询和非 Darwin 环境全部交给原生 `_OSI(Arg0)`。改名的范围仍是整张 DSDT，包含 `CondRefOf` 和调试字符串，新增 SSDT 中的 `_OSI` 不受影响。
+
+`\_SB.I2CA` 下六个候选设备共用 `_CID=PNP0C50` 和 GPIO pin 8。每个 `_STA` 都要求 `TPOS >= 0x60` 且 `THPD` 匹配。[THPD](../hwinfo/acpi/original/dsdt.dsl#L618) 是系统内存区 `OGNS` 中的 8 位字段，独立于 `EC0` 与兼容节点 `EC`。
+
+| 设备 | `_HID` | `THPD` | I2C 地址 |
+| --- | --- | --- | --- |
+| `TPD0` / `TPD6` | `ELAN06FA` | `0x15` / `0x06` | `0x15` |
+| `TPD5` / `TPD7` | `SYNA2BA6` | `0x05` / `0x07` | `0x2C` |
+| `TPD4` / `TPD8` | `CIRQ1080` | `0x04` / `0x08` | `0x2C` |
+
+旧版日志出现过 `SYNA2BA6` 服务，仅凭该 HID 无法区分 `TPD5` 和 `TPD7`。实际点击、移动和滚动留到进入 Recovery 后验证。轮询影响输入事件的获取方式，无法使被 `_STA` 隐藏的设备出现。
+
+## HPET 与传统 IRQ
+
+[HPET._CRS](../hwinfo/acpi/original/dsdt.dsl#L5129) 描述 IRQ 0、8 和 `0xFED00000` 起始、长度 `0x400` 的内存区域。`HPEN` 来自 [PMIO 索引字段](../hwinfo/acpi/original/dsdt.dsl#L416)。在 `OSTP()` 之后模拟调用 [HPET._STA](../hwinfo/acpi/original/dsdt.dsl#L5110)，再读取 [RTC](../hwinfo/acpi/original/dsdt.dsl#L5224) 和 [TMR](../hwinfo/acpi/original/dsdt.dsl#L5269) 的 `_CRS`，结果如下。
+
+| 初始 HPEN | OSTB | HPET._STA | 求值后 HPEN | RTC / TMR 声明的 IRQ |
+| --- | --- | --- | --- | --- |
+| 1 | `0x70` | `0x0F` | 1 | 均不声明 |
+| 1 | `0` | `0x01` | 0 | 8 / 0 |
+| 0 | `0` 或 `0x70` | `0x01` | 0 | 8 / 0 |
+
+`HPEN=1` 且 `OSTB < 0x40` 时，原生 `HPET._STA` 会清除 `HPEN`。XOSI 可以影响 `OSTB`，无法保证硬件已开启 HPET。Windows 硬件报告中 HPET 已分配 IRQ 0，RTC 和 TMR 仅列出 I/O 端口。上述模拟与 Windows 记录都不能确定 macOS 运行时的寄存器值。触摸板的 GPIO pin 8 与传统 IRQ 8 分属不同的资源描述，编号相同不足以判定冲突。
+
+[小新 AHP9 的 HPET 方案](https://github.com/YYY887/Lenovo-Xiaoxin-Pro14-AHP9-Hackintosh/tree/0622d824c/EFI/OC)在 Darwin 下固定报告 HPET 状态和资源，并调整传统 IRQ 声明以规避潜在的资源冲突。其五条补丁在本机这版原始 DSDT 各命中一次，其他 OEM SSDT 均未命中。
+
+| 目标 | Find（十六进制） | 效果 |
+| --- | --- | --- |
+| `PCI0.HPET._STA` | `0B5F535441` | 改名为 `XSTA`，由附加表在 Darwin 下返回 `0x0F` |
+| `PCI0.HPET._CRS` | `065F435253` | 改名为 `XCRS`，由附加表提供 IRQ 0、8 及相同 MMIO 范围 |
+| `LPC0.PIC._CRS` | `2204007900` | 清除 IRQ 2 声明 |
+| `LPC0.RTC.BUF1` | `2200017900` | 清除 IRQ 8 声明 |
+| `LPC0.TMR.BUF1` | `2201007900` | 清除 IRQ 0 声明 |
+
+当前没有实机证据把 Recovery 停滞定位到这些资源。保留固件分支，若后续出现明确的 IRQ 或计时器故障，再按当时的 DSDT 复核。
+
+## 参考机型的取舍
+
+| 参考配置 | XOSI 与触摸板 | HPET 补丁 |
+| --- | --- | --- |
+| [Redmi Book Pro 15 2023](https://github.com/Yiozolm/EFI/blob/516d20ae2/README.md) | 从禁用改为启用。作者为 `TSOS` 和 `TPOS` 条件[重写 XOSI](https://github.com/Yiozolm/EFI/blob/516d20ae2/EFI/OC/ACPI/SSDT-XOSI.dsl)，限制在 Darwin 下模拟 Windows。其 ELAN 设备还使用专用资源表和轮询 | 无 |
+| [同方 7840HS 初版](https://github.com/kevin8717/TongFang-7840HS-Hackintosh/blob/1be92d741/DRIVERS.md) | 初版已禁用，作者称另行处理 Windows 判定。[后续提交](https://github.com/kevin8717/TongFang-7840HS-Hackintosh/commit/6758dda39)清理禁用项。该机另有 `I2CD.TPD0` 专用表，未公开判定替代细节 | 无 |
+| [Lecoo N155A](https://github.com/iicto/Lecoo-N155A-2025-AMD-Hackintosh/tree/bb26920ed) | 公开初版未配置，`TPDD` 使用修改版 VoodooI2C 和轮询 | 无 |
+| [无界 15XA](https://github.com/QiRanChenk/MECHREVO-WUJIE15XA-8745HS-Hackintosh/tree/f10800f4c) | 公开配置未启用，作者报告 I2C HID 可用 | 无 |
+| [小新 AHP9](https://github.com/YYY887/Lenovo-Xiaoxin-Pro14-AHP9-Hackintosh/tree/0622d824c) | 公开初版未配置，触摸板待验证。其 `LPC0.EC` 与本机使用相同路径和标识 | 上述五条及配套 SSDT |
+| [Firebat U6C](https://github.com/luuumi-dev/firebat-u6c-hackintosh-efi/tree/abec07cea) | 表和改名均禁用，作者报告手势可用 | 无 |
+| [机械革命翼龙 15 Pro](https://github.com/NekoMirra/phoenix-hackintosh-toolkit/tree/32ee330/efi/OC) | 启用 XOSI 和配套改名 | 采用 `\HPET` 路径，两条方法改名在本机均无匹配 |
+
+## 原厂表诊断与验证边界
+
+原厂 28 张表单独加载时，ACPICA 在 [ssdt5](../hwinfo/acpi/original/ssdt5.dsl) 报告 `GP18.SATA` 缺失（`AE_NOT_FOUND`）。[ssdt15](../hwinfo/acpi/original/ssdt15.dsl) 的 `GPP6._S0W`、`GPP6._PRW`、`GPP6.WLAN.PCIC`、`GPP6.WLAN._S0W` 和 `GPP7.DEV0._RMV` 产生五处 `AE_ALREADY_EXISTS`。
+
+旧版删除这两张表并通过 `SSDT-PCIPWR` 补回部分 PCIe 电源方法，实机仍未进入 Recovery。当前恢复原表以保留固件实现。对原始 DSDT 副本应用配置中的改名并修正校验和后，用 `acpiexec -l` 联合加载该副本、27 张 OEM SSDT 和三张附加表，诊断与原厂基线一致。加载计数不代表所有对象都已成功建立。实际启动进度见[实机记录](bringup-log.md)。
