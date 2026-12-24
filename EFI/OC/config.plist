@@ -41,7 +41,7 @@
 				<key>BaseSkip</key>
 				<integer>0</integer>
 				<key>Comment</key>
-				<string>DSDT _OSI to XOSI (enable I2CA and ELAN06FA)</string>
+				<string>DSDT _OSI to XOSI (enable I2CA and PNP0C50 touchpad)</string>
 				<key>Count</key>
 				<integer>0</integer>
 				<key>Enabled</key>
