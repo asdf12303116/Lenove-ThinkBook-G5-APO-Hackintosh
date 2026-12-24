@@ -14,6 +14,14 @@ Recovery 阶段使用固件显示，目标是先进入恢复实用工具。参�
 
 据此准备了本地 `build/OpenCore-Wujie.img`。它从本机常规 EFI 基线单独加入 Wujie kext 与 boot arg，保留当前 I2C 和 ACPI 配置，SHA256 为 `dc92dd93911be332f15b2902725daa59addf3ba774346aa7f57030861dadf40f`。上游 kext 二进制 SHA256 为 `416b2e4576f74546415cd2106f1808719869fc229129a8dacfcc6d8edffb6cfd`，仅存放在被忽略的 `.cache/deps/reference-lecoo-n155a-main/`。该 IMG 仍只含 EFI，BaseSystem 和 chunklist 留在 Ventoy exFAT 数据分区。尚未实机验证。
 
+N155A README 的主力 `config.plist` 同时启用 `PhxBringup` 与 `PhxCPPC`。其 `config.rescue.plist` 只禁用 `PhxCPPC`、追加 `-phxfboff`，仍启用 `PhxBringup`；文档把它用于进入桌面后 GPU 黑屏回退。它不是关闭 GPU kext 的 Recovery 配置。
+
+## 安装阶段 GPU 参考：MECHREVO WUJIE15XA 8745HS
+
+[MECHREVO WUJIE15XA 8745HS](https://github.com/QiRanChenk/MECHREVO-WUJIE15XA-8745HS-Hackintosh) 的安装要点明确要求在安装器启动参数加 `-phxbringupoff`，去掉该项目为 GPU 注入使用的 AMFI 参数；进入系统后再安装 nullarc GPU 部分。其发布 EFI 默认启用 `PhxBringup.kext`，所以 `-phxbringupoff` 是该 kext 的安装阶段关闭开关，不是整机禁用核显。该仓库为 Ryzen 7 8745HS + 780M，与本机同属 Zen 4 Phoenix。
+
+本机当前 Recovery EFI 已没有 `PhxBringup`、`PhxCPPC`、WhateverGreen 或 NootedRed，`DeviceProperties → Add` 为空，boot-args 中没有 GPU 注入参数。`UEFI → Output → ProvideConsoleGop=true` 让启动早期使用固件 GOP。因而本机已经不加载第三方 GPU 接管驱动；加 `-phxbringupoff` 不会再关闭额外组件，也不会禁用 Recovery 内核自带的显示驱动。内屏依赖固件 GOP 提供早期画面，不能把它当作可移除的第三方加速 kext。
+
 ## Recovery 的显示路径
 
 本地 `BaseSystem.dmg` 的 `SystemVersion.plist` 标明 macOS 26.6.2（25G83），内核为 Darwin 25.6.0。`BaseSystemKernelExtensions.kc` 包含按 PCI 显示类别匹配的 `IONDRVFramebuffer`。两个内核集合均未发现 `PhxBringup` 或 `PhxAccel`。实机是否已加载这个通用帧缓冲驱动，仍需启动日志确认。
