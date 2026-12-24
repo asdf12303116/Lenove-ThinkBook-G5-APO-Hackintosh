@@ -38,6 +38,14 @@
 				<key>Path</key>
 				<string>SSDT-PCIPWR.aml</string>
 			</dict>
+			<dict>
+				<key>Comment</key>
+				<string>Disable the XHC1 root hub on Darwin for an isolated Recovery USB test</string>
+				<key>Enabled</key>
+				<false/>
+				<key>Path</key>
+				<string>SSDT-USB-Reset.aml</string>
+			</dict>
 		</array>
 		<key>Delete</key>
 		<array>

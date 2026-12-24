@@ -10,6 +10,7 @@
 | 2026-12-24 | 本地镜像，尚未实测 | Wujie-NoPS2：在 Wujie 基线上禁用 PS/2 控制器及键盘插件 | IMG 静态校验通过 | 仅用于判断 PS/2 内核驱动是否影响启动；Recovery 阶段需 USB 键盘输入 |
 | 2026-12-24 | 本地镜像，尚未实测 | Recovery-NoHalt：只移除 `debug=0x100` | IMG 静态校验通过 | 判断 panic 停屏是否被看成无输出卡住 |
 | 2026-12-24 | 小新参考对照，尚未实测 | Xiaoxin-REC：采用 Lenovo XiaoXin Pro 14 AHP9 的 Kernel/kext 配置，禁用 `PhxBringup`，使用本机 ACPI/SMBIOS，补入 ExFatDxe | 首版因 `ScanPolicy=257` 无启动项；已修正为 `ScanPolicy=0`，静态校验通过 | 测试同为 780M 的参考配置能否进入 Recovery |
+| 2026-12-25 | 本地镜像，尚未实测 | Firebat USB Reset：只增加 `SSDT-USB-Reset.aml`，Darwin 下隐藏本机 `XHC1.RHUB` | AML 编译、ACPICA namespace 加载、`ocvalidate` 均通过；IMG SHA256 `9fb08481e327b19e70f31234849cca27519899d743c9c2367ddc54b6264f6cad` | 这是针对 Firebat 文档所述 `IOUSBHostInterface` 启动延迟的单变量测试；需实机确认 U 盘所在控制器和启动是否推进 |
 
 ## 记录模板
 
@@ -75,3 +76,11 @@ NoI2C 实测照片里没有 VoodooI2C、VoodooGPIO 或 SYNA2BA6 初始化，PS/2
 现有照片没有 GPU panic 或 GPU 接管证据，但也没有足够运行跟踪用来排除 GPU、USB、输入设备或内核其他等待。Recovery 内核集合不含 PhxBringup/PhxAccel，因此当前没有引入 nullarc。先核实本次使用的 IMG，并取得从选中 Recovery 到停滞的连续记录；若测试 Wujie IMG，检查是否出现其明确启动行 `WujieXhciIntx loaded (boot-arg 1)`。
 
 确认 Wujie 日志出现并仍停滞后，再用 `build/OpenCore-Wujie-NoPS2.img` 对照。该镜像只在 Wujie 基线上禁用 `VoodooPS2Controller.kext` 与 `VoodooPS2Keyboard.kext`，保留 Picker 的 `Ps2KeyboardDxe.efi`，因此可以用内置键盘选择 Recovery；进入 macOS 后内置键盘不可用，观察 GUI 输入需要 USB 键盘。
+
+## Firebat U6C USB Reset 对照
+
+[Firebat U6C EFI](https://github.com/luuumi-dev/firebat-u6c-hackintosh-efi) 使用 Ryzen 7 H 255、8 核 16 线程和 Radeon 780M。README 记载 `SSDT-USB-Reset.aml` 用于缓解 XHC1 内部摄像头造成的约 60 秒 `IOUSBHostInterface` 启动延迟。仓库标题仍写 Sonoma，README 正文描述 Tahoe，按其中的 EFI 内容和 Darwin 25 配置作为近似硬件参考。
+
+下载并反汇编该仓库的原始 AML 后，确认它在 OSI Darwin 为真时让 `\_SB.PCI0.GP17.XHC1.RHUB._STA` 返回 0，其它系统返回 0x0F。它隐藏整个 XHC1 根集线器，包含该控制器下的内部摄像头和其它 USB 端口。SHA256 为 `6e019b51d620e5d817fd8e3ba35f81af68a76622d19b895b7d88f87d9e31d9d4`。本机原始 DSDT 在 `\_SB.PCI0.GP17.XHC1.RHUB.PRT1` 下有 `CAM1`/`ICAM`，且 RHUB 本身没有 `_STA`；因此同一 SSDT 路径在 ACPICA 中可加载且未产生重复对象错误。控制器下的物理 USB 端口分配仍需实机确认。
+
+`build/OpenCore-XHC1-Reset.img` 基于当前 `build/EFI`，只额外启用上述 SSDT，其余 ACPI、Kernel Add、boot-args 和 SMBIOS 保持不变。镜像仅含 EFI，Recovery 仍从现有介质启动。测试时应继续使用同一 USB 口，记录内置键盘、USB 输入是否可用，以及日志是否越过当前停滞位置。成功进入 Recovery 会把问题范围收窄到 XHC1 根集线器或其下设备初始化。该镜像目前只通过静态验证，尚无本机实测结果。
