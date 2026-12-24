@@ -40,7 +40,7 @@
 ## USB
 
 - 保留所有原生 XHC 根集线器，不加载 xHCI 专用补丁或 USB 端口映射，先确认原生 USB-A 口、U 盘、USB 键鼠在 Picker 和 Recovery 中稳定；
-- 若出现 U 盘掉盘、`validate_root_image` 卡死或 xHCI 超时，再按日志判断是否需要 `WujieXhciIntx`、`PhxXhciKick` 一类方案；
+- Wujie 在旧 ACPI 配置下已实测，对 Recovery 停滞无改善；该结果不代表当前三 SSDT 配置。当前优先完成新配置的 Recovery 启动验证，只有日志明确显示 USB 掉盘、根镜像读取错误或 xHCI 超时，才重新评估 xHCI 方案；
 - Recovery 稳定后再用 USBToolBox 或 ACPI 端口信息制作本机端口映射，避免 15 端口限制；
 - 安装阶段优先使用原生 USB-A 口，暂不依赖 USB4/Type-C。
 

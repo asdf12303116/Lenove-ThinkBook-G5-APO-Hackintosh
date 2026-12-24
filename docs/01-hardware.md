@@ -8,7 +8,7 @@
 | 固件 | MFCN38WW（2026-01-13），UEFI，TPM 2.0 | 导出时 Secure Boot/HVCI 开启，实机需关闭 Secure Boot |
 | CPU | AMD Ryzen 7 7840H，8C/16T，Zen 4 Phoenix | 需要 AMD_Vanilla 内核补丁和 `SSDT-CPUR` |
 | 内存 | 32 GiB LPDDR5-6400 | 无需额外内存补丁 |
-| 核显 | Radeon 780M `1002:15BF`，UMA 4096 MiB | 本阶段只用固件帧缓冲；后续接 nullarc |
+| 核显 | Radeon 780M `1002:15BF`，UMA 4096 MiB（BIOS 默认 4 GB） | 本阶段保持 BIOS 默认值，只用固件帧缓冲；后续接 nullarc |
 | 屏幕 | 16" 2560x1600 120Hz eDP（LEN160WQ） | Recovery 阶段依赖 OpenCore 控制台/GOP |
 | NVMe | UMIS RPEYJ1T24MKN2QWY 1TB，PCIe 4.0 x4 | 本阶段不加载 NVMeFix，使用原生 `IONVMeFamily`；不写入内置盘 |
 | 有线网卡 | Realtek RTL8168 `10EC:8168` | 启用 RealtekRTL8111，便于 Recovery 联网安装 |

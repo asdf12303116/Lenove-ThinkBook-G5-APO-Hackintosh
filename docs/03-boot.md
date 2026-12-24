@@ -7,11 +7,11 @@
 | 组件 | 版本 | 说明 |
 | --- | --- | --- |
 | OpenCore | 1.0.8 | `OpenCore.efi`、驱动、工具、`ocvalidate`、`macserial`、`macrecovery` 均来自官方 RELEASE 包 |
-| 目标系统 | macOS 26.7.2 (25G332) | 与 nullarc v0.12.0 验证基线一致；实际 Recovery 版本以 macrecovery 下载结果为准 |
+| 当前 Recovery | macOS 26.6.2 (25G83), Darwin 25.6.0 | 来自本地 BaseSystem.dmg 的 SystemVersion.plist |
 | SMBIOS | `MacBookPro16,1` | `ProcessorType=3841`，`SpoofVendor=true`，`CustomSMBIOSGuid=true` |
 | AMD 内核补丁 | 26.x 条目 | 参考 `AMD-OSX/AMD_Vanilla` 及 XiaoXin 仓库在 `0622d824` 的配置整理；补丁带 `MinKernel`/`MaxKernel` 版本范围 |
 
-> AMD 补丁必须与目标 macOS 的 Darwin 版本匹配。若 macrecovery 实际下载的系统不是 26.x，或升级到新的 26.x 子版本，先复核 `Kernel → Patch` 的版本范围和来源，再启动。
+> 同方参考配置使用 macOS 26.7.2（25G332），本机当前 Recovery 为 26.6.2（25G83）。AMD 补丁必须与当前 Darwin 版本匹配，Recovery 更新后先复核 `Kernel → Patch` 的版本范围和来源。
 
 ## 2. ACPI
 

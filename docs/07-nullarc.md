@@ -4,7 +4,7 @@ Recovery 阶段使用固件显示，目标是先进入恢复实用工具。参�
 
 ## 同款 CPU 参考：TongFang 7840HS
 
-[TongFang 7840HS Hackintosh](https://github.com/kevin8717/TongFang-7840HS-Hackintosh/tree/6758dda) 已运行 macOS 26.7.2（Darwin 25.6.0，25G332），CPU、780M PCI ID 和目标系统版本都与本机接近。该 EFI 使用 `SSDT-EC-USBX-LAPTOP`、`SSDT-PLUG-ALT`、`SSDT-ENTP`、背光和电池表，并启用 `apfs_aligned.efi`。其安装说明针对已安装系统启动，没有记录 Recovery 引导结果。
+[TongFang 7840HS Hackintosh](https://github.com/kevin8717/TongFang-7840HS-Hackintosh/tree/6758dda) 的参考环境是 macOS 26.7.2（25G332），与本机当前 Recovery（26.6.2，25G83）版本不同。CPU 和 780M PCI ID 接近。该 EFI 使用 `SSDT-EC-USBX-LAPTOP`、`SSDT-PLUG-ALT`、`SSDT-ENTP`、背光和电池表，并启用 `apfs_aligned.efi`。其安装说明针对已安装系统启动，没有记录 Recovery 引导结果。
 
 该机加载 VoodooI2C 全栈和 `PhxXhciKick`。维护者记录触摸板靠轮询工作，GPIO 中断仍未打通；`PhxXhciKick` 的用途是修复系统运行后的 ring 1 中断导致的 USB 输入延迟。这些信息与本机 NoI2C 对照相符，但不能证明该 kext 能修复 Recovery 根镜像读取。该 EFI 的 APFS UEFI 驱动也面向从 APFS 系统卷启动；本机 BaseSystem 位于 Ventoy exFAT 数据分区，现有画面已显示内核 APFS 模块启动，不能仅凭同方使用 `apfs_aligned.efi` 就判定本机缺少该驱动。
 
@@ -12,7 +12,7 @@ Recovery 阶段使用固件显示，目标是先进入恢复实用工具。参�
 
 [Lecoo N155A 2025](https://github.com/iicto/Lecoo-N155A-2025-AMD-Hackintosh) 使用 Ryzen 7 H 255、Zen 4 和 Radeon 780M，并已运行 macOS 26.6.2。处理器型号与本机不同，但其 README 针对 USB 启动掉盘和停在 `validate_root_image` 的记录比 GPU 加速部分更贴近当前停滞。它以 `WujieXhciIntx.kext` 加 `wujiexhci=1` 为主力 USB 修复，并要求首次安装从原生 USB-A 口启动。其 SSD 是 YMTC PC41Q，本机是 UMIS NVMe；该仓库使用的 `NVMeFix.kext` 不据此移植。
 
-此前准备过本地 `build/OpenCore-Wujie.img`。它从当时的 EFI 基线单独加入 Wujie kext 与 boot arg，保留当时的 I2C 和 ACPI 配置，SHA256 为 `dc92dd93911be332f15b2902725daa59addf3ba774346aa7f57030861dadf40f`。上游 kext 二进制 SHA256 为 `416b2e4576f74546415cd2106f1808719869fc229129a8dacfcc6d8edffb6cfd`，仅存放在被忽略的 `.cache/deps/reference-lecoo-n155a-main/`。该 IMG 仍只含 EFI，BaseSystem 和 chunklist 留在 Ventoy exFAT 数据分区。尚未实机验证。
+此前准备过本地 `build/OpenCore-Wujie.img`。它从旧 ACPI 配置单独加入 Wujie kext 与 boot arg，保留当时的 I2C 配置。该配置已实测，对 Recovery 停滞无改善。这个结果不能代表当前三 SSDT 配置。上游 kext 二进制 SHA256 为 `416b2e4576f74546415cd2106f1808719869fc229129a8dacfcc6d8edffb6cfd`，仅存放在被忽略的 `.cache/deps/reference-lecoo-n155a-main/`。当前 Recovery 阶段不安排 USB reset 测试，先完成当前配置的启动验证。
 
 N155A README 的主力 `config.plist` 同时启用 `PhxBringup` 与 `PhxCPPC`。其 `config.rescue.plist` 只禁用 `PhxCPPC`、追加 `-phxfboff`，仍启用 `PhxBringup`；文档把它用于进入桌面后 GPU 黑屏回退。它不是关闭 GPU kext 的 Recovery 配置。
 

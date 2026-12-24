@@ -4,12 +4,12 @@
 
 ## 2026-12-25 三张 SSDT 的 Recovery 镜像
 
-本轮只使用 `build/OpenCore-EFI.img`。保留原个人 SMBIOS、Recovery 目录和 USB 启动方式，记录 Picker、ACPI、逻辑 CPU 枚举、USB 根设备和恢复实用工具界面的进度。若停滞，记录最后可见输出和等待时长。键盘、触摸板和网络留到进入图形界面后验证。
+本版待实测配置为 `build/OpenCore-EFI.img`，当前 Recovery 是 macOS 26.6.2（25G83，Darwin 25.6.0）。保留原个人 SMBIOS、Recovery 目录和 USB 启动方式，记录 Picker、ACPI、逻辑 CPU 枚举、USB 根设备和恢复实用工具界面的进度。旧配置下的历史结果不代表本版结果。
 
 - 配置仅启用 `SSDT-CPUR`、`SSDT-EC-USBX`、`SSDT-XOSI`。保留全部 OEM 表，唯一改名限定在 DSDT。详见 [ACPI 依据](02-acpi.md)。
 - 静态验证通过。应用改名的 DSDT 副本与 27 张 OEM SSDT、3 张附加表联合加载，复现原厂 1 处缺失引用和 5 处重名，未增加诊断。已模拟 EC 与 USBX 状态、XOSI 查询、触摸板候选和 HPET 分支。
 - 本地 GPT/FAT16 镜像 SHA256 为 `b9d20ea6bb5d0e5f90a51067875d4a375956de508ddb76c0b6228107145818ed`。读回的 85 个文件与个人 EFI 一致，模板、个人配置和镜像内配置均通过 `ocvalidate`。
-- **实机待测**。下方的启动照片、实验镜像及同名旧镜像属于先前配置，不计入本版验收。
+- **实机待测**。旧配置下曾进入 Picker 和 Recovery 内核，但没有确认进入恢复实用工具；当前三 SSDT 配置尚无实机结果。下方历史实验结果不计入本版验收。
 
 ## 历史测试与实验镜像
 
@@ -17,7 +17,7 @@
 | --- | --- | --- | --- | --- |
 | 2026-12-24 | `96ebf1c` | 默认：SSDT-PCIPWR；GOP：1024x768；XHCI：PhxXhciKick | 三种都停在同一启动阶段，Recovery 未进入 | Kick 周期日志出现但照片未见 target，仍需确认控制器是否匹配 |
 | 2026-12-24 | `41f7a41`（测试记录；镜像本地） | NoI2C：只禁用 5 个 VoodooI2C 栈项目，保留 PS/2 键盘、ACPI 与其余配置 | 仍停滞；触摸板栈输出消失，PS/2 键盘已发布 | I2C 不是唯一阻塞点；继续查 Recovery 根镜像枚举/读取和后续内核等待 |
-| 2026-12-24 | 本地镜像，尚未实测 | Wujie：基线 EFI 单独增加 `WujieXhciIntx.kext` 和 `wujiexhci=1` | IMG 静态校验通过 | 用于排查 USB 读盘停滞 |
+| 2026-12-24 | 本地镜像，旧 ACPI 配置 | Wujie：旧基线 EFI 单独增加 `WujieXhciIntx.kext` 和 `wujiexhci=1` | 实测无效，Recovery 停滞未改善 | 该结果只适用于旧 ACPI 配置；当前三 SSDT 配置未测试 Wujie，也暂不需要 USB reset 试验 |
 | 2026-12-24 | 本地镜像，尚未实测 | Wujie-NoPS2：在 Wujie 基线上禁用 PS/2 控制器及键盘插件 | IMG 静态校验通过 | 仅用于判断 PS/2 内核驱动是否影响启动；Recovery 阶段需 USB 键盘输入 |
 | 2026-12-24 | 本地镜像，尚未实测 | Recovery-NoHalt：只移除 `debug=0x100` | IMG 静态校验通过 | 判断 panic 停屏是否被看成无输出卡住 |
 | 2026-12-24 | 小新参考对照，尚未实测 | Xiaoxin-REC：采用 Lenovo XiaoXin Pro 14 AHP9 的 Kernel/kext 配置，禁用 `PhxBringup`，使用本机 ACPI/SMBIOS，补入 ExFatDxe | 首版因 `ScanPolicy=257` 无启动项；已修正为 `ScanPolicy=0`，静态校验通过 | 测试同为 780M 的参考配置能否进入 Recovery |
@@ -28,7 +28,7 @@
 ```text
 日期：
 提交：
-U 盘/Recovery 版本：
+U 盘/Recovery 版本：26.6.2 (25G83) / Darwin 25.6.0
 改动：
 最后屏幕内容：
 日志位置（本地）：
@@ -82,7 +82,7 @@ XHCI 照片反复打印 `PhxXhciKick: up=49ms p=100us`，确认 kext 周期逻�
 
 NoI2C 实测照片里没有 VoodooI2C、VoodooGPIO 或 SYNA2BA6 初始化，PS/2 控制器和键盘均有发布输出，之后未见进到 Recovery UI。该对照证明照片所示启动中 I2C 项已关闭，但因为没有更完整的内核运行跟踪，不能据此确认停滞发生于根镜像读取。
 
-随后照片又显示 `VoodooGPIO` 注册 GPIO pin 8、SYNA2BA6 进入 Precision Touchpad Mode，说明这次启动的 I2C 栈处于启用状态。日志发布了 `ApplePS2Keyboard` consumer，但用户报告 Caps Lock 和 Num Lock 无响应；consumer 发布只能证明服务已注册，不能证明按键事件已正常传递。当前照片可见范围未见 `WujieXhciIntx loaded (boot-arg 1)`。该字符串存在于参考 kext 二进制中，故本次是否使用并成功加载 Wujie IMG 尚无法确认。锁定灯无反应也不能单独证明整机死锁。
+随后照片又显示 `VoodooGPIO` 注册 GPIO pin 8、SYNA2BA6 进入 Precision Touchpad Mode，说明这次启动的 I2C 栈处于启用状态。日志发布了 `ApplePS2Keyboard` consumer，但用户报告 Caps Lock 和 Num Lock 无响应；consumer 发布只能证明服务已注册，不能证明按键事件已正常传递。独立 Wujie 镜像的实测结论是无效，不能用其他启动照片中没有 `WujieXhciIntx loaded (boot-arg 1)` 来覆盖该结论。锁定灯无反应也不能单独证明整机死锁。
 
 现有照片没有 GPU panic 或 GPU 接管证据，但也没有足够运行跟踪用来排除 GPU、USB、输入设备或内核其他等待。Recovery 内核集合不含 PhxBringup/PhxAccel，因此当前没有引入 nullarc。旧版 `build/OpenCore-Wujie-NoPS2.img` 在 Wujie 基线上禁用 PS/2 内核控制器与键盘插件，保留 Picker 的 `Ps2KeyboardDxe.efi`。未确认该镜像的实机结果。
 

@@ -4,14 +4,14 @@
 
 **当前目标是从 USB 启动 OpenCore，进入 macOS Recovery 图形界面。** 进入后再验证内置键盘、触摸板、USB 外设和有线网络。
 
-> 旧版实机已从 Ventoy 进入 Picker 和 Recovery 内核，尚未确认进入恢复实用工具。本版三张 SSDT 的配置已通过静态校验，待实机启动。见[实机记录](docs/bringup-log.md)。
+> 旧 ACPI 配置的实机测试已从 Ventoy 进入 Picker 和 Recovery 内核，尚未确认进入恢复实用工具。本版三张 SSDT 配置已通过静态校验，尚未实机测试。见[实机记录](docs/bringup-log.md)。
 
 ## 当前配置
 
 | 项目 | 值 |
 | --- | --- |
 | OpenCore | 1.0.8，OpenCanopy 图形 Picker（`Acidanthera\Chardonnay`） |
-| 目标 macOS | 26.7.2 (25G332)，与 nullarc v0.12.0 基线对齐 |
+| 当前 Recovery | macOS Tahoe 26.6.2 (25G83)，Darwin 25.6.0 |
 | SMBIOS | MacBookPro16,1（模板中为空，构建时本地生成） |
 | CPU | AMD Ryzen 7 7840H（8C/16T，Zen 4） |
 | GPU | Radeon 780M `1002:15BF`，本阶段**不加载** nullarc 内核驱动 |
@@ -64,12 +64,12 @@ python3 .cache/tools/macrecovery.py \
   -o build/recovery/com.apple.recovery.boot download
 ```
 
-`macrecovery` 可能因 Apple 服务限流失败，重试即可；它下载的是当前可用的 26.x Recovery，不保证恰好为 26.7.2。若版本不同，需要同步复核 AMD 补丁的 `MaxKernel` 并记录到 `versions.lock.json`。
+`macrecovery` 可能因 Apple 服务限流失败，重试即可。当前本地 BaseSystem 元数据显示版本为 26.6.2（25G83），Darwin 25.6.0。下载后应检查 `SystemVersion.plist` 并同步更新 `versions.lock.json`；同方的 26.7.2 是参考机型版本，不是当前 Recovery 版本。
 
 ### 3. BIOS 与启动
 
 - 关闭 `Secure Boot`、`Fast Boot`；
-- `UMA Frame Buffer Size` 若能设置，先保持/设为 **1 GB** 并记录原值；
+- `UMA Frame Buffer Size` 保持 BIOS 默认 **4 GB**；
 - 从原生 USB-A 口启动 U 盘，首次进入 Picker 先执行一次 `Reset NVRAM`；
 - 选择 Recovery 条目，先确认能否进入图形界面，记录方法见[测试说明](docs/05-testing.md)；
 - **不要先覆盖内置盘 ESP 或删除 Windows 启动项。**

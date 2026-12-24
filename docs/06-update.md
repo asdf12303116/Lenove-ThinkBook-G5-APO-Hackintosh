@@ -18,11 +18,11 @@
 
 ## 升级 macOS Recovery
 
-`macrecovery` 下载的版本可能变化。若不再是 26.7.2：
+`macrecovery` 下载的版本可能变化。当前本地 BaseSystem 元数据为 macOS 26.6.2（25G83，Darwin 25.6.0）：
 
-1. 记录实际版本和 Darwin 版本；
+1. 从下载后的 `SystemVersion.plist` 记录实际版本、build 和 Darwin 版本；
 2. 检查 AMD_Vanilla 补丁的 `MaxKernel` 是否覆盖新版本；
-3. 更新 `versions.lock.json` 的 `target` 字段和本文档；
+3. 更新 `versions.lock.json` 的 `target` 字段及 README 和相关文档；
 4. 先在 U 盘验证，再更新 `recovery-v0.1` 之后的标签。
 
 ## 修改原则

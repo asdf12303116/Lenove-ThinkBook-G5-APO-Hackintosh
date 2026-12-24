@@ -1,6 +1,6 @@
 # 实机测试与排障
 
-> 旧版已进入 Picker 和 Recovery 内核。本轮只启动最终的 `OpenCore-EFI.img`，沿用原 Recovery 目录与 USB 接口，观察能否进入图形界面。进入后再验证输入和网络。结果记入[实机记录](bringup-log.md)。
+> 旧 ACPI 配置已进入 Picker 和 Recovery 内核。本版三张 SSDT 配置尚未实测，当前 Recovery 为 26.6.2（25G83，Darwin 25.6.0）。测试结果记入[实机记录](bringup-log.md)。
 
 ## 1. 准备
 
@@ -40,7 +40,7 @@
 
    生成 `build/OpenCore-EFI.img`（GPT + FAT16，额外 128 MiB）。把镜像和 `build/recovery/com.apple.recovery.boot` 复制到 Ventoy exFAT 数据分区根目录，从 Ventoy 主菜单选择该镜像。该模式通过 `ExFatDxe.efi` 读取 exFAT 上的 Recovery，需要关闭 Secure Boot。
 
-4. BIOS：关闭 Secure Boot、Fast Boot；记录 UMA Frame Buffer Size（如可设置，先设为 1 GB）；从原生 USB-A 口启动。
+4. BIOS：关闭 Secure Boot、Fast Boot；UMA Frame Buffer Size 保持默认 4 GB；从原生 USB-A 口启动。
 
 ## 2. 验收门槛
 
@@ -74,7 +74,7 @@
 
 - [ ] Recovery 中 `ping`/`curl` 可通，说明 RTL8168 有线网卡工作；
 - [ ] `diskutil list` 能看到内置 NVMe（此时**不要**擦除）；
-- [ ] 记录是否需要端口映射、是否需要额外 xHCI 补丁。
+- [ ] 记录是否需要端口映射；只有出现 USB 掉盘、根镜像读取错误或 xHCI 超时证据时再评估额外 xHCI 处理。
 
 四个 Gate 都通过后，记录当前提交并打标签 `recovery-v0.1`。
 

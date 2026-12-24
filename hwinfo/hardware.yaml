@@ -42,7 +42,8 @@ gpu:
     pci_address: "100:00.0"
     gfx_target: gfx1103
     vram_uma_mib: 4096
-    note: nullarc 支持的 Phoenix / Hawk Point 780M 目标
+    uma_bios_default_gib: 4
+    note: BIOS 默认 UMA 为 4 GiB；nullarc 支持的 Phoenix / Hawk Point 780M 目标
   npu:
     pci_id: "1022:1502"
 
