@@ -69,9 +69,13 @@ Device (TPD0) {
 2. 添加 `SSDT-XOSI`，对 `Windows 2001` 到 `Windows 2022` 返回真；
 3. 这样 `OSTP()` 进入 `Windows 2015` 分支，`TPOS=0x70`，实际匹配 `THPD` 的那个 TPD 设备 `_STA` 返回 `0x0F`。
 
-`_SB.GPIO` 和 `_SB.I2CA` 均已存在，当前不需要额外 `SSDT-GPIO`。如果实机触摸板仍不出现，再检查是否需要 GPIO pin 固定或中断改轮询（配置已带 `-vi2c-force-polling`）。
+`_SB.GPIO` 和 `_SB.I2CA` 均已存在，当前不需要额外 `SSDT-GPIO`。首轮启动不强制 VoodooI2C 轮询，先排除 GPIO 轮询造成的启动停滞。如果系统稳定但触摸板没有响应，再单独添加 `-vi2c-force-polling` 做对照。
 
-### 5. USB 供电：`SSDT-USBX`
+### 5. 删除一张失效的 OEM SSDT
+
+原始 `ssdt5.dat` 长度为 `0x99`，其内容向 `\_SB.PCI0.GP18.SATA` 添加 `PRT0`。原始 DSDT 的 `GP18` 设备只包含 `NPU`，不存在 `SATA` 子设备。macOS 加载这张表时会产生 `GP18` 命名空间查找错误，因此在 `ACPI → Delete` 中按 `SSDT`、`OemTableId=CB-01   ` 和长度 `153` 精确删除它。其他 OEM SSDT 保持不变。
+
+### 6. USB 供电：`SSDT-USBX`
 
 提供 `kUSBSleepPowerSupply`、`kUSBSleepPortCurrentLimit`、`kUSBWakePowerSupply`、`kUSBWakePortCurrentLimit`，避免 USB 设备在 Recovery 中因供电属性缺失被限制。USB 端口映射留到 Recovery 稳定后按实际控制器再做。
 
@@ -84,4 +88,4 @@ Device (TPD0) {
 | 3 | `SSDT-XOSI.aml` | Windows `_OSI` 兼容层 |
 | Patch | DSDT `_OSI` → `XOSI` | 仅改 DSDT，让触摸板和 I2C 控制器启用 |
 
-未加载：`SSDT-EC`、`SSDT-GPIO`、HPET/RTC/TIMR rename、参考仓库中的 `SSDT-ALIB` / `SSDT-USB-Reset` 等机型专用补丁。
+未加载：`SSDT-EC`、`SSDT-GPIO`、HPET/RTC/TIMR rename、参考仓库中的 `SSDT-ALIB` / `SSDT-USB-Reset` 等机型专用补丁。删除：原始 `ssdt5.dat`（失效的 `GP18.SATA` scope）。

@@ -57,7 +57,7 @@ python3 tools/make_ventoy_img.py
 下载 Recovery 镜像（使用 OpenCore 1.0.8 自带的 macrecovery）：
 
 ```bash
-python3 .cache/deps/opencore/Utilities/macrecovery/macrecovery.py \
+python3 .tools/macrecovery.py \
   -b Mac-E1008331FDC96864 -m 00000000000000000 -os latest \
   -o build/recovery/com.apple.recovery.boot download
 ```

@@ -71,11 +71,11 @@
 `boot-args`：
 
 ```text
--v keepsyms=1 debug=0x100 -vi2c-force-polling revpatch=cpuname,sbvmm ipc_control_port_options=0 amfi=0x80 amfi_get_out_of_my_way=0x1 -amfipassbeta
+-v keepsyms=1 debug=0x100 revpatch=cpuname,sbvmm ipc_control_port_options=0 amfi=0x80 amfi_get_out_of_my_way=0x1 -amfipassbeta
 ```
 
 - `-v keepsyms=1 debug=0x100`：首轮排查必须保留；
-- `-vi2c-force-polling`：让 VoodooI2C 走轮询，降低本机 GPIO 中断不确定性；
+- 当前首轮启动不强制 VoodooI2C 轮询，以便排除触摸板 GPIO 轮询造成的启动停滞；
 - `revpatch=cpuname,sbvmm` + `RestrictEvents`、`ipc_control_port_options=0`：与 7840 参考配置一致；
 - `amfi=0x80 amfi_get_out_of_my_way=0x1 -amfipassbeta`：配合 `AMFIPass.kext` 让 Recovery 通过 AppleKeyStore 初始化；
 - 暂不包含 `phxdebug=1`、`alcid=...`（GPU/音频阶段再加）。

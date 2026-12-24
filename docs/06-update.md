@@ -4,9 +4,9 @@
 
 1. 修改 `versions.lock.json` 中的版本号、URL 和 SHA256；
 2. 运行 `python3 tools/fetch_deps.py`，确认哈希校验通过；
-3. 运行 `IASL=iasl python3 tools/build_efi.py` 重新组装 `EFI/`；
+3. 运行 `python3 tools/build_efi.py` 重新组装 `EFI/`；
 4. 运行 `python3 tools/personalize.py` 生成新的 `build/EFI`（会生成新的 SMBIOS；需要保留旧身份时加 `--keep`）；
-5. 运行 `IASL=iasl ./tools/validate.sh`，必须看到 `No issues found`；
+5. 运行 `./tools/validate.sh`，必须看到 `No issues found`；
 6. 先在 U 盘测试，确认 Gate 1–4 通过后再提交并打新标签。
 
 ## 升级 OpenCore 时需要人工复核

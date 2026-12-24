@@ -29,6 +29,7 @@ def sha256(path: Path) -> str:
 def find_espack() -> Path:
     name = "espack64.exe" if os.name == "nt" else "espack64"
     for path in [
+        ROOT / ".tools" / name,
         ROOT / ".cache/deps/espack/espack-1.2/tool" / name,
         ROOT / ".cache/deps/espack/espack-1.2" / name,
     ]:

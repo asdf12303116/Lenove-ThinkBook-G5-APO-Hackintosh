@@ -3,8 +3,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-OCV=".cache/deps/opencore/Utilities/ocvalidate/ocvalidate.linux"
-[ -x "$OCV" ] || { echo "缺少 ocvalidate，请先运行 python3 tools/fetch_deps.py"; exit 1; }
+OCV=".tools/ocvalidate.linux"
+if [ ! -x "$OCV" ]; then
+  OCV=".cache/deps/opencore/Utilities/ocvalidate/ocvalidate.linux"
+fi
+[ -x "$OCV" ] || { echo "缺少 ocvalidate，请先准备 .tools/ocvalidate.linux 或运行 python3 tools/fetch_deps.py"; exit 1; }
 
 echo "[1/4] 编译 ACPI 源文件"
 python3 tools/build_acpi.py >/dev/null

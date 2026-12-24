@@ -9,9 +9,9 @@
 
    ```bash
    python3 tools/fetch_deps.py
-   IASL=iasl python3 tools/build_efi.py
+   python3 tools/build_efi.py
    python3 tools/personalize.py
-   IASL=iasl ./tools/validate.sh
+   ./tools/validate.sh
    ```
 
 3. 准备 FAT32 U 盘，根目录结构：
@@ -26,7 +26,7 @@
    Recovery 镜像可用：
 
    ```bash
-   python3 .cache/deps/opencore/Utilities/macrecovery/macrecovery.py \
+   python3 .tools/macrecovery.py \
      -b Mac-E1008331FDC96864 -m 00000000000000000 -os latest download
    ```
 

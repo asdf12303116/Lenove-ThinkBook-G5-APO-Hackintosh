@@ -29,7 +29,7 @@ Ventoy 主菜单选择这个 IMG 后：
 
 ```bash
 python3 tools/fetch_deps.py
-IASL=iasl python3 tools/build_efi.py
+python3 tools/build_efi.py
 python3 tools/personalize.py
 python3 tools/make_ventoy_img.py
 ```
@@ -50,7 +50,7 @@ espack 只能生成 FAT12/FAT16，不能生成 FAT32。之前默认的 `-e 16` �
 ## 2. 获取 Recovery
 
 ```bash
-python3 .cache/deps/opencore/Utilities/macrecovery/macrecovery.py \
+python3 .tools/macrecovery.py \
   -b Mac-E1008331FDC96864 \
   -m 00000000000000000 \
   -os latest \

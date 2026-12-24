@@ -22,6 +22,8 @@ MODEL = "MacBookPro16,1"
 
 def find_macserial() -> Path:
     cands = [
+        ROOT / ".tools/macserial.linux",
+        ROOT / ".tools/macserial",
         ROOT / ".cache/deps/opencore/Utilities/macserial/macserial.linux",
         ROOT / ".cache/deps/opencore/Utilities/macserial/macserial",
     ]
@@ -34,6 +36,8 @@ def find_macserial() -> Path:
 
 def find_ocvalidate() -> Path | None:
     for p in [
+        ROOT / ".tools/ocvalidate.linux",
+        ROOT / ".tools/ocvalidate",
         ROOT / ".cache/deps/opencore/Utilities/ocvalidate/ocvalidate.linux",
         ROOT / ".cache/deps/opencore/Utilities/ocvalidate/ocvalidate",
     ]:
