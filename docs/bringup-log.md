@@ -50,7 +50,7 @@ Gate 结果：1 / 2 / 3 / 4
 
 若 NoHalt 轮次出现 panic 重启或生成 panic 文件，按 panic 字符串、回溯和相关 kext 处理。若没有 panic 且屏幕日志仍推进，记录推进到的下一标志。若画面静止且无 panic 文件，现有软件日志仍无法区分内核死循环、设备等待和日志/显示不刷新；需要外接 USB 键盘输入响应、外接显示状态或串口/调试器等独立观测。当前 EFI 没有可用串口日志配置，单靠静态终帧不能再精确定位。
 
-小新参考对照使用 `build/OpenCore-Xiaoxin-REC.img`，来源提交 `0622d824c0b81c2d10627d41cfab9aac34152242`。修正版镜像 SHA256：`e12f9d207271611f1e41ade5ce715bed2b1de31704dd4e429b9570f3e55372f2`。首版沿用小新 `ScanPolicy=257`，在当前 Ventoy 外置 Recovery 布局下导致 OpenCore 报 `System has no boot entries`；修正版改用本仓库已验证的 `ScanPolicy=0`、`HideAuxiliary=false` 和外部 Picker 设置。它保留小新参考的 Kernel/kext 配置，但没有直接使用小新 8745H 专用 ACPI，改用本机已验证的 `SSDT-CPUR`、`SSDT-USBX`、`SSDT-XOSI`、`SSDT-PCIPWR` 及本机 SMBIOS；`DeviceProperties → Add` 为空，`PhxBringup.kext` 禁用，boot-args 移除 `phxdebug=1`，并加入 `ExFatDxe.efi` 读取 Ventoy exFAT Recovery。IMG 不包含 BaseSystem 或 chunklist，配置通过 `ocvalidate`。
+小新参考对照使用 `build/OpenCore-Xiaoxin-REC-NoGPU.img`，来源提交 `0622d824c0b81c2d10627d41cfab9aac34152242`。最终镜像 SHA256：`08043b1425e78c7af550fc2531f1a8eaa9c439179b2655db20904403a0df3b66`。首版沿用小新 `ScanPolicy=257`，在当前 Ventoy 外置 Recovery 布局下导致 OpenCore 报 `System has no boot entries`；修正版改用本仓库已验证的 `ScanPolicy=0`、`HideAuxiliary=false` 和外部 Picker 设置。最终镜像进一步物理移除了 `PhxBringup.kext` 及其 Kernel Add 条目，避免因错误选择旧 IMG 继续加载 GPU kext。它保留小新参考的其余 Kernel/kext 配置，但没有直接使用小新 8745H 专用 ACPI，改用本机已验证的 `SSDT-CPUR`、`SSDT-USBX`、`SSDT-XOSI`、`SSDT-PCIPWR` 及本机 SMBIOS；`DeviceProperties → Add` 为空，boot-args 移除 `phxdebug=1`，并加入 `ExFatDxe.efi` 读取 Ventoy exFAT Recovery。IMG 不包含 BaseSystem 或 chunklist，配置通过 `ocvalidate`。
 
 本地 `BaseSystem.dmg`（26.6.2，25G83）已通过配套 chunklist 校验。测试时固定 USB 接口和 exFAT 根目录的 `com.apple.recovery.boot/`，逐次从 Ventoy 启动下列 EFI 镜像。每个对照都从同一基线生成，复用原 SMBIOS。
 
