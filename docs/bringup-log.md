@@ -5,7 +5,7 @@
 | 日期 | 提交 | 改动（一次只改一个变量） | 结果 | 结论/下一步 |
 | --- | --- | --- | --- | --- |
 | 2026-12-24 | `96ebf1c` | 默认：SSDT-PCIPWR；GOP：1024x768；XHCI：PhxXhciKick | 三种都停在同一启动阶段，Recovery 未进入 | Kick 周期日志出现但照片未见 target，仍需确认控制器是否匹配 |
-| 2026-12-24 | 未提交（本地镜像） | NoI2C：只禁用 5 个 VoodooI2C 栈项目，保留 PS/2 键盘、ACPI 与其余配置 | 静态验证通过；尚未实机测试 | 下次优先测试此镜像，确认触摸板初始化是否挡住 Recovery 启动 |
+| 2026-12-24 | `41f7a41`（测试记录；镜像本地） | NoI2C：只禁用 5 个 VoodooI2C 栈项目，保留 PS/2 键盘、ACPI 与其余配置 | 仍停滞；触摸板栈输出消失，PS/2 键盘已发布 | I2C 不是唯一阻塞点；继续查 Recovery 根镜像枚举/读取和后续内核等待 |
 
 ## 记录模板
 
@@ -36,8 +36,10 @@ Gate 结果：1 / 2 / 3 / 4
 
 XHCI 照片反复打印 `PhxXhciKick: up=49ms p=100us`，确认 kext 周期逻辑在运行。照片没有清晰显示 `target` 控制器匹配日志，不能确认 USB 控制器已被补丁接管。小新和同方将该驱动用于已安装系统的 USB 输入延迟修复，Lecoo 对 `validate_root_image` 的处理则使用了不同的 `WujieXhciIntx`。这次 XHCI 对照仍停在与默认相同的位置，尚未证明 Recovery 根镜像读盘得到改善。[小新 EFI](https://github.com/YYY887/Lenovo-Xiaoxin-Pro14-AHP9-Hackintosh/tree/0622d824c0b81c2d10627d41cfab9aac34152242/EFI/OC) · [同方说明](https://github.com/kevin8717/TongFang-7840HS-Hackintosh/tree/6758dda) · [Lecoo 说明](https://github.com/iicto/Lecoo-N155A-2025-AMD-Hackintosh)
 
-## 下一轮：隔离 I2C 触摸板启动栈
+## NoI2C 实测结果与下一步
 
-默认、GOP 和 XHCI 三组都停在相同阶段，而现有最后日志触及 SYNA2BA6 与 ApplePS2Controller 触摸板发布。下一轮用 `build/OpenCore-NoI2C.img` 做单变量对照。镜像 SHA256 为 `927e0d55580306aaeba259259ca117d150d28c025957a8e3d68bf392169f99f6`。它基于当前 `build/EFI`，仅将 `VoodooI2CServices`、`VoodooGPIO`、I2C 内嵌 `VoodooInput`、`VoodooI2C` 和 `VoodooI2CHID` 的 `Enabled` 设为 `False`；PS/2 控制器与键盘、ACPI Add 项及其余 Kernel Add 项均与基线一致。实机 Recovery 不包含在 IMG，仍从 Ventoy exFAT 数据分区的 `com.apple.recovery.boot/` 读取。
+默认、GOP 和 XHCI 三组都停在相近阶段。`build/OpenCore-NoI2C.img` 用于检查停滞是否与 I2C 触摸板启动栈相关。镜像 SHA256 为 `927e0d55580306aaeba259259ca117d150d28c025957a8e3d68bf392169f99f6`。它基于当时的 `build/EFI`，仅将 `VoodooI2CServices`、`VoodooGPIO`、I2C 内嵌 `VoodooInput`、`VoodooI2C` 和 `VoodooI2CHID` 的 `Enabled` 设为 `False`；PS/2 控制器与键盘、ACPI Add 项及其余 Kernel Add 项均与基线一致。实机 Recovery 不包含在 IMG，仍从 Ventoy exFAT 数据分区的 `com.apple.recovery.boot/` 读取。
 
-启动时固定 Ventoy 版本、USB 接口、Recovery 目录与启动选择，只替换 EFI IMG。触摸板不可用属于本轮预期。若进入 Recovery，说明 I2C 栈参与了停滞，后续再逐项恢复驱动定位责任项；若仍停滞，优先比较最后日志是否越过触摸板发布，并保留根镜像 I/O、显示输出等方向。录像记录选择 Recovery 后的等待时长与完整末尾日志，重点标记 `BSD root`、`validate_root_image`、`root image authenticated`、`Still waiting for root device`、`IOConsoleUsers` 和是否重启。
+本次实机启动确认 NoI2C 镜像生效：照片里没有 VoodooI2C、VoodooGPIO 或 SYNA2BA6 初始化，PS/2 控制器和键盘均已发布，屏幕仍持续显示 verbose。NVMe 报告成功初始化，APFS 模块开始启动，但画面没有 `BSD root`、`validate_root_image` 或根镜像认证记录，仍停在 Recovery 根镜像关联日志之前。禁用 I2C 没有改变停滞结果，因此触摸板栈不是唯一阻塞点。
+
+目前有屏幕输出且已到 APFS 初始化阶段，照片本身没有显示 GPU panic 或 GPU 接管日志。Recovery 内核集合不含 PhxBringup/PhxAccel，nullarc 的 PhxBringup 也不能在 Recovery 里完成系统侧显示接管，故不把它加入此轮 EFI。下一步保持 EFI 不变，固定 Ventoy USB 口与 exFAT Recovery 路径，确认启动项指向同一份 `BaseSystem.dmg`/chunklist，并从选择 Recovery 起录像到停滞，检查启动日志是否出现外置 Recovery 卷的 BSD 名称、`validate_root_image` 和 `root image authenticated`。若仍没有 `BSD root`，重点回查 Recovery 卷枚举/读取；若出现 `BSD root` 但认证或挂载失败，再针对根镜像读取路径处理。
