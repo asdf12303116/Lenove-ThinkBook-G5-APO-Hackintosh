@@ -22,11 +22,10 @@
 
 本机 DSDT 确认：
 
-- 设备：`\_SB.I2CA.TPD0`；
-- `_HID=ELAN06FA`，`_CID=PNP0C50`；
-- I2C 控制器：`_SB.I2CA`（`AMDI0010`），地址 `0x15`；
+- 设备：`_SB.I2CA` 下的 `TPD0`/`TPD4`/`TPD5`/`TPD6`/`TPD7`/`TPD8` 之一（由 EC 变量 `THPD` 选择，具体见 [02-acpi.md](02-acpi.md)）；
+- `_CID=PNP0C50`，I2C 控制器 `_SB.I2CA`（`AMDI0010`），地址 `0x15`（ELAN）或 `0x2C`（SYNA/CIRQ）；
 - GPIO：`_SB.GPIO`，pin 8，Level/ActiveLow/ExclusiveAndWake；
-- `_STA` 需要 `TPOS >= 0x60` 且 `THPD == 0x15`，因此必须让 `SSDT-XOSI` 和 DSDT `_OSI → XOSI` 生效，见 [02-acpi.md](02-acpi.md)。
+- `_STA` 需要 `TPOS >= 0x60` 且 `THPD` 匹配，因此必须让 `SSDT-XOSI` 和 DSDT `_OSI → XOSI` 生效，见 [02-acpi.md](02-acpi.md)。
 
 驱动组合：`VoodooI2C.kext` + 内置 `VoodooI2CServices`/`VoodooGPIO`/`VoodooInput` + `VoodooI2CHID.kext`。`boot-args` 带 `-vi2c-force-polling` 作为首轮稳定化选项。
 
@@ -34,7 +33,7 @@
 
 1. 先确认 USB 鼠标可用，不要卡在无指针状态；
 2. 检查 `SSDT-XOSI` 是否加载、ACPI Patch 是否只改了 DSDT；
-3. 对照日志检查 `TPD0`/`I2CA` 是否出现在 IOService 中；
+3. 对照日志检查 `I2CA` 和实际启用的 TPD 设备是否出现在 IOService 中；
 4. 尝试移除 `-vi2c-force-polling` 做对照；
 5. 只有确认是 GPIO/中断问题时，才考虑额外 `SSDT-GPIO` 或参考仓库中的 VoodooI2C 修改版，不能一开始就换用二次修改的驱动。
 

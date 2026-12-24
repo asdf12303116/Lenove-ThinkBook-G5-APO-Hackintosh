@@ -45,7 +45,7 @@
 | 10 | `…/VoodooGPIO.kext` | GPIO 中断/引脚 | 对应 `_SB.GPIO` |
 | 11 | `…/VoodooInput.kext` | 输入事件聚合 | 仅使用 VoodooI2C 这一份 |
 | 12 | `VoodooI2C.kext` | I2C 总线 | 对应 `_SB.I2CA` |
-| 13 | `VoodooI2CHID.kext` | I2C HID 设备 | 对应 `ELAN06FA`，`PNP0C50` |
+| 13 | `VoodooI2CHID.kext` | I2C HID 设备 | 按 `PNP0C50` 匹配本机活动的触摸板设备 |
 | 14 | `RealtekRTL8111.kext` | RTL8168 有线网卡 | 便于 Recovery 联网安装 |
 
 本阶段**没有**：`PhxBringup`、`PhxCPPC`、`NMTrust`、`AMFIPass`、`AppleALC`、`VoodooHDA`、`AirportMtkWlan`、`SMCBatteryManager`、USB 端口映射、xHCI 专用补丁。它们分别属于 GPU/音频/无线/电池/后续 USB 调优阶段。

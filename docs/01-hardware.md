@@ -15,7 +15,7 @@
 | 无线网卡 | MediaTek MT7921 `14C3:7961` | macOS 无现成稳定驱动，本阶段不处理 |
 | 音频 | AMD HDEF + Realtek ALC257（`10EC:0257`） | 本阶段不处理 |
 | 键盘 | PS/2 内置键盘 | `VoodooPS2Controller` 仅启用键盘插件 |
-| 触摸板 | ELAN06FA，I2C HID，`PNP0C50`，I2C 地址 `0x15` | `VoodooI2C` + `VoodooI2CHID`，依赖 XOSI 启用设备 |
+| 触摸板 | I2C HID，`PNP0C50`，候选 `ELAN06FA`/`SYNA2BA6`/`CIRQ1080`，地址 `0x15` 或 `0x2C` | `VoodooI2C` + `VoodooI2CHID`，按 `PNP0C50` 匹配，依赖 XOSI 启用设备 |
 | 触摸屏 | 未在导出信息或 DSDT 中发现 | 不在本阶段范围 |
 | USB | ACPI 中 XHC0–XHC4 | 先验证原生 USB-A 口和 U 盘稳定性，再做端口映射 |
 

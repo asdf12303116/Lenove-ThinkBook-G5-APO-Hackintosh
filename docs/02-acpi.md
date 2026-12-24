@@ -39,7 +39,18 @@ DSDT 在 `\_SB.PLTF` 下定义了 16 个 `ACPI0007` 设备 `C000`–`C00F`，**�
 
 ### 4. I2C 触摸板：需要 `SSDT-XOSI`
 
-DSDT 中触摸板候选为 `\_SB.I2CA.TPD0`（还有 TPD4/TPD5/TPD6/TPD7/TPD8 等不同型号分支）：
+DSDT 中触摸板有 6 个互斥候选，均使用 `_CID=PNP0C50`，由 EC 变量 `THPD` 决定实际启用哪一个：
+
+| 设备 | `_HID` | `THPD` | I2C 地址 | GPIO |
+| --- | --- | --- | --- | --- |
+| `TPD0` | `ELAN06FA` | `0x15` | `0x15` | pin 8 |
+| `TPD6` | `ELAN06FA` | `0x06` | `0x15` | pin 8 |
+| `TPD5` | `SYNA2BA6` | `0x05` | `0x2C` | pin 8 |
+| `TPD7` | `SYNA2BA6` | `0x07` | `0x2C` | pin 8 |
+| `TPD4` | `CIRQ1080` | `0x04` | `0x2C` | pin 8 |
+| `TPD8` | `CIRQ1080` | `0x08` | `0x2C` | pin 8 |
+
+以 `TPD0` 为例：
 
 ```asl
 Device (TPD0) {
@@ -50,13 +61,13 @@ Device (TPD0) {
 }
 ```
 
-`_SB.I2CA` 是 `AMDI0010`，`_STA` 依赖 `TSOS >= 0x70` 和 `IC0E == 1`。
+`_SB.I2CA` 是 `AMDI0010`，`_STA` 依赖 `TSOS >= 0x70` 和 `IC0E == 1`。驱动使用 `VoodooI2CHID`，按 `PNP0C50` 匹配，不依赖具体厂商 HID。
 
-`TPOS` 由 `OSTP()` 设置；在 macOS 下没有 `_OSI("Windows ...")` 返回真，`TPOS` 保持 0，`TPD0._STA` 返回 0，触摸板会从 ACPI 中隐藏。因此：
+`TPOS` 由 `OSTP()` 设置；在 macOS 下没有 `_OSI("Windows ...")` 返回真，`TPOS` 保持 0，所有触摸板 `_STA` 都返回 0，触摸板会从 ACPI 中隐藏。因此：
 
 1. 在 `ACPI → Patch` 中把 **DSDT** 内的 `_OSI` 改名为 `XOSI`（`TableSignature=DSDT`，避免影响我们自己的 SSDT）；
 2. 添加 `SSDT-XOSI`，对 `Windows 2001` 到 `Windows 2022` 返回真；
-3. 这样 `OSTP()` 进入 `Windows 2015` 分支，`TPOS=0x70`，`TPD0._STA` 返回 `0x0F`。
+3. 这样 `OSTP()` 进入 `Windows 2015` 分支，`TPOS=0x70`，实际匹配 `THPD` 的那个 TPD 设备 `_STA` 返回 `0x0F`。
 
 `_SB.GPIO` 和 `_SB.I2CA` 均已存在，当前不需要额外 `SSDT-GPIO`。如果实机触摸板仍不出现，再检查是否需要 GPIO pin 固定或中断改轮询（配置已带 `-vi2c-force-polling`）。
 

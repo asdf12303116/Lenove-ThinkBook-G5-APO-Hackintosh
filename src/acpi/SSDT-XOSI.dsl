@@ -1,6 +1,6 @@
 // 让本机 DSDT 的 _OSI("Windows ...") 分支在 macOS 下返回真。
 // DSDT 中 _OSI 已通过 OpenCore ACPI Patch 改名为 XOSI，仅作用于 DSDT。
-// 本机需要它的直接原因：TSOS / TPOS 决定 I2CA 与 ELAN06FA 触摸板是否启用。
+// 本机需要它的直接原因：TSOS / TPOS 决定 I2CA 与 PNP0C50 触摸板候选是否启用。
 DefinitionBlock ("", "SSDT", 2, "HACK", "XOSI", 0x00000001)
 {
     Method (XOSI, 1, NotSerialized)

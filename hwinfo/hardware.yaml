@@ -85,14 +85,19 @@ audio:
 input:
   keyboard: Standard PS/2 Keyboard
   touchpad:
-    hid: ELAN06FA
     cid: PNP0C50
     bus: I2C
     i2c_controller: _SB.I2CA (AMDI0010)
-    i2c_address: "0x15"
     gpio_controller: _SB.GPIO
     gpio_pin: "0x0008"
-    note: 由本机 DSDT 确认；Windows 侧显示为 I2C HID Device
+    acpi_candidates:
+      - {device: TPD0, hid: ELAN06FA, thpd: "0x15", i2c_address: "0x15"}
+      - {device: TPD6, hid: ELAN06FA, thpd: "0x06", i2c_address: "0x15"}
+      - {device: TPD5, hid: SYNA2BA6, thpd: "0x05", i2c_address: "0x2C"}
+      - {device: TPD7, hid: SYNA2BA6, thpd: "0x07", i2c_address: "0x2C"}
+      - {device: TPD4, hid: CIRQ1080, thpd: "0x04", i2c_address: "0x2C"}
+      - {device: TPD8, hid: CIRQ1080, thpd: "0x08", i2c_address: "0x2C"}
+    note: 由本机 DSDT 确认；实际启用哪一个由 EC 变量 THPD 决定，驱动按 PNP0C50 匹配，不绑定单一 HID
   touchscreen: 未在硬件信息或 DSDT 中发现
 
 usb:

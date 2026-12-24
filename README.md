@@ -15,7 +15,7 @@
 | SMBIOS | MacBookPro16,1（模板中为空，构建时本地生成） |
 | CPU | AMD Ryzen 7 7840H（8C/16T，Zen 4） |
 | GPU | Radeon 780M `1002:15BF`，本阶段**不加载** nullarc 内核驱动 |
-| 输入 | 内置 PS/2 键盘、`ELAN06FA` I2C HID 触摸板、USB 键鼠 |
+| 输入 | 内置 PS/2 键盘、`PNP0C50` I2C HID 触摸板、USB 键鼠 |
 | 网络 | 仅启用 Realtek RTL8168 有线网卡；MT7921 无线暂不支持 |
 | 存储 | NVMeFix 已启用；不修改内置盘 EFI |
 
@@ -85,7 +85,7 @@ LICENSES/                    第三方许可证
 
 - **没有添加 `SSDT-EC`**：本机原生 `_SB.PCI0.LPC0.EC0` 已是 `PNP0C09` 且 `_STA=0x0F`，不重复伪造 EC。
 - **没有照搬 HPET/RTC/TIMR rename**：本机 DSDT 已通过 `HPEN` 和 `OSTB` 协调 HPET/RTC 资源，XOSI 生效后 HPET 正常启用。
-- **添加 `SSDT-XOSI` 并仅对 DSDT 做 `_OSI -> XOSI`**：本机触摸板 `TPD0._STA` 要求 `TPOS >= 0x60`，默认 Darwin 下 `TPOS=0`，设备会被隐藏。
+- **添加 `SSDT-XOSI` 并仅对 DSDT 做 `_OSI -> XOSI`**：本机触摸板候选设备（`TPD0/4/5/6/7/8`）的 `_STA` 都要求 `TPOS >= 0x60`，默认 Darwin 下 `TPOS=0`，设备会被隐藏。
 - **没有加载 `PhxBringup`、`AMFIPass`、`amfi=0x80`**：这些属于后续 nullarc 阶段，先隔离变量确保 Recovery 能进。
 
 详细依据见 [docs/02-acpi.md](docs/02-acpi.md)、[docs/03-boot.md](docs/03-boot.md) 和 [docs/04-input.md](docs/04-input.md)。

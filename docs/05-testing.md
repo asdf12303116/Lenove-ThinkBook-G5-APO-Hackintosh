@@ -86,7 +86,7 @@
 | 内核 panic 提到 `AppleIntelMCEReporter` | 确认 `AppleMCEReporterDisabler.kext` 已加载且顺序正确 |
 | 黑屏但键盘有反应 | 先确认没有加载 GPU 驱动；检查 `UEFI → Output` 与固件 GOP；尝试外接显示或强制分辨率 |
 | Picker 中键盘无反应 | USB 键盘换原生 USB-A 口；检查 `KeySupport`/`Ps2KeyboardDxe`；不要同时加载 `OpenUsbKbDxe` |
-| Recovery 中触摸板不出现 | 检查 XOSI 补丁和 `TPD0` 状态；对照移除 `-vi2c-force-polling`；再查 GPIO |
+| Recovery 中触摸板不出现 | 检查 XOSI 补丁和活动 TPD 状态；对照移除 `-vi2c-force-polling`；再查 GPIO |
 | U 盘中途掉盘 | 换 USB-A 口/去掉 Hub；再评估 xHCI 补丁和 USB 端口映射 |
 | 有线网卡不工作 | 确认 RTL8168 驱动加载；用 `ifconfig`/`ioreg` 查看；本阶段不处理 MT7921 |
 
