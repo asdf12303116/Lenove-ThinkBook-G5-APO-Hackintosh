@@ -7,6 +7,8 @@
 | OpenCore 1.0.8 | https://github.com/acidanthera/OpenCorePkg | BSD-3-Clause（`LICENSES/OpenCorePkg.txt`） |
 | Lilu 1.7.2 | https://github.com/acidanthera/Lilu | BSD-3-Clause（`LICENSES/Lilu.txt`） |
 | VirtualSMC 1.3.8 | https://github.com/acidanthera/VirtualSMC | BSD-3-Clause（`LICENSES/VirtualSMC.txt`） |
+| AMFIPass 1.4.1 | https://github.com/dhinakg/AMFIPass（OCLP payload 分发） | 见 `LICENSES/AMFIPass.txt`；仅 Recovery 阶段使用 |
+| RestrictEvents 1.1.6 | https://github.com/acidanthera/RestrictEvents | BSD-3-Clause（`LICENSES/RestrictEvents.txt`） |
 | ForgedInvariant 1.5.0 | https://github.com/ChefKissInc/ForgedInvariant | 见 `LICENSES/ForgedInvariant.txt` |
 | VoodooPS2Controller 2.3.7 | https://github.com/acidanthera/VoodooPS2 | 见 `LICENSES/VoodooPS2.txt` |
 | VoodooI2C 2.9.1（含 VoodooI2CHID） | https://github.com/VoodooI2C/VoodooI2C | 见 `LICENSES/VoodooI2C.txt` |

@@ -38,7 +38,7 @@
    python3 tools/make_ventoy_img.py
    ```
 
-   默认生成 `build/OpenCore-EFI.img`（GPT + FAT16，额外 128 MiB）；如果报 `No bootfile found for UEFI`，再运行 `python3 tools/make_ventoy_img.py --fat32` 生成 `build/OpenCore-EFI-fat32.img`（GPT + FAT32）对照。把镜像和 `build/recovery/com.apple.recovery.boot` 复制到 Ventoy exFAT 数据分区根目录，从 Ventoy 主菜单选择对应镜像。该模式通过 `ExFatDxe.efi` 读取 exFAT 上的 Recovery，需要关闭 Secure Boot。
+   生成 `build/OpenCore-EFI.img`（GPT + FAT16，额外 128 MiB）。把镜像和 `build/recovery/com.apple.recovery.boot` 复制到 Ventoy exFAT 数据分区根目录，从 Ventoy 主菜单选择该镜像。该模式通过 `ExFatDxe.efi` 读取 exFAT 上的 Recovery，需要关闭 Secure Boot。
 
 4. BIOS：关闭 Secure Boot、Fast Boot；记录 UMA Frame Buffer Size（如可设置，先设为 1 GB）；从原生 USB-A 口启动。
 

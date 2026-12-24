@@ -51,8 +51,10 @@ def main() -> int:
 
     kexts = [
         (DEPS / "lilu" / "Lilu.kext", "Lilu.kext"),
+        (DEPS / "amfipass" / "AMFIPass.kext", "AMFIPass.kext"),
         (DEPS / "virtualsmc" / "Kexts/VirtualSMC.kext", "VirtualSMC.kext"),
         (DEPS / "forgedinvariant" / "ForgedInvariant.kext", "ForgedInvariant.kext"),
+        (DEPS / "restrictevents" / "RestrictEvents.kext", "RestrictEvents.kext"),
         (DEPS / "voodoops2" / "VoodooPS2Controller.kext", "VoodooPS2Controller.kext"),
         (DEPS / "voodooi2c" / "VoodooI2C.kext", "VoodooI2C.kext"),
         (DEPS / "voodooi2c" / "VoodooI2CHID.kext", "VoodooI2CHID.kext"),

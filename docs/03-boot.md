@@ -36,19 +36,23 @@
 | 顺序 | Kext | 作用 | 本阶段说明 |
 | --- | --- | --- | --- |
 | 1 | `Lilu.kext` | 内核补丁框架 | 必需 |
-| 2 | `VirtualSMC.kext` | 模拟 SMC | 必需 |
-| 3 | `AppleMCEReporterDisabler.kext` | 屏蔽 `AppleIntelMCEReporter` | codeless，无二进制 |
-| 4 | `ForgedInvariant.kext` | 稳定 AMD TSC | 避免多核时间漂移 |
-| 5 | `VoodooPS2Controller.kext` | PS/2 控制器 | 仅键盘插件被单独加载 |
-| 6 | `…/VoodooPS2Keyboard.kext` | 内置键盘 | 不加载 PS2 鼠标/触摸板插件 |
-| 7 | `…/VoodooI2CServices.kext` | I2C 服务 | 来自 `VoodooI2C.kext` 内置插件 |
-| 8 | `…/VoodooGPIO.kext` | GPIO 中断/引脚 | 对应 `_SB.GPIO` |
-| 9 | `…/VoodooInput.kext` | 输入事件聚合 | 仅使用 VoodooI2C 这一份 |
-| 10 | `VoodooI2C.kext` | I2C 总线 | 对应 `_SB.I2CA` |
-| 11 | `VoodooI2CHID.kext` | I2C HID 设备 | 按 `PNP0C50` 匹配本机活动的触摸板设备 |
-| 12 | `RealtekRTL8111.kext` | RTL8168 有线网卡 | 便于 Recovery 联网安装 |
+| 2 | `AMFIPass.kext` | AMFI 放行 | Recovery 阶段按 7840 参考与 nullarc Sample.plist 启用 |
+| 3 | `VirtualSMC.kext` | 模拟 SMC | 必需 |
+| 4 | `AppleMCEReporterDisabler.kext` | 屏蔽 `AppleIntelMCEReporter` | codeless，无二进制 |
+| 5 | `ForgedInvariant.kext` | 稳定 AMD TSC | 避免多核时间漂移 |
+| 6 | `RestrictEvents.kext` | CPU 名称与 `sbvmm` 事件处理 | Recovery 阶段配合 `revpatch=cpuname,sbvmm` |
+| 7 | `VoodooPS2Controller.kext` | PS/2 控制器 | 仅键盘插件被单独加载 |
+| 8 | `…/VoodooPS2Keyboard.kext` | 内置键盘 | 不加载 PS2 鼠标/触摸板插件 |
+| 9 | `…/VoodooI2CServices.kext` | I2C 服务 | 来自 `VoodooI2C.kext` 内置插件 |
+| 10 | `…/VoodooGPIO.kext` | GPIO 中断/引脚 | 对应 `_SB.GPIO` |
+| 11 | `…/VoodooInput.kext` | 输入事件聚合 | 仅使用 VoodooI2C 这一份 |
+| 12 | `VoodooI2C.kext` | I2C 总线 | 对应 `_SB.I2CA` |
+| 13 | `VoodooI2CHID.kext` | I2C HID 设备 | 按 `PNP0C50` 匹配本机活动的触摸板设备 |
+| 14 | `RealtekRTL8111.kext` | RTL8168 有线网卡 | 便于 Recovery 联网安装 |
 
-本阶段**没有**：`RestrictEvents`、`NVMeFix`、`PhxBringup`、`PhxCPPC`、`NMTrust`、`AMFIPass`、`AppleALC`、`VoodooHDA`、`AirportMtkWlan`、`SMCBatteryManager`、USB 端口映射、xHCI 专用补丁。`RestrictEvents` 只影响 CPU 名称和更新事件，`NVMeFix` 只影响内置 NVMe 电源管理，二者都延后到安装成功后按需加回。
+本阶段**没有**：`NVMeFix`、`PhxBringup`、`PhxCPPC`、`NMTrust`、`AppleALC`、`VoodooHDA`、`AirportMtkWlan`、`SMCBatteryManager`、USB 端口映射、xHCI 专用补丁。
+
+`AMFIPass.kext` 和 `RestrictEvents.kext` 只用于 Recovery 阶段：前者配合 `amfi=0x80` 解决 AMD 在 AppleKeyStore 初始化阶段提前 panic 的问题；安装 nullarc v0.4.0 时必须移除 `AMFIPass.kext` 和 `amfi=0x80` 相关参数，改用 `NMTrust.kext`。
 
 ## 5. 内核补丁与 Quirks
 
@@ -66,14 +70,16 @@
 `boot-args`：
 
 ```text
--v keepsyms=1 debug=0x100 -vi2c-force-polling
+-v keepsyms=1 debug=0x100 -vi2c-force-polling revpatch=cpuname,sbvmm ipc_control_port_options=0 amfi=0x80 amfi_get_out_of_my_way=0x1 -amfipassbeta
 ```
 
 - `-v keepsyms=1 debug=0x100`：首轮排查必须保留；
-- `-vi2c-force-polling`：让 VoodooI2C 走轮询，降低本机 GPIO 中断不确定性；若实机触摸板异常，可先去掉该项对照；
-- 不包含 `revpatch`、`amfi=0x80`、`-amfipassbeta`、`phxdebug=1`、`alcid=...`。
+- `-vi2c-force-polling`：让 VoodooI2C 走轮询，降低本机 GPIO 中断不确定性；
+- `revpatch=cpuname,sbvmm` + `RestrictEvents`、`ipc_control_port_options=0`：与 7840 参考配置一致；
+- `amfi=0x80 amfi_get_out_of_my_way=0x1 -amfipassbeta`：配合 `AMFIPass.kext` 让 Recovery 通过 AppleKeyStore 初始化；
+- 暂不包含 `phxdebug=1`、`alcid=...`（GPU/音频阶段再加）。
 
-`csr-active-config = 00000000`，即 Recovery 阶段保持默认 SIP；`SecureBootModel=Disabled`。等安装完成、进入 nullarc 阶段时，再按 nullarc 的要求评估是否调整 SIP。NVRAM 中不再注入 `revcpu`、`revcpuname`、`revpatch`。
+`csr-active-config = 7F080000`，与 7840 参考及 nullarc Sample.plist 一致；`SecureBootModel=Disabled`；`csr-active-config` 和 `boot-args` 都列入 `NVRAM → Delete`，避免 NVRAM 中旧值覆盖。
 
 ## 7. Picker 与调试
 

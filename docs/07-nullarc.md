@@ -15,7 +15,7 @@
 3. 先完成 Recovery 和基础系统安装，再单独引入 `PhxBringup.kext`、`NMTrust.kext`、可选的 `PhxCPPC.kext`，每加一个都单独重启验证；
 4. 修改 EFI 的 `boot-args` 后，按 nullarc 当前版本要求同步其启动配置摘要/封印，避免启动门禁失败；
 5. 系统侧安装、AuxKC 重建、`NVMTLDriver.bundle` 更新使用 nullarc 自带工具，不在本仓库手写覆盖脚本；
-6. Recovery 阶段保持默认 SIP（`csr-active-config=00000000`）；GPU 阶段按 nullarc 当前要求评估是否改为 `7F080000` 或其它值。
+6. Recovery 阶段当前使用 `AMFIPass.kext`、`amfi=0x80 amfi_get_out_of_my_way=0x1 -amfipassbeta` 和 `csr-active-config=7F080000`；进入 nullarc 阶段时按 `docs/INSTALL.md` 移除 `AMFIPass` 和 AMFI 参数，改为 `NMTrust.kext`，保留 `7F080000`（或按 nullarc 的 SIP 文档调整）。
 
 ## 不在本仓库做的事
 

@@ -62,6 +62,17 @@
       "url": "https://github.com/acidanthera/OcBinaryData/archive/c97da35bc2e0f3905c70a99c9e0ff22435cbf0a7.zip",
       "sha256": "174f77fe82168e8eb1a15cd56b788b85fcd4ad073972b2a90489055575a774e1",
       "note": "OpenCanopy 图形主题与字体（Resources/Font、Resources/Image/Acidanthera/Chardonnay）"
+    },
+    "amfipass": {
+      "version": "1.4.1",
+      "url": "https://raw.githubusercontent.com/dortania/OpenCore-Legacy-Patcher/af9e4a84852bd87b6c21a916b521791be5a2af80/payloads/Kexts/Acidanthera/AMFIPass-v1.4.1-RELEASE.zip",
+      "sha256": "07b266145906db41f4b13a7938fbb173ea28888cc1fa65f84417f8820adc961e",
+      "note": "Recovery 阶段 AMFI 放行，配合 amfi=0x80；nullarc v0.4.0 改用 NMTrust 时移除"
+    },
+    "restrictevents": {
+      "version": "1.1.6",
+      "url": "https://github.com/acidanthera/RestrictEvents/releases/download/1.1.6/RestrictEvents-1.1.6-RELEASE.zip",
+      "sha256": "98170dfae195ddd28b5d95e3f040125a13ca783bcb9bd1e5b8c588e217b14ee6"
     }
   }
 }

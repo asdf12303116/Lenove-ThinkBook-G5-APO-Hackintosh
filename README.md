@@ -52,15 +52,7 @@ python3 tools/personalize.py          # 生成唯一 SMBIOS，输出 build/EFI
 python3 tools/make_ventoy_img.py
 ```
 
-默认生成 **GPT + FAT16** 镜像 `build/OpenCore-EFI.img`（额外预留 128 MiB，约 142 MiB）。把它和 `com.apple.recovery.boot/` 一起放到 Ventoy exFAT 数据分区根目录，从 Ventoy 主菜单选择 `OpenCore-EFI.img`。该镜像通过 `ExFatDxe.efi` 读取 exFAT 上的 Recovery。
-
-如果仍报 `No bootfile found for UEFI`，再生成 GPT + FAT32 备用镜像（需要 `dosfstools`、`mtools`、`gdisk`）：
-
-```bash
-python3 tools/make_ventoy_img.py --fat32
-```
-
-输出 `build/OpenCore-EFI-fat32.img`。详见 [docs/08-ventoy.md](docs/08-ventoy.md)。
+默认生成 **GPT + FAT16** 镜像 `build/OpenCore-EFI.img`（额外预留 128 MiB，约 143 MiB）。把它和 `com.apple.recovery.boot/` 一起放到 Ventoy exFAT 数据分区根目录，从 Ventoy 主菜单选择 `OpenCore-EFI.img`。该镜像通过 `ExFatDxe.efi` 读取 exFAT 上的 Recovery。详见 [docs/08-ventoy.md](docs/08-ventoy.md)。
 
 下载 Recovery 镜像（使用 OpenCore 1.0.8 自带的 macrecovery）：
 
