@@ -6,7 +6,7 @@
 | --- | --- | --- | --- | --- |
 | 2026-12-24 | `96ebf1c` | 默认：SSDT-PCIPWR；GOP：1024x768；XHCI：PhxXhciKick | 三种都停在同一启动阶段，Recovery 未进入 | Kick 周期日志出现但照片未见 target，仍需确认控制器是否匹配 |
 | 2026-12-24 | `41f7a41`（测试记录；镜像本地） | NoI2C：只禁用 5 个 VoodooI2C 栈项目，保留 PS/2 键盘、ACPI 与其余配置 | 仍停滞；触摸板栈输出消失，PS/2 键盘已发布 | I2C 不是唯一阻塞点；继续查 Recovery 根镜像枚举/读取和后续内核等待 |
-| 2026-12-24 | 本地镜像，尚未实测 | Wujie：基线 EFI 单独增加 `WujieXhciIntx.kext` 和 `wujiexhci=1` | IMG 静态校验通过 | 下次优先测试原生 USB-A 口，观察 Recovery 根镜像读取是否推进 |
+| 2026-12-24 | 本地镜像，尚未实测 | Wujie：基线 EFI 单独增加 `WujieXhciIntx.kext` 和 `wujiexhci=1` | IMG 静态校验通过 | 先保持当前 USB 口只换 IMG；无变化时再单独对照原生 USB-A 口 |
 
 ## 记录模板
 
@@ -43,4 +43,4 @@ XHCI 照片反复打印 `PhxXhciKick: up=49ms p=100us`，确认 kext 周期逻�
 
 本次实机启动确认 NoI2C 镜像生效：照片里没有 VoodooI2C、VoodooGPIO 或 SYNA2BA6 初始化，PS/2 控制器和键盘均已发布，屏幕仍持续显示 verbose。NVMe 报告成功初始化，APFS 模块开始启动，但画面没有 `BSD root`、`validate_root_image` 或根镜像认证记录，仍停在 Recovery 根镜像关联日志之前。禁用 I2C 没有改变停滞结果，因此触摸板栈不是唯一阻塞点。
 
-目前有屏幕输出且已到 APFS 初始化阶段，照片本身没有显示 GPU panic 或 GPU 接管日志。Recovery 内核集合不含 PhxBringup/PhxAccel，因此 nullarc 暂不参与本轮。下一步测试本机 `build/OpenCore-Wujie.img`，尽量使用原生 USB-A 口，保持 Ventoy 版本、BaseSystem/chunklist 路径和其他条件不变。此镜像基于常规 EFI，只增加 Wujie kext 与对应启动参数，没有把 Recovery 打进 IMG。录像检查 kext 启动信息、`BSD root`、`validate_root_image` 和 `root image authenticated`。若仍没有 `BSD root`，继续查 Recovery 卷枚举/读取；若已出现 `BSD root` 但认证或挂载失败，再按日志阶段定位。
+目前有屏幕输出且已到 APFS 初始化阶段，照片本身没有显示 GPU panic 或 GPU 接管日志。Recovery 内核集合不含 PhxBringup/PhxAccel，因此 nullarc 暂不参与本轮。下一步测试本机 `build/OpenCore-Wujie.img`，先保持当前 USB 口、Ventoy 版本和 BaseSystem/chunklist 路径不变，只替换 IMG。此镜像基于常规 EFI，只增加 Wujie kext 与对应启动参数，没有把 Recovery 打进 IMG。录像检查 kext 启动信息、`BSD root`、`validate_root_image` 和 `root image authenticated`。若仍没有 `BSD root`，继续用同一 IMG 单独对照原生 USB-A 口；若已出现 `BSD root` 但认证或挂载失败，再按日志阶段定位。
