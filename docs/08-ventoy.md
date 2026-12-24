@@ -50,7 +50,7 @@ espack 只能生成 FAT12/FAT16，不能生成 FAT32。之前默认的 `-e 16` �
 ## 2. 获取 Recovery
 
 ```bash
-python3 .tools/macrecovery.py \
+python3 .cache/tools/macrecovery.py \
   -b Mac-E1008331FDC96864 \
   -m 00000000000000000 \
   -os latest \

@@ -26,7 +26,7 @@
    Recovery 镜像可用：
 
    ```bash
-   python3 .tools/macrecovery.py \
+   python3 .cache/tools/macrecovery.py \
      -b Mac-E1008331FDC96864 -m 00000000000000000 -os latest download
    ```
 

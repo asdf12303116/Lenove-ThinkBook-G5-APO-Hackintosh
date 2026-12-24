@@ -19,9 +19,8 @@ def find_iasl() -> str:
     if env:
         return env
     for cand in [
-        str(ROOT / ".tools" / "iasl"),
+        str(ROOT / ".cache" / "tools" / "iasl"),
         "iasl",
-        str(ROOT / ".cache" / "apt" / "usr" / "bin" / "iasl"),
     ]:
         path = shutil.which(cand) if "/" not in cand else (cand if Path(cand).is_file() else None)
         if path:
