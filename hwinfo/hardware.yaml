@@ -1,0 +1,105 @@
+# 脱敏后的本机硬件摘要
+# 来源：Windows 硬件信息工具导出的 YAML（原始文件含序列号、UUID、MAC，未提交）
+# 仅保留与 OpenCore / ACPI 适配相关的信息。
+system:
+  model: Lenovo ThinkBook 16 G5+ APO
+  machine_type: 21J2
+  board: LENOVO LNVNB161216
+  bios:
+    version: MFCN38WW
+    date: 2026-01-13
+    uefi: true
+    secure_boot_at_dump: true
+    hvci_at_dump: true
+    note: 导出时 Windows 启用了 Hyper-V/HVCI；ACPI 表仍来自本机固件
+  ec_firmware: "1.38"
+  tpm: Hardware TPM 2.0
+  acpi_version: "5.0"
+  superio: ITE IT5571
+
+cpu:
+  name: AMD Ryzen 7 7840H with Radeon 780M Graphics
+  vendor: AuthenticAMD
+  cores: 8
+  threads: 16
+  family_model_stepping: "00A70F41"
+  stepping: PHX-A1
+  codename: Zen4 / Phoenix
+  socket: FP8
+  max_frequency_mhz: 5125
+
+memory:
+  total_gib: 32
+  type: LPDDR5-6400
+  modules: 4 x 8 GiB Hynix H58G66BK7BX067
+
+gpu:
+  integrated:
+    name: AMD Radeon 780M
+    pci_id: "1002:15BF"
+    subsystem_id: "17AA:3815"
+    revision: "C7"
+    pci_address: "100:00.0"
+    gfx_target: gfx1103
+    vram_uma_mib: 4096
+    note: nullarc 支持的 Phoenix / Hawk Point 780M 目标
+  npu:
+    pci_id: "1022:1502"
+
+display:
+  panel: LEN160WQ (LEN9152)
+  size_inch: 16
+  resolution: 2560x1600
+  refresh_hz: 120
+  interface: eDP
+
+storage:
+  nvme:
+    model: UMIS RPEYJ1T24MKN2QWY
+    capacity_gib: 1024
+    link: PCIe 4.0 x4
+    note: 仅记录型号；磁盘序列号已移除
+
+network:
+  ethernet:
+    controller: Realtek RTL8168/8111
+    pci_id: "10EC:8168"
+    subsystem_id: "17AA:395C"
+    revision: "15"
+  wireless:
+    controller: MediaTek MT7921
+    pci_id: "14C3:7961"
+    subsystem_id: "17AA:E0BC"
+    note: 当前阶段不驱动 Wi-Fi/蓝牙
+
+audio:
+  hda_controller:
+    pci_id: "1022:15E3"
+    subsystem_id: "17AA:387F"
+  codec: Realtek ALC257 (HDAUDIO 10EC:0257, subsystem 17AA:3C0A)
+  hdmi_audio:
+    pci_id: "1002:1640"
+    subsystem_id: "17AA:3820"
+  note: 当前阶段不驱动音频
+
+input:
+  keyboard: Standard PS/2 Keyboard
+  touchpad:
+    hid: ELAN06FA
+    cid: PNP0C50
+    bus: I2C
+    i2c_controller: _SB.I2CA (AMDI0010)
+    i2c_address: "0x15"
+    gpio_controller: _SB.GPIO
+    gpio_pin: "0x0008"
+    note: 由本机 DSDT 确认；Windows 侧显示为 I2C HID Device
+  touchscreen: 未在硬件信息或 DSDT 中发现
+
+usb:
+  acpi_controllers: [XHC0, XHC1, XHC2, XHC3, XHC4]
+  note: 进入 Recovery 前需要验证 U 盘与 USB 键鼠在该控制器上的稳定性
+
+battery:
+  model: L22L4PG3
+  design_capacity_mwh: 71000
+  note: 当前阶段不驱动电池
