@@ -61,7 +61,8 @@
   - `IOPCIFamily` 10-bit tag 修复（26.0+）；
   - `thread_invoke/thread_dispatch` 非单调时间 panic（26.4+ 条目）；
   - PAT/MTRR 修复（15.0+）。
-- `Booter → Quirks`：`AvoidRuntimeDefrag`、`DevirtualiseMmio`、`EnableSafeModeSlide`、`ProvideCustomSlide`、`RebuildAppleMemoryMap`、`SetupVirtualMap`、`SyncRuntimePermissions` 启用；`ResizeAppleGpuBars=-1`。未添加参考仓库的 MMIO 白名单（那是针对其机型的地址）。
+- `Booter → Quirks`：`AvoidRuntimeDefrag`、`DevirtualiseMmio`、`EnableSafeModeSlide`、`ProvideCustomSlide`、`RebuildAppleMemoryMap`、`SetupVirtualMap`、`SyncRuntimePermissions` 启用；`ResizeAppleGpuBars=-1`。
+- `Booter → MmioWhitelist` 按参考配置加入 7 个标准 AMD 平台区间（ERAX、HPET、fTPM、FCH AcpiMmio/PMIO/SMI、FCH UART/I2C/AOAC、LAPIC、SPI Flash），避免 `DevirtualiseMmio` 取消关键运行时映射导致早期 panic。
 - `Kernel → Quirks`：`CustomSMBIOSGuid`、`DisableIoMapper`、`DisableLinkeditJettison`、`LapicKernelPanic`、`ProvideCurrentCpuInfo`、`SetApfsTrimTimeout=-1` 启用；`PanicNoKextDump=false` 以便首轮排查看到 kext 信息。
 - `UEFI → Quirks`：`ReleaseUsbOwnership=true`、`RequestBootVarRouting=true`。
 

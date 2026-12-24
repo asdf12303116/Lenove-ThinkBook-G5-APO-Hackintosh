@@ -11,5 +11,5 @@
 - 添加依赖锁文件、构建/校验/生成 SMBIOS 脚本和文档；
 - 添加 Ventoy A 模式：`ExFatDxe.efi` + espack 生成 GPT/FAT16（额外 128 MiB）`OpenCore-EFI.img`，Recovery 放在 Ventoy exFAT 数据分区；移除未采用的 FAT32 备用镜像和 B 模式全量镜像；
 - 启用 OpenCanopy 图形化 Picker（主题 `Acidanthera\Chardonnay`）；
-- 实机已验证默认镜像可进入图形 Picker；选择 Recovery 后曾在 AppleKeyStore 初始化阶段 panic，已按参考补齐 AMFIPass/AMFI 配置待复测；
+- 实机已验证默认镜像可进入图形 Picker；选择 Recovery 后曾在 AppleKeyStore 初始化阶段 panic，已按参考补齐 AMFIPass/AMFI 配置与 `Booter → MmioWhitelist` 待复测；
 - `ocvalidate 1.0.8` 静态校验通过。
