@@ -1,0 +1,6 @@
+espack 1.2 (Ventoy espack)
+Source: https://github.com/ventoy/espack
+License: GNU General Public License v2.0 (GPL-2.0)
+License text: see LICENSES/GPL-2.0.txt
+
+espack is used only as a build-time tool to pack build/EFI into an ESP disk image.

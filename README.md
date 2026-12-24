@@ -37,20 +37,29 @@ python3 tools/personalize.py          # 生成唯一 SMBIOS，输出 build/EFI
 
 `build/EFI` 是最终写入 U 盘的目录。**`build/` 和 `SMBIOS.txt` 含个人机器标识，已被忽略，不要提交或公开分享。** 仓库根目录的 `EFI/` 是脱敏模板，其中 SMBIOS 字段为空，不建议直接用于日常启动。
 
-### 2. 准备 Recovery U 盘
+### 2. 准备 Recovery 介质
 
-在 FAT32 U 盘根目录放置：
+**普通 FAT32 U 盘**：在根目录放置：
 
 ```text
 /EFI/                         ← 复制 build/EFI 的内容
 /com.apple.recovery.boot/     ← BaseSystem.dmg 与 BaseSystem.chunklist
 ```
 
+**Ventoy（A 模式，推荐）**：
+
+```bash
+python3 tools/make_ventoy_img.py
+```
+
+生成 `build/OpenCore-EFI.img`；把它和 `com.apple.recovery.boot/` 一起放到 Ventoy exFAT 数据分区根目录，从 Ventoy 主菜单选择 `OpenCore-EFI.img`。该镜像通过 `ExFatDxe.efi` 读取 exFAT 上的 Recovery，详见 [docs/08-ventoy.md](docs/08-ventoy.md)。
+
 下载 Recovery 镜像（使用 OpenCore 1.0.8 自带的 macrecovery）：
 
 ```bash
 python3 .cache/deps/opencore/Utilities/macrecovery/macrecovery.py \
-  -b Mac-E1008331FDC96864 -m 00000000000000000 -os latest download
+  -b Mac-E1008331FDC96864 -m 00000000000000000 -os latest \
+  -o build/recovery/com.apple.recovery.boot download
 ```
 
 `macrecovery` 可能因 Apple 服务限流失败，重试即可；它下载的是当前可用的 26.x Recovery，不保证恰好为 26.7.2。若版本不同，需要同步复核 AMD 补丁的 `MaxKernel` 并记录到 `versions.lock.json`。
@@ -77,7 +86,7 @@ src/
 EFI/                         脱敏 OpenCore 模板（生成物）
 tools/                       下载、构建、生成 SMBIOS、校验
 versions.lock.json           上游版本、URL、SHA256
-docs/                        硬件、ACPI、启动、输入、测试、更新、nullarc
+docs/                        硬件、ACPI、启动、输入、测试、更新、nullarc、Ventoy
 LICENSES/                    第三方许可证
 ```
 

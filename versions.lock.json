@@ -42,6 +42,20 @@
       "version": "3.0.0",
       "url": "https://github.com/Mieze/RTL8111_driver_for_OS_X/releases/download/v3.0.0/RealtekRTL8111-V3.0.0.zip",
       "sha256": "a0f2e64ac3c76e2d416ff88f35a197ce229e74ea78e968631a736a43b4d8231c"
+    },
+    "exfatdxe": {
+      "version": "OcBinaryData c97da35b",
+      "url": "https://raw.githubusercontent.com/acidanthera/OcBinaryData/c97da35bc2e0f3905c70a99c9e0ff22435cbf0a7/Drivers/ExFatDxe.efi",
+      "sha256": "a6d1f20d22b429c2b90e6c37f52260c0dfed9be473906d9547fbafe9e5c5f942",
+      "type": "file",
+      "filename": "ExFatDxe.efi",
+      "note": "OcBinaryData 的 Apple Boot Camp exFAT UEFI 驱动；不在 OpenCore 官方发布包内"
+    },
+    "espack": {
+      "version": "1.2",
+      "url": "https://github.com/ventoy/espack/releases/download/v1.2/espack-1.2.zip",
+      "sha256": "6a7542cdcabb86c34a92c788a5e15c6715955c1dd5b9f07fcb1c6715f9803ef3",
+      "note": "Ventoy espack：把目录打包成 ESP 磁盘镜像"
     }
   }
 }

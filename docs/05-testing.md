@@ -32,6 +32,14 @@
 
    将 `build/EFI` 的内容复制为 U 盘根目录的 `EFI`，不要复制 `build/` 目录本身。
 
+   **或者使用 Ventoy A 模式**（详见 [08-ventoy.md](08-ventoy.md)）：
+
+   ```bash
+   python3 tools/make_ventoy_img.py
+   ```
+
+   把 `build/OpenCore-EFI.img` 和 `build/recovery/com.apple.recovery.boot` 复制到 Ventoy exFAT 数据分区根目录，从 Ventoy 主菜单选择 `OpenCore-EFI.img`。该模式通过 `ExFatDxe.efi` 读取 exFAT 上的 Recovery，需要关闭 Secure Boot。
+
 4. BIOS：关闭 Secure Boot、Fast Boot；记录 UMA Frame Buffer Size（如可设置，先设为 1 GB）；从原生 USB-A 口启动。
 
 ## 2. 验收门槛

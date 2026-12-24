@@ -1,0 +1,8 @@
+ExFatDxe.efi
+Source: https://github.com/acidanthera/OcBinaryData/blob/c97da35bc2e0f3905c70a99c9e0ff22435cbf0a7/Drivers/ExFatDxe.efi
+SHA256: a6d1f20d22b429c2b90e6c37f52260c0dfed9be473906d9547fbafe9e5c5f942
+
+This is the exFAT UEFI filesystem driver distributed by Acidanthera OcBinaryData,
+originating from Apple Boot Camp firmware support. OcBinaryData does not ship a
+separate license file. It is not part of the official OpenCorePkg release.
+Secure Boot must be disabled when using this driver with OpenCore.

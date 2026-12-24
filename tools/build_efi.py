@@ -41,6 +41,7 @@ def main() -> int:
 
     for drv in ["OpenHfsPlus.efi", "Ps2KeyboardDxe.efi", "OpenRuntime.efi", "ResetNvramEntry.efi"]:
         shutil.copy2(oc / "X64/EFI/OC/Drivers" / drv, OC / "Drivers" / drv)
+    shutil.copy2(DEPS / "exfatdxe" / "ExFatDxe.efi", OC / "Drivers" / "ExFatDxe.efi")
     shutil.copy2(oc / "X64/EFI/OC/Tools/OpenShell.efi", OC / "Tools/OpenShell.efi")
 
     kexts = [

@@ -26,8 +26,30 @@ def sha256(path: Path) -> str:
 
 def download(name: str, item: dict) -> Path:
     CACHE.mkdir(parents=True, exist_ok=True)
-    archive = CACHE / f"{name}.zip"
     extracted = CACHE / name
+    kind = item.get("type", "zip")
+
+    if kind == "file":
+        filename = item.get("filename") or Path(item["url"]).name
+        target = extracted / filename
+        if target.exists() and sha256(target) == item["sha256"]:
+            print(f"[缓存] {name} {item['version']}")
+            return extracted
+        print(f"[下载] {name} {item['version']} <- {item['url']}")
+        extracted.mkdir(parents=True, exist_ok=True)
+        req = urllib.request.Request(item["url"], headers={"User-Agent": "hackintosh-build/1"})
+        tmp = target.with_name(target.name + ".part")
+        with urllib.request.urlopen(req, timeout=120) as r, tmp.open("wb") as f:
+            shutil.copyfileobj(r, f)
+        actual = sha256(tmp)
+        if actual != item["sha256"]:
+            tmp.unlink(missing_ok=True)
+            raise SystemExit(f"SHA256 不匹配: {name}\n  期望 {item['sha256']}\n  实际 {actual}")
+        tmp.replace(target)
+        (extracted / ".complete").write_text("ok\n")
+        return extracted
+
+    archive = CACHE / f"{name}.zip"
 
     if archive.exists() and sha256(archive) == item["sha256"]:
         print(f"[缓存] {name} {item['version']}")

@@ -22,6 +22,7 @@
 | 文件 | 位置 | 作用 |
 | --- | --- | --- |
 | `OpenHfsPlus.efi` | `Drivers` | 读取 HFS+ 卷 |
+| `ExFatDxe.efi` | `Drivers` | 读取 exFAT 卷（Ventoy A 模式读取 Recovery）；来自 OcBinaryData |
 | `Ps2KeyboardDxe.efi` | `Drivers` | 在 OpenCore/OpenShell 阶段提供内置 PS/2 键盘 |
 | `OpenRuntime.efi` | `Drivers` | OpenCore 运行时服务（必需） |
 | `ResetNvramEntry.efi` | `Drivers` | Picker 中的清空 NVRAM 入口 |
