@@ -36,15 +36,17 @@ Recovery 使用 macOS 26.6.2（25G83，Darwin 25.6.0），三张 SSDT 配置已�
 | CPU 名称 | 重启后 `system_profiler` 和 `sysctl` 均显示 AMD Ryzen 7 7840H with Radeon 780M Graphics |
 | Wi-Fi | 保留 AirportMtkWlan 2.4.7 及原配置 |
 | 验证 | macOS OpenCore 1.0.8 `ocvalidate` 无问题；NMTrust 和 PhxBringup 原始签名验证通过，二进制哈希与发布清单一致 |
-| 状态 | EFI 侧配置已实机验证；系统侧 PhxAccel、Metal 插件及 AuxKC 未安装 |
+| 状态 | EFI 侧配置已实机验证；系统侧 PhxAccel、Metal 插件及 AuxKC 已安装，待重启验证 |
 
-重启后 `system_profiler SPHardwareDataType` 与 `sysctl machdep.cpu.brand_string` 均显示 `AMD Ryzen 7 7840H with Radeon 780M Graphics`。`kmutil showloaded` 显示 NMTrust 1.0.0、PhxBringup 1.0.0 已加载；`ioreg` 报告 `phx-build=36` 和 `phx-stage=V2`。显示器仍由固件 framebuffer 驱动，system profiler 报告 `Kernel Extension Info: No Kext Loaded`；系统 PhxAccel/Metal 安装尚未进行。
+重启后 `system_profiler SPHardwareDataType` 与 `sysctl machdep.cpu.brand_string` 均显示 `AMD Ryzen 7 7840H with Radeon 780M Graphics`。`kmutil showloaded` 显示 NMTrust 1.0.0、PhxBringup 1.0.0 已加载；`ioreg` 报告 `phx-build=36` 和 `phx-stage=V2`。该轮重启时系统侧 PhxAccel 尚未安装，显示仍由固件 framebuffer 驱动。
 
-发布包中的 `install/install.sh` 是上游旧版本残留。v0.13.0 的安装入口为源码树 `tools/nullarc-ctl.sh`，解压包本身没有携带该控制器及其 Python 实现。原完整 EFI 已备份在目标机用户目录。EFI 试验配置已写入，系统侧安装尚未运行。
+发布包中的 `install/install.sh` 是上游旧版本残留。v0.13.0 的安装入口为源码树 `tools/nullarc-ctl.sh`，解压包本身没有携带该控制器及其 Python 实现。原完整 EFI 已备份在目标机用户目录。
 
-v0.13.0 控制脚本在目标机的 `audit --json` 返回 `ok: true`，未发现既有 nullarc 组件，AuxKC 有 3 个第三方项目。以完整 release 目录运行 `install --dry-run` 成功，生成 nvrm-conf、nvmtl、nmtrust-list、phxaccel、daemons、phxbringup-efi 和 nmtrust-efi 计划，输出确认 0 次文件改动。
+v0.13.0 控制脚本在目标机的安装前 `audit --json` 返回 `ok: true`，未发现既有 nullarc 组件，AuxKC 有 3 个第三方项目。以完整 release 目录运行 `install --dry-run` 成功，生成 nvrm-conf、nvmtl、nmtrust-list、phxaccel、daemons、phxbringup-efi 和 nmtrust-efi 计划，输出确认 0 次文件改动。
 
-截至 2026-12-25，内置 EFI 候选版本为 Lilu 1.7.2、VirtualSMC 1.3.8、RestrictEvents 1.1.6、ForgedInvariant 1.5.0、VoodooPS2 2.3.7、VoodooI2C 2.9.1、RealtekRTL8111 3.0.0 和 AirportMtkWlan 2.4.7。上述均与当前官方稳定版相同。Lilu 1.7.3 只有主分支 changelog 条目，官方 Releases 暂无正式包；nullarc 安装文档的 Lilu 1.7.3+ 要求仍待上游发布满足版本的包。
+截至 2026-12-25，内置 EFI 候选版本为 Lilu 1.7.2、VirtualSMC 1.3.8、RestrictEvents 1.1.6、ForgedInvariant 1.5.0、VoodooPS2 2.3.7、VoodooI2C 2.9.1、RealtekRTL8111 3.0.0 和 AirportMtkWlan 2.4.7。上述均与当前官方稳定版相同。Lilu 1.7.3 只有主分支 changelog 条目，官方 Releases 暂无正式包；本轮按用户决定使用现有 1.7.2 继续部署。
+
+系统侧安装首次因 `NMTrustList` 生成阶段找不到 `PhxGPU/nvmtl/libvulkan.1.4.362.dylib` 而失败，控制器自动回滚 `nvrm-conf` 和 `nvmtl`。核对发现发布包包含该文件，但控制器只部署 `NVMTLDriver.bundle` 和 `libphxvcnvt.dylib`。先将发布包完整 `PhxGPU` 树放到系统目标位置，再重跑 `nvrm-conf,nvmtl,nmtrust-list,phxaccel` 成功。最终 `audit --json` 返回 `ok: true`，NMTrustList 没有 missing、stale 或 unreadable 项，列出 9 个映像、7 个唯一 CDHash。AuxKC 共 5 项，包含 PhxAccel 0.3、NMTrustList 1.0.0，原先 3 个项目均保留。该次安装后尚未重启，PhxAccel 当前还未加载，Metal 运行状态待验证。
 
 ## 历史测试与实验镜像
 

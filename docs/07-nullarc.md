@@ -1,8 +1,8 @@
 # Radeon 780M 桌面部署与 nullarc 核验
 
-三张 SSDT 的 EFI 已安装到内置 ESP，并成功从内置硬盘进入桌面。nullarc v0.13.0 的 EFI 侧试验配置已写入，系统侧组件尚未部署。继续保留 Ventoy 镜像作为回退，沿用现有 SMBIOS 与 BIOS 默认 4 GB UMA。
+三张 SSDT 的 EFI 已安装到内置 ESP，并成功从内置硬盘进入桌面。nullarc v0.13.0 的 EFI 侧和系统侧组件均已安装，系统侧组件待重启加载验证。继续保留 Ventoy 镜像作为回退，沿用现有 SMBIOS 与 BIOS 默认 4 GB UMA。
 
-当前内置 EFI 的 v0.13.0 试验配置已从内置盘重启验证。CPU 名称正确显示为 Ryzen 7 7840H，NMTrust 与 PhxBringup 已加载，PhxBringup 报告 build 36 / stage V2；780M 显示为 4 GB。AirportMtkWlan 保持可用，默认路由仍走 `en1`。PhxAccel、NMTrustList 和 Metal 用户态组件尚未部署。
+当前内置 EFI 的 v0.13.0 试验配置已从内置盘重启验证。CPU 名称正确显示为 Ryzen 7 7840H，NMTrust 与 PhxBringup 已加载，PhxBringup 报告 build 36 / stage V2；780M 显示为 4 GB。AirportMtkWlan 保持可用，默认路由仍走 `en1`。系统侧 PhxAccel、NMTrustList 和 Metal 用户态组件已安装，待重启加载验证。
 
 ## 桌面检查
 
@@ -26,9 +26,9 @@ kmutil showloaded | grep -Ei 'Lilu|AMFIPass|NMTrust|PhxBringup|PhxAccel|VoodooPS
 
 该标签的安装文档仍标为 v0.4.0，参考环境是 ThinkBook 16 G6 AHP、macOS 26.7.2（25G332）和 Lilu 1.7.3+。本机系统 Lilu 为 1.7.2，当前仓库模板也锁定 1.7.2。[安装说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/INSTALL.md)
 
-本机实际安装为 macOS 26.7.5（25G450），Darwin 25.6.0；系统运行 Lilu 1.7.2。该 release 安装文档列 Lilu 1.7.3+。截至 2026-12-25，Lilu 官方 latest release 仍是 1.7.2；主分支 changelog 已列出 1.7.3 条目，但没有对应的正式 release 包。[Lilu Releases](https://github.com/acidanthera/Lilu/releases) · [Lilu Changelog](https://github.com/acidanthera/Lilu/blob/master/Changelog.md)
+本机实际安装为 macOS 26.7.5（25G450），Darwin 25.6.0；系统运行 Lilu 1.7.2。该 release 安装文档列 Lilu 1.7.3+。本轮按用户决定使用当前正式版 Lilu 1.7.2 继续部署；PhxBringup 和 NMTrust 已在 EFI 阶段加载，系统侧安装现已完成并待重启验证。Lilu 官方 latest release 仍是 1.7.2，主分支 changelog 已列出 1.7.3 条目但没有对应正式 release 包。[Lilu Releases](https://github.com/acidanthera/Lilu/releases) · [Lilu Changelog](https://github.com/acidanthera/Lilu/blob/master/Changelog.md)
 
-依赖锁和内置 EFI 的候选版本已复核。Lilu 1.7.2、VirtualSMC 1.3.8、RestrictEvents 1.1.6、ForgedInvariant 1.5.0、VoodooPS2 2.3.7、VoodooI2C 2.9.1、RealtekRTL8111 3.0.0 都是当前官方稳定版；机器 EFI 另有 AirportMtkWlan 与 AirportMtkBtPatcher 2.4.7。`fetch_deps.py` 已重新验证 12 个锁定依赖的 SHA256，全部命中缓存。v0.13.0 控制脚本 `audit --json` 返回 `ok: true`，没有现有 nullarc 组件，AuxKC 中有 3 个需要保留的项目。完整发布目录的 `install --dry-run` 成功生成系统 GPU、NMTrust、PhxAccel、EFI 和 daemon 计划，并报告 0 次文件改动。
+依赖锁和内置 EFI 的候选版本已复核。Lilu 1.7.2、VirtualSMC 1.3.8、RestrictEvents 1.1.6、ForgedInvariant 1.5.0、VoodooPS2 2.3.7、VoodooI2C 2.9.1、RealtekRTL8111 3.0.0 都是当前官方稳定版；机器 EFI 另有 AirportMtkWlan 与 AirportMtkBtPatcher 2.4.7。`fetch_deps.py` 已重新验证 12 个锁定依赖的 SHA256，全部命中缓存。安装前 v0.13.0 控制脚本 `audit --json` 返回 `ok: true`，没有现有 nullarc 组件，AuxKC 中有 3 个需要保留的项目。完整发布目录的 `install --dry-run` 成功生成系统 GPU、NMTrust、PhxAccel、EFI 和 daemon 计划，并报告 0 次文件改动。
 
 重启后 `system_profiler SPHardwareDataType` 与 `sysctl machdep.cpu.brand_string` 均显示 `AMD Ryzen 7 7840H with Radeon 780M Graphics`。内置 EFI 的 RestrictEvents NVRAM 项 `revcpu=1`、`revcpuname=AMD Ryzen 7 7840H with Radeon 780M Graphics` 和 `revpatch=sbvmm,cpuname` 已生效。
 
@@ -39,7 +39,7 @@ kmutil showloaded | grep -Ei 'Lilu|AMFIPass|NMTrust|PhxBringup|PhxAccel|VoodooPS
 3. 通过 `ocvalidate` 后从测试镜像启动，确认输入正常，再用 `ioreg -r -w0 -c PhxBringup | grep phx-build` 检查驱动是否已附着。若启动失败，从原镜像回退。
 4. 只有配套安装器预检通过、回退方式明确后，再部署系统侧 `PhxAccel`、Metal 插件及 AuxKC。重启后复查 Metal、内屏和实际应用渲染。稳定后再评估内置盘 EFI、音频、电池和睡眠。
 
-EFI 侧 NMTrust/PhxBringup 已实机加载，`ioreg -r -w0 -c PhxBringup` 报告 `phx-build=36`、`phx-stage=V2`。`system_profiler SPDisplaysDataType` 识别 Radeon 780M 和 4 GB UMA，但仍显示 `Kernel Extension Info: No Kext Loaded`，因为系统侧 PhxAccel/Metal 组件尚未安装。完整系统组件 dry-run 已通过。发布包与 EFI 试验结果见[实机记录](bringup-log.md)。
+EFI 侧 NMTrust/PhxBringup 已实机加载，`ioreg -r -w0 -c PhxBringup` 报告 `phx-build=36`、`phx-stage=V2`。系统安装器已部署 PhxAccel 0.3、NMTrustList 1.0.0、NVMTLDriver 和 `PhxGPU/nvmtl` 资源。审计 `ok: true`，NMTrustList 清单没有 missing、stale 或 unreadable 项，9 个受信映像对应 7 个唯一 CDHash。AuxKC 现有 5 项，包括 PhxAccel、NMTrustList 和原有 3 个项目。当前系统尚未重启，因此 `system_profiler` 仍报告 `Kernel Extension Info: No Kext Loaded`，Metal 和运行时计数器要在重启后检查。首次安装因控制器没有预装 `PhxGPU/nvmtl` 资源而自动回滚；补齐完整发布树后重试成功。
 
 ## 同款 CPU 参考：TongFang 7840HS
 
