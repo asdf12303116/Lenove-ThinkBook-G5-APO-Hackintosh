@@ -87,3 +87,19 @@
 - **电池**：从 VirtualSMC 1.3.8 取 `SMCBatteryManager.kext`，并固定 `ECEnabler.kext` 1.0.6（`versions.lock.json` 新增 `simplehda`/`ecenabler` 并已通过 `fetch_deps.py` 校验；`tools/build_efi.py` 保留列表加入 `SimpleHDA.kext`、`SMCBatteryManager.kext`、`ECEnabler.kext`）。三份/四份 daily 配置的 `Kernel → Add` 顺序为 `Lilu → NMTrust → SimpleHDA → PhxBringup → VirtualSMC → SMCBatteryManager → ECEnabler → SMCPhxSensor → PhxCPPC`。
 - **声卡**：`SimpleHDA.kext` 1.0.3（`SimpleHDA-Tahoe-v1.0.3-RELEASE.zip` SHA256 `b7876d9d…`）安装到仓库与 ESP，`Kernel → Quirks → DisableLinkeditJettison` 已为 true，Lilu 1.7.2 满足 ≥1.7.1；AZAL 路径 `PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x6)` 注入 `layout-id=11`（ALC257 Lenovo 首选），未安装外置 AppleALC/VoodooHDA；失败时依次试 18/86/96/97/99/100/101，最后用 `-shdavd` 通用后端；HAL 包可选。ESP SMBIOS 未变；`plutil -lint` + `ocvalidate` 通过。备份：`~/gpu/backups/pre-battery-simplehda-20261225-212557/`。
 - **待重启验证**：`AppleSmartBattery`/电池百分比、`SimpleHDABackend`/`SimpleHDAState`、`AppleHDA` 恢复、扬声器/耳机/麦克风；同时确认上节尚未重启验证的 `PhxCPPC`/power-tune/VCN GPUVM。
+
+## 9. 2026-12-25 21:57 Dock「App」总入口走 CPU
+
+- **现象与根因**：Dock 最左的「App」是 macOS 26 `Apps.app`（`com.apple.apps.launcher`，`LSUIElement` Docklet），点击后 Dock 调起 `Spotlight.app` 的 App Library。Spotlight 预热 Vision/CoreSceneUnderstanding 时请求 `MPSNeuralNetwork.framework/Resources/default.metallib`；NVMTL 因神经网络内核风险默认拒绝，`MPSDevice::GetLibrary` 调 `MTLReportFailure` 触发 Spotlight `SIGABRT`，Dock 客户端消失，面板不出现。`mediaanalysisd`/`photoanalysisd` 也有同类崩溃。
+- **处理**：沿用旧 `phxboot.sh` 的 CPU 回退思路，把 `/Library/GPUBundles/nvmtl-allow.txt` 改为：
+
+  ```text
+  !WindowServer
+  -Spotlight
+  -mediaanalysisd
+  -photoanalysisd
+  *
+  ```
+
+  即按首个匹配规则拒绝这些进程获取 NVMTL Metal 设备，让 Spotlight/Vision/MPS 与后台分析进程走 CPU；普通 App 仍匹配 `*` 使用 Metal。同步到 `~/gpu/config/nvmtl-allow.txt`。未修改 `NVMTL_ALLOW_NN`，未重签或重建 Trust/AuxKC。备份：`~/gpu/backups/pre-spotlight-cpu-20261225-215717/`。
+- **验证**：终止旧 `Spotlight`/`mediaanalysisd`/`photoanalysisd` 后，`open -b com.apple.apps.launcher` 触发 App Library，`Spotlight` 进程保持运行，窗口 `layer=23 bounds=844x577` 出现在屏上；无新 Spotlight `.ips`，日志无 `MPSNeuralNetwork` 拒绝或 `MTLReportFailure`；WindowServer PID 197 未变，`debug.phxfb_zerocopy=1`、`zc_faults=0`、`debug.phxfb_drr=1`、`debug.phxfb_hwcursor=0` 均正常。

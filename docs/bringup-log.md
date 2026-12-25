@@ -191,3 +191,9 @@ NoI2C 实测照片里没有 VoodooI2C、VoodooGPIO 或 SYNA2BA6 初始化，PS/2
 - 声卡：采用 `SimpleHDA.kext` 1.0.3（`SimpleHDA-Tahoe-v1.0.3-RELEASE.zip` SHA256 `b7876d9d…`，无需外置 AppleALC/VoodooHDA），当前已有 `DisableLinkeditJettison=true`、Lilu 1.7.2 ≥ 1.7.1；AZAL（`PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x6)`）注入 `layout-id=11`。
 - 四份 daily 配置（`src/oc/config.plist`、`EFI/OC/config.plist`、`~/gpu/config/config.daily.plist`、ESP）均通过 `plutil -lint` 与 `ocvalidate`，顺序为 `Lilu → NMTrust → SimpleHDA → PhxBringup → VirtualSMC → SMCBatteryManager → ECEnabler → SMCPhxSensor → PhxCPPC`；ESP SMBIOS 未变。备份：`~/gpu/backups/pre-battery-simplehda-20261225-212557/`。
 - 待重启验证电池与声卡；若 layout 11 无声，依次试 18/86/96/97/99/100/101，再考虑 `-shdavd` 通用后端或可选 HAL；同时验证此前 pending 的 `PhxCPPC`/power-tune/VCN GPUVM。
+
+## 2026-12-25 21:57 Dock「App」总入口走 CPU
+
+- 点击 Dock 最左「App」总入口（`Apps.app` / `com.apple.apps.launcher` Docklet）会触发 Dock 调起 `Spotlight.app` 的 App Library。Spotlight 预热 Vision/CoreSceneUnderstanding 时请求 `MPSNeuralNetwork.framework/Resources/default.metallib`，NVMTL 因神经网络内核风险拒绝加载；`MPSDevice::GetLibrary` 调 `MTLReportFailure` 导致 Spotlight `SIGABRT`，Dock 客户端退出，面板不出现；`mediaanalysisd`/`photoanalysisd` 也因同样原因崩溃。
+- 按旧 `phxboot.sh` 的 CPU 回退方案，将 `/Library/GPUBundles/nvmtl-allow.txt` 改为 `!WindowServer` → `-Spotlight` → `-mediaanalysisd` → `-photoanalysisd` → `*`，让这些进程不获取 NVMTL 设备而走 CPU；普通 App 仍允许 Metal；未改 `NVMTL_ALLOW_NN`、未重签/AuxKC。同步 `~/gpu/config/nvmtl-allow.txt`，备份 `~/gpu/backups/pre-spotlight-cpu-20261225-215717/`。
+- 验证：终止旧 Spotlight/mediaanalysisd/photoanalysisd 后，`open -b com.apple.apps.launcher` 使 Spotlight 保持运行并显示 App Library 窗口（`layer=23`、`844x577`）；无新 Spotlight `.ips`，无 `MPSNeuralNetwork`/`MTLReportFailure` 日志；WindowServer PID 197 未变，`debug.phxfb_zerocopy=1`、`zc_faults=0`、`debug.phxfb_drr=1`、`debug.phxfb_hwcursor=0` 正常。
