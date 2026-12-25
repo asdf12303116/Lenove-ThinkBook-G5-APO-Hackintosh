@@ -32,7 +32,7 @@
 | `TPD5` / `TPD7` | `SYNA2BA6` | `0x05` / `0x07` | `0x2C` |
 | `TPD4` / `TPD8` | `CIRQ1080` | `0x04` / `0x08` | `0x2C` |
 
-旧版日志出现过 `SYNA2BA6` 服务，仅凭该 HID 无法区分 `TPD5` 和 `TPD7`。当前配置在 Recovery 中已确认触摸板可用，具体手势待验证。轮询影响输入事件的获取方式，无法使被 `_STA` 隐藏的设备出现。
+旧版日志中的 `SYNA2BA6` 对应两个候选节点。安装后在 IOACPIPlane 中确认活动节点为 `I2CA.TPD7`，IOService 中该节点下有 `VoodooI2CHIDDevice`。当前配置在 Recovery 中已确认触摸板可用，具体手势待验证。[桌面记录](bringup-log.md)
 
 ## HPET 与传统 IRQ
 
@@ -56,7 +56,7 @@
 | `LPC0.RTC.BUF1` | `2200017900` | 清除 IRQ 8 声明 |
 | `LPC0.TMR.BUF1` | `2201007900` | 清除 IRQ 0 声明 |
 
-当前没有实机证据把 Recovery 停滞定位到这些资源。保留固件分支，若后续出现明确的 IRQ 或计时器故障，再按当时的 DSDT 复核。
+当前配置沿用固件分支，桌面 IOService 中可见 `HPET → AppleHPET`，触摸板同时使用 GPIO 引脚 8。旧版 Recovery 停滞的原因仍待确认。
 
 ## 参考机型的取舍
 

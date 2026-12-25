@@ -14,7 +14,7 @@ csrutil status
 kmutil showloaded | grep -Ei 'Lilu|AMFIPass|NMTrust|PhxBringup|PhxAccel|VoodooPS2|VoodooI2C|RealtekRTL8111'
 ```
 
-记录系统版本、构建号、显示分辨率和 Metal 状态。冷启动一次，确认桌面能继续使用键盘、触摸板和有线网络。分享输出前去掉序列号和 UUID。
+本机桌面为 macOS 26.7.5（25G450），Darwin 25.6.0。内屏以 2560×1600 运行，`ioreg -r -c IOFramebuffer -d 1` 显示 `IONDRVFramebuffer`。系统报告 15 MB 显存，未启用 Metal 加速。BIOS UMA 仍按 4 GB 记录。后续冷启动时复核输入和网络。[实机记录](bringup-log.md)
 
 ## AgnoyZ/nullarc v0.13.0 核验结果
 

@@ -4,7 +4,7 @@
 
 **macOS 已完成安装和初始化，成功进入桌面。** 三张 SSDT 配置在 Recovery 下已验证键盘、触摸板和有线网络。首次进入初始化向导时键盘和触摸板无响应，重启后恢复。[实机记录](docs/bringup-log.md)
 
-下一步先确认已安装系统的版本、Metal 状态和冷启动表现。已核对 nullarc v0.13.0 的 PCI 匹配，发布包与安装脚本存在兼容问题，暂缓系统侧安装。[桌面检查与部署顺序](docs/07-nullarc.md)
+桌面实测内屏为 2560×1600，有线网络以千兆全双工连接。780M 尚未启用 Metal 加速。nullarc v0.13.0 匹配本机 PCI ID，发布包与安装脚本存在兼容问题，暂缓系统侧安装。[桌面检查与部署顺序](docs/07-nullarc.md)
 
 ## 当前配置
 
@@ -12,6 +12,7 @@
 | --- | --- |
 | OpenCore | 1.0.8，OpenCanopy 图形 Picker（`Acidanthera\Chardonnay`） |
 | 当前 Recovery | macOS Tahoe 26.6.2 (25G83)，Darwin 25.6.0 |
+| 已安装系统 | macOS Tahoe 26.7.5 (25G450)，Darwin 25.6.0 |
 | SMBIOS | MacBookPro16,1（模板中为空，构建时本地生成） |
 | CPU | AMD Ryzen 7 7840H（8C/16T，Zen 4） |
 | GPU | Radeon 780M `1002:15BF`，本阶段**不加载** nullarc 内核驱动 |
@@ -97,7 +98,7 @@ LICENSES/                    第三方许可证
 - 默认只加载 `SSDT-CPUR`、`SSDT-EC-USBX` 和 `SSDT-XOSI`，保留全部原厂表和 USB 根集线器。
 - 保留硬件 `LPC0.EC0`（`PNP0C09`），另为 Darwin 提供 `LPC0.EC`（`ACID0001`）及 `USBX` 供电属性。
 - 仅在 DSDT 中改名 `_OSI → XOSI`。Darwin 下额外响应 `Windows 2015`，使 `OSTP()` 设置触摸板所需的 `TPOS`。HPET 仍受 `HPEN` 与 `OSTB` 控制，沿用固件的 IRQ 分配。
-- 当前 EFI 使用固件 GOP 提供启动画面，桌面 Metal 状态待检查。
+- 当前 EFI 使用固件 GOP 提供启动画面，桌面使用通用帧缓冲 `IONDRVFramebuffer`。
 
 详细依据见 [docs/02-acpi.md](docs/02-acpi.md)、[docs/03-boot.md](docs/03-boot.md) 和 [docs/04-input.md](docs/04-input.md)。
 

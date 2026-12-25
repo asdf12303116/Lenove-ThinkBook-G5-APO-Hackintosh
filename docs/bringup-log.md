@@ -4,12 +4,25 @@
 
 ## 2026-12-25 三张 SSDT 配置从 Recovery 启动到桌面
 
-本次使用 `build/OpenCore-EFI.img` 从 USB 引导。Recovery 为 macOS 26.6.2（25G83，Darwin 25.6.0），键盘、触摸板和有线网络均可工作。已安装系统的版本与构建号待用 `sw_vers` 确认。
+本次使用 `build/OpenCore-EFI.img` 从 USB 引导。Recovery 为 macOS 26.6.2（25G83，Darwin 25.6.0），键盘、触摸板和有线网络均可工作。
 
 - 配置仅启用 `SSDT-CPUR`、`SSDT-EC-USBX`、`SSDT-XOSI`。保留全部 OEM 表，唯一改名限定在 DSDT。详见 [ACPI 依据](02-acpi.md)。
 - 完整静态验证 `./tools/validate.sh` 通过。脚本自动使用 `.cache/tools/iasl` 编译 ACPI，模板和个人配置均通过 `ocvalidate 1.0.8`，配置引用及模板脱敏检查通过。应用改名的 DSDT 副本与 27 张 OEM SSDT、3 张附加表联合加载，复现原厂 1 处缺失引用和 5 处重名，未增加诊断。已模拟 EC 与 USBX 状态、XOSI 查询、触摸板候选和 HPET 分支。
 - 本地 GPT/FAT16 镜像 SHA256 为 `b9d20ea6bb5d0e5f90a51067875d4a375956de508ddb76c0b6228107145818ed`。读回的 85 个文件与个人 EFI 一致，模板、个人配置和镜像内配置均通过 `ocvalidate`。
-- **已完成初始化并进入桌面**。首次进入国家与地区选择页面时键盘和触摸板无响应，重启一次后恢复，原因待查。后续记录冷启动表现、桌面网络和 Metal 状态。[桌面检查](07-nullarc.md)
+- **已完成初始化并进入桌面**。首次进入国家与地区选择页面时键盘和触摸板无响应，重启一次后恢复。原因和后续冷启动稳定性待验证。
+
+### 安装后桌面实测
+
+| 项目 | 本次启动的只读检查结果 |
+| --- | --- |
+| 系统 | `sw_vers` 显示 macOS 26.7.5（25G450），`uname -r` 为 25.6.0。识别 8 核 16 线程 |
+| 显示 | AMD `1002:15BF`，2560×1600，`IONDRVFramebuffer`。系统报告 15 MB，未加载专用显卡驱动，未报告 Metal 支持 |
+| ACPI | 原生 `EC0` 下有 `AppleACPIEC`，兼容节点 `EC` 独立存在。`USBX` 已枚举，原生 `HPET` 下有 `AppleHPET` |
+| 输入 | `ApplePS2Keyboard` 已绑定。触摸板为 `I2CA.TPD7`（`SYNA2BA6`，地址 `0x2C`），VoodooI2C 报告 GPIO 中断模式、引脚 8 |
+| 网络 | 默认接口为以太网 `en0`，链路为 1000baseT 全双工，SSH 可用 |
+| GPU 部署前状态 | Lilu 1.7.2、AMFIPass 1.4.1 已加载，SIP 和 Authenticated Root 均报告 disabled。系统已有 AuxKC，尚未加载 PhxBringup、PhxAccel 或 NMTrust |
+
+[检查命令与后续部署](07-nullarc.md)
 
 ## 历史测试与实验镜像
 

@@ -27,7 +27,7 @@ Recovery 中已确认键盘和触摸板可用。首次进入初始化向导时�
 - GPIO：`_SB.GPIO`，pin 8，Level/ActiveLow/ExclusiveAndWake；
 - `_STA` 需要 `TPOS >= 0x60` 且 `THPD` 匹配，当前通过 DSDT `_OSI → XOSI` 及 `SSDT-XOSI` 使 `OSTP()` 在 Darwin 下设置 `TPOS=0x70`，见 [02-acpi.md](02-acpi.md)。
 
-驱动组合：`VoodooI2C.kext` + 内置 `VoodooI2CServices`/`VoodooGPIO`/`VoodooInput` + `VoodooI2CHID.kext`。当前未设置 `-vi2c-force-polling`。旧版日志显示 `SYNA2BA6` 已发布，具体活动的 TPD 节点待确认。GPIO pin 8 与 HPET 的传统 IRQ 8 不能仅凭编号判定冲突。
+驱动组合：`VoodooI2C.kext` + 内置 `VoodooI2CServices`/`VoodooGPIO`/`VoodooInput` + `VoodooI2CHID.kext`。桌面实测活动节点为 `TPD7`（`SYNA2BA6`，`PNP0C50`）。`ioreg -r -n TPD7 -l -d 1` 显示 `i2cAddress = 44`（`0x2C`）、`Interrupt Mode = GPIO`、`gpioPin = 8`。当前未设置 `-vi2c-force-polling`。
 
 如果进入 Recovery 后触摸板不工作：
 

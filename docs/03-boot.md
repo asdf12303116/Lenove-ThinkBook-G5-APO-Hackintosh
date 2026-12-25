@@ -75,7 +75,7 @@
 ```
 
 - `-v keepsyms=1 debug=0x100`：首轮排查必须保留；
-- 没有设置 `-vi2c-force-polling`。是否实际使用 GPIO 中断需通过运行时日志确认。
+- 当前配置未设置 `-vi2c-force-polling`。桌面 IORegistry 中 `TPD7` 报告 `Interrupt Mode = GPIO`、`gpioPin = 8`。
 - `revpatch=cpuname,sbvmm` + `RestrictEvents`、`ipc_control_port_options=0`：与 7840 参考配置一致；
 - `amfi=0x80 amfi_get_out_of_my_way=0x1 -amfipassbeta`：配合 `AMFIPass.kext` 让 Recovery 通过 AppleKeyStore 初始化；
 - 暂不包含 `phxdebug=1`、`alcid=...`（GPU/音频阶段再加）。
