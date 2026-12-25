@@ -109,3 +109,12 @@
 - 仓库提交 `fcc28ae` 已包含 `WujieXhciIntx.kext`（x86_64，`MinKernel 25.0.0`、`MaxKernel 25.99.99`，`codesign --verify --deep --strict` 通过）及 daily `boot-args` 末尾 `wujiexhci=1`；Recovery 模板不变。
 - 已将 `EFI/OC/Kexts/WujieXhciIntx.kext` 复制到 `/Volumes/ESP/EFI/OC/Kexts/`，并在 ESP `config.plist` 的 `Kernel → Add` 末尾加入 Wujie 条目、`boot-args` 追加 `wujiexhci=1`；仅这两处变化，ESP `PlatformInfo`（真实 SMBIOS/ROM）保持不变。同步 `~/gpu/config/config.daily.plist`。`plutil -lint` 与 `ocvalidate` 均通过。备份整个 ESP：`~/gpu/backups/pre-wujie-20261225-223143/ESP/`。
 - **待重启验证**：约 45 秒后查 `WujieXhciIntx loaded (boot-arg 1)` / `mode 1 on 4 controllers`、`debug.wujiexhci=1`、`debug.wujiexhci_storms=0`，再验证 C 口 10Gbps UAS、A 口 USB 2.0 BOT、ADB 与摄像头。回退：`sysctl -w debug.wujiexhci=0`，或从备份恢复 ESP config/Kexts 后重启。
+
+## 11. 2026-12-25 22:49 M2 启动黑屏恢复与防复发
+
+- **现象**：2026-12-25 22:34 重启后读完苹果进度条黑屏；`pmset` 显示开机后无 Sleep/Wake（`willsleep=0`），不是唤醒问题。`PhxAMDFB`/`display0`/背光正常，但 `WindowServer` 在 `phx_v2_startup` 完成 M2 arming 前约 2 秒创建了离线虚拟主显示（`setup_virtual_framebuffers` / `Setting offline display 0x00000000 main`），之后反复 `Invalid display 0x5b81c5c0`；`CGGetOnlineDisplayList` 为 0。
+- **手动恢复**：执行 `sudo launchctl kickstart -k system/com.apple.WindowServer` 后 WindowServer 重新枚举 PhxAMDFB，`online_count=1`、`1440x900 @120Hz`、WindowServer PID 2738、`debug.phxfb_zc_faults=0`。
+- **防复发修改**：
+  1. `/Library/Application Support/Nullarc/phx-m2-rearm.sh`：增加 `online_displays()`（CoreGraphics `CGGetOnlineDisplayList`）与 `debug.phxfb_zc_flips` 非零校验；稳定窗口内在线显示数为 0 或 `zc_flips<=0` 时不提交 `phxfb-boot=1`。同步 `~/gpu/tools/launchd/phx-m2-rearm.sh` 与 nullarc `tools/launchd/phx-m2-rearm.sh`。
+  2. `/Library/Application Support/Nullarc/nullarc-boot-orchestrator.sh`：phase 1 后新增 phase 1b；若 v2 启动后在线显示数为 0 且 WindowServer 存在，自动 `launchctl kickstart -k system/com.apple.WindowServer`，等待最多 20 秒；仍失败且 PhxAMDFB 存在时清除 `phxfb-boot` 避免下次重复黑屏。副本保存于 `~/gpu/deploy/nullarc-boot-orchestrator.sh`。
+- **验证**：`bash -n` 通过；root JXA `CGGetOnlineDisplayList` 返回 1；改后 `phx-m2-rearm.sh` 以 `PHX_REARM_DRY_RUN=1` 试运行通过（`online=1 zc_flips=1`，仅输出 DRY_RUN 未写 NVRAM）。备份：`~/gpu/backups/pre-display-recovery-20261225-224858/`。**待下次重启验证**自动恢复链路与 rearm 守卫。

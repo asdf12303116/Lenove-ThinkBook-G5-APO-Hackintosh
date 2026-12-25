@@ -206,3 +206,9 @@ NoI2C 实测照片里没有 VoodooI2C、VoodooGPIO 或 SYNA2BA6 初始化，PS/2
 - 本机原无 `iasl`，已通过 Homebrew 安装 `acpica`（`/usr/local/bin/iasl`）；`IASL=/usr/local/bin/iasl python3 tools/build_efi.py`、`python3 tools/personalize.py`、`IASL=/usr/local/bin/iasl ./tools/validate.sh` 全部通过，`ocvalidate` 无问题。
 - 待实机验证：重启后等 45 秒，检查 `WujieXhciIntx loaded (boot-arg 1)` 与四个控制器 `mode 1 on 4 controllers`；`sysctl debug.wujiexhci` 为 1、`debug.wujiexhci_storms=0`；C 口 10Gbps 固态和 A 口 USB 2.0 固态均能秒认并挂载且无 reset；`adb push` 正常；Photo Booth 摄像头预览正常。失败时用 `sysctl debug.wujiexhci=0` 或移除 kext/boot-arg 回退。
 - 22:31 已写入内置 ESP：`/Volumes/ESP/EFI/OC/Kexts/WujieXhciIntx.kext`、ESP `config.plist` 的 `Kernel → Add` 与 `boot-args`（`wujiexhci=1`）已更新；ESP `PlatformInfo`/SMBIOS 未变；`plutil -lint` 与 `ocvalidate` 通过；`~/gpu/config/config.daily.plist` 已同步。备份：`~/gpu/backups/pre-wujie-20261225-223143/ESP/`。待重启验证。
+
+## 2026-12-25 22:49 M2 启动黑屏恢复与防复发
+
+- 22:34 重启后黑屏（读完苹果进度条后），非睡眠唤醒：`pmset` 显示开机后 Sleep/Wakes=0、`debug.phx_pm_willsleep=0`。根因是 WindowServer 在 `phx_v2_startup` 完成 M2 arming 前约 2 秒创建 offline 虚拟主显示（`Setting offline display 0x00000000 main`），之后反复 `Invalid display 0x5b81c5c0`，`CGGetOnlineDisplayList` 为 0；PhxAMDFB/display0/背光本身正常。
+- 手动 `sudo launchctl kickstart -k system/com.apple.WindowServer` 后恢复：`online_count=1`、`1440x900 @120Hz`、WindowServer PID 2738；`phxfb_zc_faults=0`。
+- 已加固：`phx-m2-rearm.sh` 增加在线显示数与 `debug.phxfb_zc_flips>0` 校验（不满足不写 `phxfb-boot=1`）；`nullarc-boot-orchestrator.sh` phase 1b 在 v2 启动后检测到 online=0 自动 kickstart WindowServer，最多等 20 秒，仍失败且 PhxAMDFB 存在时清除 `phxfb-boot`。均通过 `bash -n`；rearm dry-run 通过（online=1 zc_flips=1）；备份 `~/gpu/backups/pre-display-recovery-20261225-224858/`。待下次重启验证。
