@@ -2,6 +2,8 @@
 
 三张 SSDT 的 EFI 已安装到内置 ESP，并成功从内置硬盘进入桌面。沿用现有 SMBIOS 和 BIOS 默认 4 GB UMA，保留 Ventoy 镜像作为回退。
 
+2026-12-25 已清理 `~/gpu` 与内置 ESP：`~/gpu/tools/` 是固定工具副本，`release/` 只留官方发布物，`staging/` 是运行时唯一来源，旧源树/手工包归档到 `archive/`；ESP 的 daily 配置移除了 AMFIPass/BT MTK kext、修正 `csr-active-config=03080000`，Recovery 配置单独保存在 `src/oc/config.recovery.plist`。完整目录映射、备份路径和仍需 sudo 的步骤见 [部署目录](09-deployment.md) 与 `~/gpu/state/deployment.json`。
+
 内置 EFI 已通过重启验证。CPU 显示为 Ryzen 7 7840H，NMTrust、PhxBringup、PhxAccel 和 SMCPhxSensor 已加载，PhxBringup 报告 build 36 / stage V2，780M 显示为 4 GB。AirportMtkWlan 的默认路由走 `en1`。V2 claim 已完成，`phx-startup=31`、`phx-boot-state=2`，运行时 NMTrust 为 8 个唯一 CDHash，内屏分辨率为 2560×1600。
 
 ## 桌面检查
@@ -22,17 +24,16 @@ kmutil showloaded | grep -Ei 'Lilu|AMFIPass|NMTrust|PhxBringup|PhxAccel|VoodooPS
 
 已核对发布资产 `nullarc-v0.13.0-macos26-x86_64.tar.gz`，SHA256 为 `2edd2c41a21f4ede7ccfa0ce12e14f735661c5622ff5ccec719d6e200b56b60f`。包内 `PhxBringup.kext` 和 `PhxAccel.kext` 的 `IOPCIMatch` 均包含 `0x15bf1002`，匹配本机 Radeon 780M。系统重启后尚无 PhxAccel attach 或 Metal 加速证据。[发布页](https://github.com/AgnoyZ/nullarc/releases/tag/v0.13.0)
 
-目标机统一从 `~/gpu` 运行 `tools/nullarc-ctl`。`tools` 链接到 `nullarc-0.13.0/tools`，`release/` 保存原包、官方清单、发布说明及本机制作的兼容包，`backups/` 保存安装前的 OpenCore 备份。此前使用的 `tools/nullarc-ctl.sh` 是另一套组件安装器，其 `audit` 检查范围与 `doctor` 不同。[CLI 入口](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/tools/nullarc-ctl) · [安装实现](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/tools/nullarc_ctl/lifecycle_ops.py)
+目标机统一从 `~/gpu` 运行 `tools/nullarc-ctl`。`tools/` 是从 v0.13.0 source 副本固定下来的工具目录（不再是符号链接），`release/` 只保留原包、官方清单与发布说明，`backups/` 保存安装前备份及本次清理前全量备份；本机制作的兼容包与源码副本已归档到 `~/gpu/archive/20261225-175302/`，不再作为部署入口。此前使用的 `tools/nullarc-ctl.sh` 是另一套组件安装器，其 `audit` 检查范围与 `doctor` 不同。[CLI 入口](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/tools/nullarc-ctl) · [安装实现](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/tools/nullarc_ctl/lifecycle_ops.py)
 
 ```sh
 cd ~/gpu
 ./tools/nullarc-ctl doctor
-./tools/nullarc-ctl install --dry-run --release-tarball release/nullarc-v0.13.0-ctl.tar.gz
 ```
 
-原包提供多列 `MANIFEST.txt`，CLI 读取 `MANIFEST.json`、`MANIFEST` 或 `SHA256SUMS`。本机先按官方 `SHA256SUMS.txt` 校验原包、清单和发布说明，再按 `MANIFEST.txt` 核对 56 项，包括两个 Vulkan 链接及其目标。兼容副本将 `Library/Extensions/PhxAccel.kext` 移到 CLI 查找的 `Extensions/PhxAccel.kext`，另生成 `MANIFEST.json`。CLI 按链接目标的文件内容计算摘要，连同原始清单共核验 57 项。官方校验值适用于原包。
+原包提供多列 `MANIFEST.txt`，CLI 读取 `MANIFEST.json`、`MANIFEST` 或 `SHA256SUMS`。本机先按官方 `SHA256SUMS.txt` 校验原包、清单和发布说明，再按 `MANIFEST.txt` 核对 56 项，包括两个 Vulkan 链接及其目标。旧兼容副本曾将 `Library/Extensions/PhxAccel.kext` 移到 `Extensions/PhxAccel.kext` 并生成 `MANIFEST.json`，现已归档；后续按 `07-nullarc`/`09-deployment` 的 staging 与 `nullarc-ctl` 流程重新生成校验发布树，不再使用手工兼容 tarball。官方校验值适用于原包。
 
-兼容包通过 5 个签名目标的检查。运行 `install --apply` 后，`doctor` 确认 `/Library/GPUBundles/nvmtl` 链接正常，磁盘上的 NMTrustList 已包含 AirNIR，8 个唯一 CDHash 与 PhxGPU 一致。发布清单的第 9 个 CDHash 属于单独的 VCN 解码插件。[发布说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/RELEASE-v0.13.0.md)
+该兼容包当时通过 5 个签名目标的检查，运行 `install --apply` 后 `doctor` 确认 `/Library/GPUBundles/nvmtl` 链接正常、磁盘上的 NMTrustList 已包含 AirNIR、8 个唯一 CDHash 与 PhxGPU 一致；发布清单的第 9 个 CDHash 属于单独的 VCN 解码插件。[发布说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/RELEASE-v0.13.0.md)
 
 该标签的安装文档仍标为 v0.4.0，参考环境是 ThinkBook 16 G6 AHP、macOS 26.7.2（25G332）和 Lilu 1.7.3+。本机系统 Lilu 为 1.7.2，当前仓库模板也锁定 1.7.2。[安装说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/INSTALL.md)
 
@@ -54,7 +55,7 @@ sudo ./tools/nullarc-ctl trust-sync --apply
 
 ## V2 启动检查
 
-`~/gpu/fw` 已备齐 Debian `firmware-amd-graphics` 20261124-1 的 9 个启动固件和 `vcn_4_0_2.bin`。启动固件通过 v0.13.0 尺寸检查，VCN 通过上游脚本的 SHA256 检查。`sudo ./phxctl/phx_boot_bringup layout` 可只读核对本机内存布局。[V2 固件表](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/INKERNEL-MESBOOT-NO-PHXDEBUG.md) · [Debian 固件](https://deb.debian.org/debian/pool/non-free-firmware/f/firmware-nonfree/)
+`~/gpu/staging/gpu/fw` 已备齐 Debian `firmware-amd-graphics` 20261124-1 的 9 个启动固件和 `vcn_4_0_2.bin`。启动固件通过 v0.13.0 尺寸检查，VCN 通过上游脚本的 SHA256 检查。`sudo ~/gpu/staging/gpu/phxctl/phx_boot_bringup layout` 可只读核对本机内存布局。[V2 固件表](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/INKERNEL-MESBOOT-NO-PHXDEBUG.md) · [Debian 固件](https://deb.debian.org/debian/pool/non-free-firmware/f/firmware-nonfree/)
 
 实机 `layout` 返回 `geometry_valid=1`、`hello_build=36`、`hello_abi=0xc0001`。本机 `fb_phys=0x7a0000000`，而 v0.13.0 的 `phx_v2_startup.py` 固定检查 `0x780000000`。部署前需核对并适配本机的基址、页表、默认页和 TMR 地址。
 

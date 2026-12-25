@@ -2,7 +2,7 @@
 
 > 三张 SSDT 配置已完成安装并进入桌面。下方四项验收记录 Recovery 26.6.2（25G83，Darwin 25.6.0）的测试情况。安装后首次向导的输入问题重启后恢复。[实机记录](bringup-log.md) · [桌面检查](07-nullarc.md)
 
-当前已确认从内置硬盘 EFI 独立启动。桌面 Wi-Fi 由机器 EFI 中的 AirportMtkWlan 2.4.7 提供，接口 `en1` 活动。该 Kext 尚未同步到仓库模板。
+当前已确认从内置硬盘 EFI 独立启动。桌面 Wi-Fi 由日常 ESP 中的 AirportMtkWlan 2.4.7 提供（已同步到 daily 模板），接口 `en1` 活动；Recovery 模板单独保存在 `src/oc/config.recovery.plist`。
 
 ## 1. 准备
 
@@ -12,7 +12,8 @@
    ```bash
    python3 tools/fetch_deps.py
    python3 tools/build_efi.py
-   python3 tools/personalize.py
+   python3 tools/personalize.py                    # daily → build/EFI（内置 ESP）
+   python3 tools/personalize.py --profile recovery # Recovery → build/EFI-recovery
    ./tools/validate.sh
    ```
 
@@ -32,11 +33,12 @@
      -b Mac-E1008331FDC96864 -m 00000000000000000 -os latest download
    ```
 
-   将 `build/EFI` 的内容复制为 U 盘根目录的 `EFI`，不要复制 `build/` 目录本身。
+   将 `build/EFI-recovery` 的内容复制为 U 盘根目录的 `EFI`，不要复制 `build/` 目录本身。恢复后的内置 ESP 使用 `build/EFI`（daily profile）。
 
    **或者使用 Ventoy A 模式**（详见 [08-ventoy.md](08-ventoy.md)）：
 
    ```bash
+   python3 tools/personalize.py --profile recovery
    python3 tools/make_ventoy_img.py
    ```
 

@@ -2,7 +2,7 @@
 
 本仓库记录 **Lenovo ThinkBook 16 G5+ APO（Ryzen 7 7840H / Radeon 780M）** 的 OpenCore 配置、ACPI 分析和排查文档。
 
-**macOS 已完成安装和初始化，已从内置硬盘 EFI 独立启动进入桌面。** 三张 SSDT 配置在 Recovery 下验证键盘、触摸板和有线网络。机器当前 EFI 加入 AirportMtkWlan 2.4.7，Wi-Fi 接口 `en1` 活动并作为默认路由。该 Kext 尚未加入仓库基线模板。首次进入初始化向导时输入暂时无响应，重启后恢复。[实机记录](docs/bringup-log.md)
+**macOS 已完成安装和初始化，已从内置硬盘 EFI 独立启动进入桌面。** 三张 SSDT 配置在 Recovery 下验证键盘、触摸板和有线网络。机器当前 EFI 使用 daily profile（AirportMtkWlan 2.4.7 已同步到日常模板），Wi-Fi 接口 `en1` 活动并作为默认路由；Recovery 配置另存为 `src/oc/config.recovery.plist`。首次进入初始化向导时输入暂时无响应，重启后恢复。[实机记录](docs/bringup-log.md)
 
 桌面实测内屏为 2560×1600，有线网络以千兆全双工连接。内置 EFI 的 nullarc v0.13.0 PhxBringup、PhxAccel、SMCPhxSensor 和 NMTrust 已通过重启验证，780M 识别为 4 GB。V2 启动状态为 `phx-startup=31`、`phx-boot-state=2`，运行时 NMTrust 为 8 个唯一 CDHash。[实机记录](docs/bringup-log.md)
 
@@ -20,7 +20,7 @@
 | 网络 | Realtek RTL8168 有线网卡可用；MT7921 通过 AirportMtkWlan 2.4.7 提供活动的 Wi-Fi 接口 `en1` |
 | 存储 | 原生 `IONVMeFamily`，OpenCore 已安装至内置 ESP |
 
-内置 EFI 已禁用引起重启 panic 的 `AirportMtkBtFw.kext` 及配套的 `AirportMtkBtPatcher.kext`，重启后配置稳定。电池、触控板精细调校和睡眠仍待验证。780M V2 claim 已完成。目标机上的 nullarc 文件集中在 `~/gpu`，后续安装和诊断统一使用 `~/gpu/tools/nullarc-ctl`。[安装预检与部署状态](docs/07-nullarc.md)
+内置 EFI 已禁用引起重启 panic 的 `AirportMtkBtFw.kext` 及配套的 `AirportMtkBtPatcher.kext`，这两个 kext 及其配置条目已从日常 ESP 和模板中清理；蓝牙保持禁用，重启后配置稳定。电池、触控板精细调校和睡眠仍待验证。780M V2 claim 已完成。目标机上的 nullarc 文件集中在 `~/gpu`，后续安装和诊断统一使用 `~/gpu/tools/nullarc-ctl`；目录映射与 2026-12-25 清理记录见 [部署目录](docs/09-deployment.md)。[安装预检与部署状态](docs/07-nullarc.md)
 
 ## 快速开始
 
@@ -33,29 +33,31 @@
 ```bash
 sudo apt install acpica-tools unzip   # 已安装可跳过
 python3 tools/fetch_deps.py           # 下载并校验上游发布包
-python3 tools/build_efi.py            # 编译 ACPI、组装 EFI/ 模板
-python3 tools/personalize.py          # 生成唯一 SMBIOS，输出 build/EFI
-./tools/validate.sh                   # ACPI 编译 + ocvalidate + 引用检查
+python3 tools/build_efi.py            # 编译 ACPI、组装日常 EFI/ 模板
+python3 tools/personalize.py          # daily profile：生成唯一 SMBIOS，输出 build/EFI
+python3 tools/personalize.py --profile recovery   # Recovery：输出 build/EFI-recovery
+./tools/validate.sh                   # ACPI 编译 + 两份配置 ocvalidate + 引用检查
 ```
 
-`build/EFI` 是最终写入 U 盘的目录。**`build/` 和 `SMBIOS.txt` 含个人机器标识，已被忽略，不要提交或公开分享。** 仓库根目录的 `EFI/` 是脱敏模板，其中 SMBIOS 字段为空，不建议直接用于日常启动。
+`build/EFI`（daily）是写入内置 ESP 的日常目录；`build/EFI-recovery` 用于 Recovery/Ventoy 介质。**`build/` 和 `SMBIOS*.txt` 含个人机器标识，已被忽略，不要提交或公开分享。** 仓库根目录的 `EFI/` 是 daily 脱敏模板（SMBIOS 为空）；Recovery 模板为 `src/oc/config.recovery.plist`。两份 profile 的区别与当前目录映射见 [部署目录](docs/09-deployment.md)。
 
 ### 2. 准备 Recovery 介质
 
 **普通 FAT32 U 盘**：在根目录放置：
 
 ```text
-/EFI/                         ← 复制 build/EFI 的内容
+/EFI/                         ← 复制 build/EFI-recovery 的内容（Recovery 介质）
 /com.apple.recovery.boot/     ← BaseSystem.dmg 与 BaseSystem.chunklist
 ```
 
 **Ventoy（A 模式，推荐）**：
 
 ```bash
-python3 tools/make_ventoy_img.py
+python3 tools/personalize.py --profile recovery
+python3 tools/make_ventoy_img.py      # 默认打包 build/EFI-recovery
 ```
 
-默认生成 **GPT + FAT16** 镜像 `build/OpenCore-EFI.img`（额外预留 128 MiB，约 143 MiB）。把它和 `com.apple.recovery.boot/` 一起放到 Ventoy exFAT 数据分区根目录，从 Ventoy 主菜单选择 `OpenCore-EFI.img`。该镜像通过 `ExFatDxe.efi` 读取 exFAT 上的 Recovery。详见 [docs/08-ventoy.md](docs/08-ventoy.md)。
+默认生成 **GPT + FAT16** 镜像 `build/OpenCore-EFI.img`（额外预留 128 MiB，约 143 MiB）。把它和 `com.apple.recovery.boot/` 一起放到 Ventoy exFAT 数据分区根目录，从 Ventoy 主菜单选择 `OpenCore-EFI.img`。该镜像通过 `ExFatDxe.efi` 读取 exFAT 上的 Recovery；`--profile daily` 可改为打包 `build/EFI`。详见 [docs/08-ventoy.md](docs/08-ventoy.md)。
 
 下载 Recovery 镜像（使用 OpenCore 1.0.8 自带的 macrecovery）：
 
@@ -84,10 +86,11 @@ hwinfo/
   acpi/tables.csv            表头信息与 SHA256
 src/
   acpi/*.dsl                 自写 SSDT 源
-  oc/config.plist            OpenCore 配置模板
+  oc/config.plist            OpenCore daily 配置模板（脱敏）
+  oc/config.recovery.plist   OpenCore Recovery 配置模板（脱敏）
   kexts/                     无二进制的 codeless kext
-EFI/                         脱敏 OpenCore 模板（生成物）
-tools/                       下载、构建、生成 SMBIOS、校验
+EFI/                         脱敏 OpenCore daily 模板（生成物）
+tools/                       下载、构建、生成 SMBIOS、校验、Ventoy 镜像
 versions.lock.json           上游版本、URL、SHA256
 docs/                        硬件、ACPI、启动、输入、测试、更新、nullarc、Ventoy
 LICENSES/                    第三方许可证

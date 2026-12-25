@@ -32,11 +32,11 @@ Ventoy 主菜单选择这个 IMG 后：
 ```bash
 python3 tools/fetch_deps.py
 python3 tools/build_efi.py
-python3 tools/personalize.py
-python3 tools/make_ventoy_img.py
+python3 tools/personalize.py --profile recovery   # 输出 build/EFI-recovery
+python3 tools/make_ventoy_img.py                  # 默认打包 recovery profile
 ```
 
-使用 espack 生成 **GPT + FAT16** 镜像：
+使用 espack 生成 **GPT + FAT16** 镜像（默认 `recovery` profile）：
 
 ```text
 build/OpenCore-EFI.img

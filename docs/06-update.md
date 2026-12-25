@@ -5,7 +5,7 @@
 1. 修改 `versions.lock.json` 中的版本号、URL 和 SHA256；
 2. 运行 `python3 tools/fetch_deps.py`，确认哈希校验通过；
 3. 运行 `python3 tools/build_efi.py` 重新组装 `EFI/`；
-4. 首次生成个人 EFI 用 `python3 tools/personalize.py`。已有个人配置时，`--keep` 会跳过整个复制过程，无法同步模板更新。若需沿用身份，先备份旧 `build/EFI`，在本地用新模板重建个人目录，仅将旧配置 `PlatformInfo → Generic` 中的 `SystemProductName`、`SystemSerialNumber`、`MLB`、`SystemUUID`、`ROM` 写回新个人配置。勿写入仓库模板。
+4. 首次生成个人 EFI 用 `python3 tools/personalize.py`（daily → `build/EFI`）或 `python3 tools/personalize.py --profile recovery`（Recovery → `build/EFI-recovery`）。已有个人配置时，`--keep` 会跳过整个复制过程，无法同步模板更新。若需沿用身份，先备份旧 `build/EFI`，在本地用新模板重建个人目录，仅将旧配置 `PlatformInfo → Generic` 中的 `SystemProductName`、`SystemSerialNumber`、`MLB`、`SystemUUID`、`ROM` 写回新个人配置。勿写入仓库模板。
 5. 运行 `./tools/validate.sh`，必须看到 `No issues found`；
 6. 先在 U 盘测试，确认 Gate 1–4 通过后再提交并打新标签。
 

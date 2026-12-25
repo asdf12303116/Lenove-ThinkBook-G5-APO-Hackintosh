@@ -22,7 +22,7 @@ Recovery 使用 macOS 26.6.2（25G83，Darwin 25.6.0），三张 SSDT 配置已�
 | 网络 | 默认接口为以太网 `en0`，链路为 1000baseT 全双工，SSH 可用 |
 | 修改 EFI 前状态 | Lilu 1.7.2、AMFIPass 1.4.1 已加载，SIP 和 Authenticated Root 均报告 disabled。系统已有 AuxKC，尚未加载 PhxBringup、PhxAccel 或 NMTrust |
 | 内置硬盘 EFI | `disk0s1` 为 200 MiB FAT32。安装前剩余约 128 MiB，安装后剩余约 123 MiB。原 EFI 151 个文件已备份并校验，OpenCore 85 个文件及其余 150 个原有文件校验通过，已确认从内置硬盘独立启动 |
-| 无线网络 | 机器 EFI 中的 AirportMtkWlan 2.4.7 已加载，Wi-Fi `en1` 活动并作为默认路由。当前 SSH 连接由 Wi-Fi 提供。该 Kext 尚未同步至仓库模板 |
+| 无线网络 | 机器 EFI 中的 AirportMtkWlan 2.4.7 已加载，Wi-Fi `en1` 活动并作为默认路由。当前 SSH 连接由 Wi-Fi 提供。该 Kext 已于 2026-12-25 同步到 daily 模板 |
 
 [检查命令与后续部署](07-nullarc.md)
 
@@ -142,3 +142,31 @@ NoI2C 实测照片里没有 VoodooI2C、VoodooGPIO 或 SYNA2BA6 初始化，PS/2
 下载并反汇编该仓库的原始 AML 后，确认它在 OSI Darwin 为真时让 `\_SB.PCI0.GP17.XHC1.RHUB._STA` 返回 0，其它系统返回 0x0F。它隐藏整个 XHC1 根集线器，包含该控制器下的内部摄像头和其它 USB 端口。SHA256 为 `6e019b51d620e5d817fd8e3ba35f81af68a76622d19b895b7d88f87d9e31d9d4`。本机原始 DSDT 在 `\_SB.PCI0.GP17.XHC1.RHUB.PRT1` 下有 `CAM1`/`ICAM`，且 RHUB 本身没有 `_STA`；因此同一 SSDT 路径在 ACPICA 中可加载且未产生重复对象错误。控制器下的物理 USB 端口分配仍需实机确认。
 
 旧版 `build/OpenCore-XHC1-Reset.img` 仅额外启用该 SSDT，通过静态校验，未记录实机结果。当前模板已移除实验表和配置项，保留原生 XHC1 根集线器。
+
+## 2026-12-25 目标机部署目录与 ESP 清理
+
+- 备份：内置 ESP 全量（含个人 SMBIOS，仅本地）与仓库旧 EFI/配置保存到 `~/gpu/backups/pre-clean-20261225-175302/`；原 `~/gpu` 布局清单同目录保存。
+- `~/gpu` 整理：建立 `tools/`（固定工具副本）、`release/`（仅官方发布物）、`staging/`（运行时唯一来源，含 9 个固件、`vcn_4_0_2.bin`、`phx_boot_bringup`、startup 脚本与配置）、`config/`、`deploy/`、`state/`、`logs/`；旧源树、手工 staging、旧 `tools` 符号链接、旧顶层 `fw`/`phxctl`、手工兼容包与 `usb-test/` 归档到 `~/gpu/archive/20261225-175302/`。`~/gpu/state/deployment.json` 记录版本、SHA256 与路径。
+- ESP（挂载于 `/Volumes/ESP`）daily 配置清理：`csr-active-config` 由 `7f080000` 修正为 `03080000`；删除 disabled 的 `AMFIPass.kext`、`AirportMtkBtPatcher.kext`、`AirportMtkBtFw.kext` 配置项，并将对应 kext 及全部 `._*` 移到 `~/gpu/archive/esp-kexts-20261225-175302/`。`NMTrust`、`PhxBringup`、`SMCPhxSensor`、`AirportMtkWlan` 及顺序保留；`DeviceProperties` 保持空；个人 SMBIOS 原样保留；ESP 中旧个人配置备份移到 `~/gpu/archive/esp-oc-backup-configs-20261225-175302/`。`ocvalidate`（1.0.8）与 `plutil -lint` 修改前后均通过（`No issues found`）。
+- 仓库模板拆分：`src/oc/config.plist`（daily，脱敏）+ `src/oc/config.recovery.plist`（Recovery）；`EFI/OC/config.plist` 为 daily 模板；`EFI/OC/Kexts/` 同步 daily 所需 `NMTrust`/`PhxBringup`/`SMCPhxSensor`/`AirportMtkWlan`，移除 `AMFIPass`；`tools/personalize.py --profile daily|recovery`、`tools/make_ventoy_img.py --profile`（默认 recovery）、`tools/build_efi.py` 与 `tools/validate.sh` 已适配。目录映射与待 root 步骤记录于 [部署目录](09-deployment.md)。
+- 未完成（当前会话无免密 sudo）：将 `~/gpu/staging/` 同步到 `/Users/Shared/phx-v2`、补齐或配置 phase 脚本/VCN 资产、重启使 `csr-active-config=03080000` 生效并验证 `doctor`/Metal。
+
+### 2026-12-25 重启后状态与 15bf DeviceProperties 准备
+
+- 重启后确认 `nvram csr-active-config` 为 `%03%08%00%00`，`boot-args` 为清理后的参数；`kmutil showloaded` 包含 Lilu 1.7.2、NMTrust 1.0.0、SMCPhxSensor 1.2.1、AirportMtkWlan 2.4.7、PhxBringup 1.0.0、PhxAccel 0.3；`doctor` 返回 HEALTHY（9 PASS / 3 WARN / 0 FAIL，WARN 为无 sudo 的 seal 检查、未 staging VCN 与 fault sysctl）。
+- 最新启动 `nullarc-boot.log` 显示 phase 2/3/4 按配置 disabled 并 `completed`；`/Users/Shared/phx-v2.backup-20261225-180142` 为同步前备份。
+- Metal 仍为 0 个设备（`MTLCreateSystemDefaultDevice` nil），因为真实 Device ID 仍为 `0x15bf` 且 ESP 的 `DeviceProperties` 尚未应用伪装。
+- 已将 `DeviceProperties → Add → PciRoot(0x0)/Pci(0x8,0x1)/Pci(0x0,0x0) → device-id=00190000` 写入仓库 daily 模板与 `~/gpu/config/config.daily.plist`，并提供 `~/gpu/deploy/apply-15bf-device-id.py`（带备份与 `ocvalidate`/`plutil` 校验）。ESP 重启后已卸载，本轮会话无 sudo，live ESP 修改与重启验证待完成。
+
+### 2026-12-25 DeviceProperties 方案实测无效与 NVMTL profile 修复
+
+- 18:09 重启后确认 OpenCore 已把 `/Volumes/ESP/EFI/OC/config.plist` 的 `DeviceProperties → Add` 注入到 `/efi/device-properties`（包含 `<00190000>`），但 `VGA@0` 的 `device-id` 仍为 `<bf150000>`，`system_profiler` 显示 `Device ID: 0x15bf`，`MTLCopyAllDevices().count` 仍为 0；说明该注入未覆盖 IOPCIDevice 属性，配置层伪装方案无效。
+- 18:22 已从 live ESP、仓库 `src/oc/config.plist`、`EFI/OC/config.plist`、`~/gpu/config/config.daily.plist` 移除 `DeviceProperties` 项，回退前备份为 `~/gpu/backups/pre-15bf-device-id-20261225-182220/config.plist`，失败脚本归档到 `~/gpu/archive/failed-15bf-device-properties-20261225/`；ESP 配置 `ocvalidate` 与 `plutil -lint` 通过。
+- 采用只重编 `NVMTLDriver.bundle` 的最小影响方案：`nvmtl_vk.c` 增加 `nvmtl_vk_profile_matches()`，用 `phx_hw_profiles` 判断 `SUPPORTED` 且 `gfx_target` 相同的 profile（覆盖 `0x15bf` Phoenix1 与 `0x1900` Hawk Point 780M），`nvmtl_phoenix_color_gtt()` 改用 profile 的 `gfx_ip` 判断；`src/nmplugin/build.sh` 链接 `src/common/phx_hw_profiles.c`。`tests/test_accelerator_selection.py` 通过（2 tests）。
+- 已在本机下载 Vulkan-Headers 到 `~/gpu/Vulkan-Headers` 并构建 staged signed `NVMTLDriver.bundle`（`~/gpu/build/15bf-nvmtl/`，CDHash `dc2e7535b29dae3c6535857c98d2c3f71592e335`）；待 root 执行 `sudo ~/gpu/deploy/install-15bf-nvmtl.sh`（`swap --apply --allow-unlisted-cdhash` + `trust-sync --apply`）后重启验证 Metal。
+
+### 2026-12-25 15bf Metal 3D 生效、2D WindowServer 回退与 allow-list 顺序修复
+
+- 15bf 兼容版 NVMTLDriver 已安装（CDHash `dc2e7535b29dae3c6535857c98d2c3f71592e335`，swap 备份 `~/gpu/backups/swap-15bf-20261225-182426`）。重启后 Swift/Metal 探针显示默认设备 `AMD Phoenix captured profile (RADV PHOENIX)`、`all=1`；离屏 compute 结果精确、离屏三角形渲染像素读回 `BGRA=[128,64,255,255]`，确认 3D/Metal 路径正常。
+- 2D 桌面未走 NVMTL：`debug.nmxaccel_headless=1` 时 WindowServer（PID 1015）日志为 `headless GPU: no device for WindowServer (it composites on the GPU that owns the display)`，显示为 `IONDRVFramebuffer` / 软件回退。首次登录时的 WindowServer PID 197 在启动早期 headless 仍为 0 时拿到 NVMTL，随后于 18:29:16 在 CoreAnimation `CA::OGL::Context::push_surface` 触发 `SIGABRT`（`/Library/Logs/DiagnosticReports/WindowServer-2026-12-25-182931.ips`），重登后出现白屏/软件覆盖层。
+- 原因之一：`/Library/GPUBundles/nvmtl-allow.txt` 原为 `*` 后 `!WindowServer`，因首匹配生效使 `!WindowServer` 失效。2026-12-25 18:45 已改为 `!WindowServer` 在前、`*` 在后（备份 `~/gpu/config/nvmtl-allow.txt.bak.20261225-184448`）：未 armed 时从启动起拒绝 WindowServer，应用仍由 `*` 允许；待重启验证不再登录闪退/白屏。2D 桌面 GPU 加速需另行走 M2/PhxAMDFB 接管，当前 v2 固件路径仅提供固件 framebuffer + 应用 3D/Metal 加速。
