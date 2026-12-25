@@ -4,12 +4,12 @@
 
 ## 2026-12-25 三张 SSDT 的 Recovery 镜像
 
-本次使用 `build/OpenCore-EFI.img`，Recovery 是 macOS 26.6.2（25G83，Darwin 25.6.0）。三 SSDT 配置已实机从 USB 启动并进入 Recovery 安装环境。输入设备、网络和完整安装流程仍待验证。旧配置下的历史结果不代表本版结果。
+本次使用 `build/OpenCore-EFI.img`，Recovery 是 macOS 26.6.2（25G83，Darwin 25.6.0）。三 SSDT 配置已实机从 USB 启动并进入 Recovery 安装环境，键盘、触摸板和有线网络均可工作。完整安装流程仍待验证。旧配置下的历史结果不代表本版结果。
 
 - 配置仅启用 `SSDT-CPUR`、`SSDT-EC-USBX`、`SSDT-XOSI`。保留全部 OEM 表，唯一改名限定在 DSDT。详见 [ACPI 依据](02-acpi.md)。
 - 完整静态验证 `./tools/validate.sh` 通过。脚本自动使用 `.cache/tools/iasl` 编译 ACPI，模板和个人配置均通过 `ocvalidate 1.0.8`，配置引用及模板脱敏检查通过。应用改名的 DSDT 副本与 27 张 OEM SSDT、3 张附加表联合加载，复现原厂 1 处缺失引用和 5 处重名，未增加诊断。已模拟 EC 与 USBX 状态、XOSI 查询、触摸板候选和 HPET 分支。
 - 本地 GPT/FAT16 镜像 SHA256 为 `b9d20ea6bb5d0e5f90a51067875d4a375956de508ddb76c0b6228107145818ed`。读回的 85 个文件与个人 EFI 一致，模板、个人配置和镜像内配置均通过 `ocvalidate`。
-- **已进入 Recovery 安装环境**。本次确认三 SSDT 配置可以从 USB 启动到安装界面。尚未记录输入设备、网络和完整安装结果，不据此判定 Gate 3 或 Gate 4 通过。
+- **已进入 Recovery 安装环境**。本次确认三 SSDT 配置可以从 USB 启动到安装阶段，键盘、触摸板和有线网络可用。完整安装流程仍未验证。
 
 ## 历史测试与实验镜像
 

@@ -15,5 +15,5 @@
 - 旧版实机已进入图形 Picker 和 Recovery 内核，观察到 16 个逻辑 CPU 与输入设备服务发布，尚未确认进入恢复实用工具。
 - `ocvalidate 1.0.8` 静态校验通过。
 - Recovery 文档版本基线更新为本地 BaseSystem 元数据 macOS 26.6.2（25G83，Darwin 25.6.0）；BIOS UMA 默认值记录为 4 GB。
-- 澄清 Wujie 在旧 ACPI 配置下实测无效；当前三 SSDT 配置已进入 Recovery 安装环境，输入、网络和完整安装流程仍待验证。
+- 澄清 Wujie 在旧 ACPI 配置下实测无效；当前三 SSDT 配置已进入 Recovery 安装环境，键盘、触摸板和有线网络可用，完整安装流程仍待验证。
 - 确认 `tools/validate.sh` 自动使用 `.cache/tools/iasl`；完整静态验证通过，包括 ACPI 编译、两份配置的 `ocvalidate`、引用和脱敏检查。
