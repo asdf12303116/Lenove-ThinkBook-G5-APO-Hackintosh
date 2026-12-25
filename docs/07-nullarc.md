@@ -26,7 +26,9 @@ kmutil showloaded | grep -Ei 'Lilu|AMFIPass|NMTrust|PhxBringup|PhxAccel|VoodooPS
 
 该标签的安装文档仍标为 v0.4.0，参考环境是 ThinkBook 16 G6 AHP、macOS 26.7.2（25G332）和 Lilu 1.7.3+。本机系统 Lilu 为 1.7.2，当前仓库模板也锁定 1.7.2。[安装说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/INSTALL.md)
 
-本机实际安装为 macOS 26.7.5（25G450），Darwin 25.6.0；系统运行 Lilu 1.7.2。该 release 安装文档列 Lilu 1.7.3+。v0.13.0 控制脚本 `audit --json` 返回 `ok: true`，没有现有 nullarc 组件，AuxKC 中有 3 个需要保留的项目。完整发布目录的 `install --dry-run` 成功生成系统 GPU、NMTrust、PhxAccel、EFI 和 daemon 计划，并报告 0 次文件改动。实际系统安装仍需评估 Lilu 版本要求。
+本机实际安装为 macOS 26.7.5（25G450），Darwin 25.6.0；系统运行 Lilu 1.7.2。该 release 安装文档列 Lilu 1.7.3+。截至 2026-12-25，Lilu 官方 latest release 仍是 1.7.2；主分支 changelog 已列出 1.7.3 条目，但没有对应的正式 release 包。[Lilu Releases](https://github.com/acidanthera/Lilu/releases) · [Lilu Changelog](https://github.com/acidanthera/Lilu/blob/master/Changelog.md)
+
+依赖锁和内置 EFI 的候选版本已复核。Lilu 1.7.2、VirtualSMC 1.3.8、RestrictEvents 1.1.6、ForgedInvariant 1.5.0、VoodooPS2 2.3.7、VoodooI2C 2.9.1、RealtekRTL8111 3.0.0 都是当前官方稳定版；机器 EFI 另有 AirportMtkWlan 与 AirportMtkBtPatcher 2.4.7。`fetch_deps.py` 已重新验证 12 个锁定依赖的 SHA256，全部命中缓存。v0.13.0 控制脚本 `audit --json` 返回 `ok: true`，没有现有 nullarc 组件，AuxKC 中有 3 个需要保留的项目。完整发布目录的 `install --dry-run` 成功生成系统 GPU、NMTrust、PhxAccel、EFI 和 daemon 计划，并报告 0 次文件改动。
 
 CPU 名称的实机显示目前仍是 `AMD Ryzen 7 H 255 w/ Radeon 780M Graphics`，而 `sysctl machdep.cpu.brand_string` 报告 `AMD Ryzen 7 7840H with Radeon 780M Graphics`。当前运行系统的 NVRAM `boot-args` 来自重启前的 EFI，不含名称覆盖。已写入内置 EFI 的 RestrictEvents NVRAM 项为 `revcpu=1`、`revcpuname=AMD Ryzen 7 7840H with Radeon 780M Graphics`、`revpatch=sbvmm,cpuname`；重启进入该 EFI 后再检查 `system_profiler SPHardwareDataType`。
 

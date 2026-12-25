@@ -19,4 +19,5 @@
 - 核对 AgnoyZ/nullarc v0.13.0 的 GPU PCI 匹配；确认 `install/install.sh` 是旧版残留，并以 `tools/nullarc-ctl.sh` 完成 audit 和零改动 dry-run。
 - 已从内置硬盘 EFI 独立启动 macOS；机器 EFI 中的 AirportMtkWlan 2.4.7 在 Wi-Fi `en1` 加载并建立默认路由，该 Kext 尚未同步至仓库模板。
 - 内置 EFI 已加入 nullarc v0.13.0 的 NMTrust/PhxBringup 试验配置，并为 RestrictEvents 设置 Ryzen 7 7840H 名称覆盖；重启验证待进行。
+- 复核 Lilu 和其余 kext 的官方稳定版；锁定依赖均已是当前稳定版，Lilu 1.7.3 尚无正式 release 包。
 - 确认 `tools/validate.sh` 自动使用 `.cache/tools/iasl`；完整静态验证通过，包括 ACPI 编译、两份配置的 `ocvalidate`、引用和脱敏检查。

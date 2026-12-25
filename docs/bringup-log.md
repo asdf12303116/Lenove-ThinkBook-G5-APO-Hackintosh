@@ -44,6 +44,8 @@ Recovery 使用 macOS 26.6.2（25G83，Darwin 25.6.0），三张 SSDT 配置已�
 
 v0.13.0 控制脚本在目标机的 `audit --json` 返回 `ok: true`，未发现既有 nullarc 组件，AuxKC 有 3 个第三方项目。以完整 release 目录运行 `install --dry-run` 成功，生成 nvrm-conf、nvmtl、nmtrust-list、phxaccel、daemons、phxbringup-efi 和 nmtrust-efi 计划，输出确认 0 次文件改动。
 
+截至 2026-12-25，内置 EFI 候选版本为 Lilu 1.7.2、VirtualSMC 1.3.8、RestrictEvents 1.1.6、ForgedInvariant 1.5.0、VoodooPS2 2.3.7、VoodooI2C 2.9.1、RealtekRTL8111 3.0.0 和 AirportMtkWlan 2.4.7。上述均与当前官方稳定版相同。Lilu 1.7.3 只有主分支 changelog 条目，官方 Releases 暂无正式包；nullarc 安装文档的 Lilu 1.7.3+ 要求仍待上游发布满足版本的包。
+
 ## 历史测试与实验镜像
 
 | 日期 | 提交 | 改动 | 结果 | 当时的判断 |
