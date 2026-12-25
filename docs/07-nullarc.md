@@ -60,6 +60,8 @@ sudo ./tools/nullarc-ctl trust-sync --apply
 
 SMCPhxSensor、V2 启动配置和 LaunchDaemon 需另行部署。当前固件显示路径要求在登录前完成 GPU 队列初始化和 claim。重启后核对 `phx-boot-state=2`、`phx-startup=31`、NMXAccel 和 Metal 渲染。[V2 启动流程](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/V2-STARTUP.md)
 
+部署后的 unified LaunchDaemon 需要在固件 framebuffer 已发布、登录桌面尚未接管时完成 claim。目标机的 WindowServer 在这个阶段会暂时成为 /dev/console owner，startup runner 将 _windowserver 与 loginwindow 同样视为登录前状态。若日志出现 phx-startup=15、phx-boot-state=2 且 kext 全部已加载，优先检查 claim 窗口时序并在修正后重启，让本次启动 journal 重新开始。
+
 ## 同款 CPU 参考：TongFang 7840HS
 
 [TongFang 7840HS Hackintosh](https://github.com/kevin8717/TongFang-7840HS-Hackintosh/tree/6758dda) 的参考环境是 macOS 26.7.2（25G332），与本机当前 Recovery（26.6.2，25G83）版本不同。CPU 和 780M PCI ID 接近。该 EFI 使用 `SSDT-EC-USBX-LAPTOP`、`SSDT-PLUG-ALT`、`SSDT-ENTP`、背光和电池表，并启用 `apfs_aligned.efi`。其安装说明针对已安装系统启动，没有记录 Recovery 引导结果。
