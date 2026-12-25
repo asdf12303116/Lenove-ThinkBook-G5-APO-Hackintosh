@@ -40,7 +40,7 @@ Recovery 中已确认键盘和触摸板可用。首次进入初始化向导时�
 ## USB
 
 - 保留所有原生 XHC 根集线器，不加载 xHCI 专用补丁或 USB 端口映射，先确认原生 USB-A 口、U 盘、USB 键鼠在 Picker 和 Recovery 中稳定；
-- Wujie 在旧 ACPI 配置下未改善 Recovery 停滞。当前配置已进入桌面，若出现 U 盘掉盘、根镜像读取错误或 xHCI 超时，再结合日志评估 xHCI 方案。
+- Wujie 在旧 ACPI 配置下未改善 Recovery 停滞。当前桌面 daily 配置已加入 `WujieXhciIntx.kext`（仅在桌面生效，`MinKernel 25.0.0`、`MaxKernel 25.99.99`、`Arch x86_64`），boot-args 追加 `wujiexhci=1`；Recovery 配置不包含该 kext。它在加载 45 秒后把 AMD xHCI 切到 INTx，运行时可用 `sysctl debug.wujiexhci=0/1` 切回 MSI/INTx，计数见 `debug.wujiexhci_irqs/_spurious/_storms`。
 - Recovery 稳定后再用 USBToolBox 或 ACPI 端口信息制作本机端口映射，避免 15 端口限制；
 - 安装阶段优先使用原生 USB-A 口，暂不依赖 USB4/Type-C。
 

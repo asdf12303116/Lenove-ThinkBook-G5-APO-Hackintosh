@@ -16,6 +16,7 @@
 | OcBinaryData c97da35b | https://github.com/acidanthera/OcBinaryData | Apple Boot Camp exFAT 驱动（`ExFatDxe.efi`）及 OpenCanopy 主题/字体资源；未附独立许可证文件（`LICENSES/ExFatDxe.txt`） |
 | espack 1.2 | https://github.com/ventoy/espack | GPLv2（`LICENSES/espack.txt`） |
 | AppleMCEReporterDisabler 1.2 | 社区 codeless kext（XLNC），Info.plist 参考公开配置 | 原说明见 `src/kexts/.../Info.plist` |
+| WujieXhciIntx 1.0.0 | https://github.com/QiRanChenk/MECHREVO-WUJIE15XA-8745HS-Hackintosh（commit `1ad2513d9c6e876b68393867e61caa4246232c00`）的 `src/WujieXhciIntx/` | MIT（`LICENSES/WujieXhciIntx.txt`），源码见 `src/kexts/WujieXhciIntx/` |
 
 ## 配置与补丁参考
 

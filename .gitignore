@@ -1,6 +1,7 @@
 # 构建产物与个人 SMBIOS
 /build/
 /.cache/
+/src/kexts/WujieXhciIntx/build/
 
 # 原始硬件导出（含序列号/UUID/MAC，仅保留在本地）
 /hwinfo/acpidump/

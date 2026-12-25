@@ -85,6 +85,7 @@ def main() -> int:
         (DEPS / "voodooi2c" / "VoodooI2CHID.kext", "VoodooI2CHID.kext"),
         (DEPS / "rtl8111" / "RealtekRTL8111-V3.0.0/Release/RealtekRTL8111.kext", "RealtekRTL8111.kext"),
         (ROOT / "src/kexts/AppleMCEReporterDisabler.kext", "AppleMCEReporterDisabler.kext"),
+        (ROOT / "src/kexts/WujieXhciIntx.kext", "WujieXhciIntx.kext"),
     ]
     for src, name in kexts:
         copy_kext(src, OC / "Kexts")
