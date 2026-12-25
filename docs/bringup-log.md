@@ -33,12 +33,12 @@ Recovery 使用 macOS 26.6.2（25G83，Darwin 25.6.0），三张 SSDT 配置已�
 | Release tarball | SHA256 `2edd2c41a21f4ede7ccfa0ce12e14f735661c5622ff5ccec719d6e200b56f` |
 | GPU PCI 匹配 | PhxBringup 与 PhxAccel 均包含 `1002:15BF` |
 | EFI 配置 | 加入 NMTrust、PhxBringup；禁用 AMFIPass，移除 AMFI bypass 参数；加入 `phx780m=1 phx_uma_vram=2` |
-| CPU 名称 | `revcpuname` 设置为 AMD Ryzen 7 7840H with Radeon 780M Graphics，配合 `revpatch=sbvmm,cpuname` |
+| CPU 名称 | 重启后 `system_profiler` 和 `sysctl` 均显示 AMD Ryzen 7 7840H with Radeon 780M Graphics |
 | Wi-Fi | 保留 AirportMtkWlan 2.4.7 及原配置 |
 | 验证 | macOS OpenCore 1.0.8 `ocvalidate` 无问题；NMTrust 和 PhxBringup 原始签名验证通过，二进制哈希与发布清单一致 |
-| 状态 | EFI 侧配置待重启验证；系统侧 PhxAccel、Metal 插件及 AuxKC 未安装 |
+| 状态 | EFI 侧配置已实机验证；系统侧 PhxAccel、Metal 插件及 AuxKC 未安装 |
 
-`system_profiler SPHardwareDataType` 在当前重启前系统仍显示 `AMD Ryzen 7 H 255 w/ Radeon 780M Graphics`；`sysctl machdep.cpu.brand_string` 显示 `AMD Ryzen 7 7840H with Radeon 780M Graphics`。内置 EFI 的 RestrictEvents NVRAM 已含 `revcpu=1`、完整 `revcpuname` 和 `revpatch=sbvmm,cpuname`，名称覆盖需在从新 EFI 重启后验证。
+重启后 `system_profiler SPHardwareDataType` 与 `sysctl machdep.cpu.brand_string` 均显示 `AMD Ryzen 7 7840H with Radeon 780M Graphics`。`kmutil showloaded` 显示 NMTrust 1.0.0、PhxBringup 1.0.0 已加载；`ioreg` 报告 `phx-build=36` 和 `phx-stage=V2`。显示器仍由固件 framebuffer 驱动，system profiler 报告 `Kernel Extension Info: No Kext Loaded`；系统 PhxAccel/Metal 安装尚未进行。
 
 发布包中的 `install/install.sh` 是上游旧版本残留。v0.13.0 的安装入口为源码树 `tools/nullarc-ctl.sh`，解压包本身没有携带该控制器及其 Python 实现。原完整 EFI 已备份在目标机用户目录。EFI 试验配置已写入，系统侧安装尚未运行。
 
