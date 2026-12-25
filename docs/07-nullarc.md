@@ -1,6 +1,6 @@
 # Radeon 780M 桌面部署与 nullarc 核验
 
-三张 SSDT 的 EFI 已引导本机进入桌面，尚未部署 nullarc。先保留可启动的 Ventoy 镜像和个人 EFI，沿用现有 SMBIOS 与 BIOS 默认 4 GB UMA。后续用独立文件名的测试镜像验证变更。
+三张 SSDT 的 EFI 已安装到内置 ESP，并成功从内置硬盘进入桌面。尚未部署 nullarc。继续保留 Ventoy 镜像作为回退，沿用现有 SMBIOS 与 BIOS 默认 4 GB UMA。后续用独立文件名的测试镜像验证变更。
 
 ## 桌面检查
 

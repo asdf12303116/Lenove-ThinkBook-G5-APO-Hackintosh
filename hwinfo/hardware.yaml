@@ -71,7 +71,7 @@ network:
     controller: MediaTek MT7921
     pci_id: "14C3:7961"
     subsystem_id: "17AA:E0BC"
-    note: 当前阶段不驱动 Wi-Fi/蓝牙
+    note: AirportMtkWlan 2.4.7 已加载，macOS Wi-Fi 接口 en1 活动；蓝牙未验证
 
 audio:
   hda_controller:

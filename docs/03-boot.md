@@ -50,7 +50,7 @@
 | 13 | `VoodooI2CHID.kext` | I2C HID 设备 | 按 `PNP0C50` 匹配本机活动的触摸板设备 |
 | 14 | `RealtekRTL8111.kext` | RTL8168 有线网卡 | 便于 Recovery 联网安装 |
 
-本阶段**没有**：`NVMeFix`、`PhxBringup`、`PhxCPPC`、`NMTrust`、`AppleALC`、`VoodooHDA`、`AirportMtkWlan`、`SMCBatteryManager`、USB 端口映射、xHCI 专用补丁。
+Recovery 仓库配置**没有**：`NVMeFix`、`PhxBringup`、`PhxCPPC`、`NMTrust`、`AppleALC`、`VoodooHDA`、`AirportMtkWlan`、`SMCBatteryManager`、USB 端口映射、xHCI 专用补丁。安装后机器 EFI 增加了 AirportMtkWlan 2.4.7，已观察到 Wi-Fi 接口活动；这个增量尚未同步到仓库模板。
 
 `AMFIPass.kext` 和 `RestrictEvents.kext` 只用于 Recovery 阶段：前者配合 `amfi=0x80` 解决 AMD 在 AppleKeyStore 初始化阶段提前 panic 的问题；按[当前 nullarc 接入方案](07-nullarc.md)进行安装后配置时，移除 `AMFIPass.kext` 和 `amfi=0x80` 相关参数，改用 `NMTrust.kext`。
 

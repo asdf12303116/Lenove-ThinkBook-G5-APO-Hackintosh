@@ -2,7 +2,7 @@
 
 本仓库记录 **Lenovo ThinkBook 16 G5+ APO（Ryzen 7 7840H / Radeon 780M）** 的 OpenCore 配置、ACPI 分析和排查文档。
 
-**macOS 已完成安装和初始化，成功进入桌面。** 三张 SSDT 配置在 Recovery 下已验证键盘、触摸板和有线网络。首次进入初始化向导时键盘和触摸板无响应，重启后恢复。[实机记录](docs/bringup-log.md)
+**macOS 已完成安装和初始化，已从内置硬盘 EFI 独立启动进入桌面。** 三张 SSDT 配置在 Recovery 下验证键盘、触摸板和有线网络。机器当前 EFI 加入 AirportMtkWlan 2.4.7，Wi-Fi 接口 `en1` 活动并作为默认路由。该 Kext 尚未加入仓库基线模板。首次进入初始化向导时输入暂时无响应，重启后恢复。[实机记录](docs/bringup-log.md)
 
 桌面实测内屏为 2560×1600，有线网络以千兆全双工连接。780M 尚未启用 Metal 加速。nullarc v0.13.0 匹配本机 PCI ID，发布包与安装脚本存在兼容问题，暂缓系统侧安装。[桌面检查与部署顺序](docs/07-nullarc.md)
 
@@ -17,10 +17,10 @@
 | CPU | AMD Ryzen 7 7840H（8C/16T，Zen 4） |
 | GPU | Radeon 780M `1002:15BF`，本阶段**不加载** nullarc 内核驱动 |
 | 输入 | 内置 PS/2 键盘、`PNP0C50` I2C HID 触摸板、USB 键鼠 |
-| 网络 | 仅启用 Realtek RTL8168 有线网卡；MT7921 无线暂不支持 |
+| 网络 | Realtek RTL8168 有线网卡可用；MT7921 通过 AirportMtkWlan 2.4.7 提供活动的 Wi-Fi 接口 `en1` |
 | 存储 | 不加载 NVMeFix，使用原生 `IONVMeFamily`；不修改内置盘 EFI |
 
-本阶段**不启用**：声卡、Wi-Fi/蓝牙、电池、触控板手势以外的精密调校、睡眠、780M 图形加速。GPU 后续使用 [AgnoyZ/nullarc](https://github.com/AgnoyZ/nullarc)，接入步骤见 [docs/07-nullarc.md](docs/07-nullarc.md)。
+本阶段**不启用**：蓝牙、电池、触控板手势以外的精密调校、睡眠、780M 图形加速。MT7921 Wi-Fi 已启用并实测连接。GPU 后续使用 [AgnoyZ/nullarc](https://github.com/AgnoyZ/nullarc)，接入步骤见 [docs/07-nullarc.md](docs/07-nullarc.md)。
 
 ## 快速开始
 

@@ -12,7 +12,7 @@
 | 屏幕 | 16" 2560x1600 120Hz eDP（LEN160WQ） | Recovery 阶段依赖 OpenCore 控制台/GOP |
 | NVMe | UMIS RPEYJ1T24MKN2QWY 1TB，PCIe 4.0 x4 | 本阶段不加载 NVMeFix，使用原生 `IONVMeFamily`；不写入内置盘 |
 | 有线网卡 | Realtek RTL8168 `10EC:8168` | 启用 RealtekRTL8111，便于 Recovery 联网安装 |
-| 无线网卡 | MediaTek MT7921 `14C3:7961` | macOS 无现成稳定驱动，本阶段不处理 |
+| 无线网卡 | MediaTek MT7921 `14C3:7961` | 机器当前 EFI 加载 AirportMtkWlan 2.4.7；Wi-Fi `en1` 活动并作为默认路由。该 Kext 尚未加入仓库模板。蓝牙未验证 |
 | 音频 | AMD HDEF + Realtek ALC257（`10EC:0257`） | 本阶段不处理 |
 | 键盘 | PS/2 内置键盘 | `VoodooPS2Controller` 仅启用键盘插件 |
 | 触摸板 | I2C HID，`PNP0C50`，候选 `ELAN06FA`/`SYNA2BA6`/`CIRQ1080`，地址 `0x15` 或 `0x2C` | `VoodooI2C` + `VoodooI2CHID`，按 `PNP0C50` 匹配，XOSI 协助枚举。旧版日志出现过 `SYNA2BA6`，当前配置在 Recovery 中可操作 |
@@ -22,6 +22,6 @@
 
 ## 已知限制
 
-- MT7921 无线、蓝牙、ALC257 声卡、电池和睡眠均不在本阶段验收范围。
+- MT7921 Wi-Fi 已实测，蓝牙、ALC257 声卡、电池和睡眠均未验证。
 - 780M 在 macOS 下没有原生驱动；本阶段不加载 nullarc，避免 GPU 驱动问题干扰 Recovery 引导排查。
 - 硬件信息导出时启用了 Hyper-V/HVCI，但 ACPI 表由本机固件提供；实机安装时应在裸机固件环境启动。

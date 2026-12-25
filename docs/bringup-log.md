@@ -4,7 +4,7 @@
 
 ## 2026-12-25 三张 SSDT 配置从 Recovery 启动到桌面
 
-本次使用 `build/OpenCore-EFI.img` 从 USB 引导。Recovery 为 macOS 26.6.2（25G83，Darwin 25.6.0），键盘、触摸板和有线网络均可工作。
+Recovery 使用 macOS 26.6.2（25G83，Darwin 25.6.0），三张 SSDT 配置已完成安装。之后已将已验证 EFI 安装到内置 ESP，并从内置硬盘独立启动进入桌面。Ventoy 保留为回退启动介质。
 
 - 配置仅启用 `SSDT-CPUR`、`SSDT-EC-USBX`、`SSDT-XOSI`。保留全部 OEM 表，唯一改名限定在 DSDT。详见 [ACPI 依据](02-acpi.md)。
 - 完整静态验证 `./tools/validate.sh` 通过。脚本自动使用 `.cache/tools/iasl` 编译 ACPI，模板和个人配置均通过 `ocvalidate 1.0.8`，配置引用及模板脱敏检查通过。应用改名的 DSDT 副本与 27 张 OEM SSDT、3 张附加表联合加载，复现原厂 1 处缺失引用和 5 处重名，未增加诊断。已模拟 EC 与 USBX 状态、XOSI 查询、触摸板候选和 HPET 分支。
@@ -21,6 +21,8 @@
 | 输入 | `ApplePS2Keyboard` 已绑定。触摸板为 `I2CA.TPD7`（`SYNA2BA6`，地址 `0x2C`），VoodooI2C 报告 GPIO 中断模式、引脚 8 |
 | 网络 | 默认接口为以太网 `en0`，链路为 1000baseT 全双工，SSH 可用 |
 | GPU 部署前状态 | Lilu 1.7.2、AMFIPass 1.4.1 已加载，SIP 和 Authenticated Root 均报告 disabled。系统已有 AuxKC，尚未加载 PhxBringup、PhxAccel 或 NMTrust |
+| 内置硬盘 EFI | `disk0s1` 为 200 MiB FAT32。安装前剩余约 128 MiB，安装后剩余约 123 MiB。原 EFI 151 个文件已备份并校验，OpenCore 85 个文件及其余 150 个原有文件校验通过，已确认从内置硬盘独立启动 |
+| 无线网络 | 机器 EFI 中的 AirportMtkWlan 2.4.7 已加载，Wi-Fi `en1` 活动并作为默认路由。当前 SSH 连接由 Wi-Fi 提供。该 Kext 尚未同步至仓库模板 |
 
 [检查命令与后续部署](07-nullarc.md)
 
