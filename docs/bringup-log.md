@@ -36,7 +36,7 @@ Recovery 使用 macOS 26.6.2（25G83，Darwin 25.6.0），三张 SSDT 配置已�
 | CPU 名称 | 重启后 `system_profiler` 和 `sysctl` 均显示 AMD Ryzen 7 7840H with Radeon 780M Graphics |
 | Wi-Fi | 保留 AirportMtkWlan 2.4.7 及原配置 |
 | 验证 | macOS OpenCore 1.0.8 `ocvalidate` 无问题；NMTrust 和 PhxBringup 原始签名验证通过，二进制哈希与发布清单一致 |
-| 状态 | EFI 侧配置已实机验证；系统侧 PhxAccel、Metal 插件及 AuxKC 已安装；2026-12-25 重启后 PhxAccel 未加载，startup/claim 尚未运行 |
+| 状态 | PhxAccel 0.3 已加载，`phx-startup=1`，待同步系统 AuxKC 并部署 V2 启动任务 |
 
 重启后 `system_profiler SPHardwareDataType` 与 `sysctl machdep.cpu.brand_string` 均显示 `AMD Ryzen 7 7840H with Radeon 780M Graphics`。`kmutil showloaded` 显示 NMTrust 1.0.0、PhxBringup 1.0.0 已加载；`ioreg` 报告 `phx-build=36` 和 `phx-stage=V2`。该轮重启时系统侧 PhxAccel 尚未安装，显示仍由固件 framebuffer 驱动。
 
@@ -50,7 +50,11 @@ v0.13.0 控制脚本在目标机的安装前 `audit --json` 返回 `ok: true`，
 
 2026-12-25 系统组件安装后重启，NMTrust 和 PhxBringup 已加载，Radeon 780M 显示 4 GB，内屏 2560×1600。`phx-startup=1` 仅有服务位，未见 `nmxgpu-claimed`，PhxAccel 未加载，Metal 待验证。
 
-`tools/nullarc-ctl doctor` 报告 4 项通过、2 项警告、6 项失败。启动状态、已加载 kext、NMTrustList、nvrm610.conf 链接、LaunchDaemon 和故障计数器检查失败。两项警告涉及启动配置和 VCN 固件。旧 `audit` 仅核对了 9 个映像，遗漏的 AirNIR 哈希已列入新安装预检计划。兼容包通过 `install --dry-run`，尚待管理员执行安装。[部署说明](07-nullarc.md)
+首次 `tools/nullarc-ctl doctor` 报告 4 项通过、2 项警告、6 项失败。旧 `audit` 仅核对了 9 个映像，遗漏了 AirNIR 哈希。
+
+兼容包 `install --apply` 更新了系统文件，在 `kmutil create` 拒绝 `--aux-path` 时中断。随后 `doctor` 报告 6 项通过、3 项警告、3 项失败，磁盘清单 8/8 匹配，nvrm610.conf 链接正常。`kmutil showloaded` 已列出 PhxAccel 0.3，仍缺 SMCPhxSensor、启动配置及四个 daemon，GPU 尚未 claim。
+
+目标机已修复 `nullarc-ctl` 的重建参数。临时副本实测保留全部 5 个 kext，读回 AuxKC 内嵌的 `NMTrustCDHashes` 从 7 个增至 8 个，仅增加 AirNIR。模拟构建失败后旧集合内容一致。系统 AuxKC 和运行时仍为 7 个，待管理员执行 `trust-sync --apply`。[部署说明](07-nullarc.md)
 
 重启 panic 的调用栈指向 `AirportMtkBtFw` 2.4.7 的 `free()` 和 `btFwLogAppend`。内置 EFI 已禁用 `AirportMtkBtFw.kext` 和 `AirportMtkBtPatcher.kext`，保留 `AirportMtkWlan.kext`。`plutil -lint` 和 OpenCore 1.0.8 的 `ocvalidate` 通过，待下次启动后复查驱动加载及后续重启。
 

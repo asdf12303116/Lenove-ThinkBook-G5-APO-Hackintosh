@@ -1,8 +1,8 @@
 # Radeon 780M 桌面部署与 nullarc 核验
 
-三张 SSDT 的 EFI 已安装到内置 ESP，并成功从内置硬盘进入桌面。nullarc v0.13.0 的 EFI 侧和系统侧组件均已安装，系统侧组件完成一次重启检查。PhxBringup/NMTrust 正常加载，PhxAccel 尚未加载；V2 startup/claim 启动项未部署。继续保留 Ventoy 镜像作为回退，沿用现有 SMBIOS 与 BIOS 默认 4 GB UMA。
+三张 SSDT 的 EFI 已安装到内置 ESP，并成功从内置硬盘进入桌面。沿用现有 SMBIOS 和 BIOS 默认 4 GB UMA，保留 Ventoy 镜像作为回退。
 
-当前内置 EFI 的 v0.13.0 试验配置已从内置盘重启验证。CPU 名称正确显示为 Ryzen 7 7840H，NMTrust 与 PhxBringup 已加载，PhxBringup 报告 build 36 / stage V2；780M 显示为 4 GB。AirportMtkWlan 保持可用，默认路由仍走 `en1`。2026-12-25 重启后，PhxAccel 仍未加载，`system_profiler` 报告 `Kernel Extension Info: No Kext Loaded`，内屏仍由 `IONDRVFramebuffer` 驱动。GPU 的 `phx-startup` 为 1，只有 service 位；没有 `nmxgpu-claimed`、队列 adoption 或 claim 证据。系统侧 V2 startup 目录与 LaunchDaemon 也尚未安装。
+内置 EFI 已通过重启验证。CPU 显示为 Ryzen 7 7840H，NMTrust 与 PhxBringup 已加载，PhxBringup 报告 build 36 / stage V2，780M 显示为 4 GB。AirportMtkWlan 的默认路由走 `en1`。系统组件首次重启后未见 PhxAccel。后续安装及布局检查后，`kmutil showloaded` 已列出 PhxAccel 0.3。`phx-startup=1` 仅有服务位，未见 `nmxgpu-claimed` 或 `NMXAccel`，内屏仍由 `IONDRVFramebuffer` 驱动。
 
 ## 桌面检查
 
@@ -32,7 +32,7 @@ cd ~/gpu
 
 原包提供多列 `MANIFEST.txt`，CLI 读取 `MANIFEST.json`、`MANIFEST` 或 `SHA256SUMS`。本机先按官方 `SHA256SUMS.txt` 校验原包、清单和发布说明，再按 `MANIFEST.txt` 核对 56 项，包括两个 Vulkan 链接及其目标。兼容副本将 `Library/Extensions/PhxAccel.kext` 移到 CLI 查找的 `Extensions/PhxAccel.kext`，另生成 `MANIFEST.json`。CLI 按链接目标的文件内容计算摘要，连同原始清单共核验 57 项。官方校验值适用于原包。
 
-本次预检通过 5 个签名目标，计划部署 NVMTLDriver、nvmtl、PhxAccel，补全 `/Library/GPUBundles/nvmtl` 链接并同步 NMTrustList。CLI 计划加入 `libnullarc_air_nir.dylib`，将唯一 CDHash 从 7 个增至 8 个，重建 AuxKC 时包含原有 5 项。上游发布清单的 9 个 CDHash 还覆盖单独的 VCN 解码插件。[发布说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/RELEASE-v0.13.0.md)
+兼容包通过 5 个签名目标的检查。运行 `install --apply` 后，`doctor` 确认 `/Library/GPUBundles/nvmtl` 链接正常，磁盘上的 NMTrustList 已包含 AirNIR，8 个唯一 CDHash 与 PhxGPU 一致。发布清单的第 9 个 CDHash 属于单独的 VCN 解码插件。[发布说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/RELEASE-v0.13.0.md)
 
 该标签的安装文档仍标为 v0.4.0，参考环境是 ThinkBook 16 G6 AHP、macOS 26.7.2（25G332）和 Lilu 1.7.3+。本机系统 Lilu 为 1.7.2，当前仓库模板也锁定 1.7.2。[安装说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/INSTALL.md)
 
@@ -40,13 +40,25 @@ cd ~/gpu
 
 重启后 `system_profiler SPHardwareDataType` 与 `sysctl machdep.cpu.brand_string` 均显示 `AMD Ryzen 7 7840H with Radeon 780M Graphics`。内置 EFI 的 RestrictEvents NVRAM 项 `revcpu=1`、`revcpuname=AMD Ryzen 7 7840H with Radeon 780M Graphics` 和 `revpatch=sbvmm,cpuname` 已生效。
 
-## 后续验证
+## 恢复 AuxKC 重建
 
-正式安装需要管理员权限，在 `~/gpu` 执行 `sudo ./tools/nullarc-ctl install --apply --release-tarball release/nullarc-v0.13.0-ctl.tar.gz`。完成后运行 `./tools/nullarc-ctl doctor`，核对 `nmtrust_list`、`nvrm610_conf` 和 `auxkc`。本次仅完成预检。
+上游 v0.13.0 的 `install` 与 `trust-sync` 共用 `tools/nullarc_ctl/mutate_ops.py`。本机 `kmutil create` 拒绝 `--aux-path`，改用 `-A` 后又提示缺少 25G450 的 KDK。目标机工作副本已改用 `-A`、`--allow-missing-kdk`，显式指定本机内核及两个扩展目录。构建先写入同卷临时目录，检查所需的五个 bundle ID 和原有扩展路径后再替换系统 AuxKC。原始模块和旧 AuxKC 已备份到 `~/gpu/backups/`。重新解压源码会覆盖该本机修复。
+
+此次失败发生在信任清单写入后。用以下命令从同步步骤继续，重启后再用 `sysctl debug.nmtrust_hashes` 核对运行时计数。
+
+```sh
+cd ~/gpu
+sudo ./tools/nullarc-ctl trust-sync --apply
+./tools/nullarc-ctl doctor
+```
+
+## V2 启动检查
 
 `~/gpu/fw` 已备齐 Debian `firmware-amd-graphics` 20261124-1 的 9 个启动固件和 `vcn_4_0_2.bin`。启动固件通过 v0.13.0 尺寸检查，VCN 通过上游脚本的 SHA256 检查。`sudo ./phxctl/phx_boot_bringup layout` 可只读核对本机内存布局。[V2 固件表](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/INKERNEL-MESBOOT-NO-PHXDEBUG.md) · [Debian 固件](https://deb.debian.org/debian/pool/non-free-firmware/f/firmware-nonfree/)
 
-SMCPhxSensor、V2 启动配置和 LaunchDaemon 需另行部署。当前固件显示路径要求在登录前完成 GPU 队列初始化和 claim。重启后核对 `phx-boot-state=2`、`phx-startup=31`、PhxAccel 加载及 Metal 渲染。[V2 启动流程](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/V2-STARTUP.md)
+实机 `layout` 返回 `geometry_valid=1`、`hello_build=36`、`hello_abi=0xc0001`。本机 `fb_phys=0x7a0000000`，而 v0.13.0 的 `phx_v2_startup.py` 固定检查 `0x780000000`。部署前需核对并适配本机的基址、页表、默认页和 TMR 地址。
+
+SMCPhxSensor、V2 启动配置和 LaunchDaemon 需另行部署。当前固件显示路径要求在登录前完成 GPU 队列初始化和 claim。重启后核对 `phx-boot-state=2`、`phx-startup=31`、NMXAccel 和 Metal 渲染。[V2 启动流程](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/V2-STARTUP.md)
 
 ## 同款 CPU 参考：TongFang 7840HS
 
