@@ -1,6 +1,6 @@
 # USB、键盘与触摸板
 
-本轮先验证能否进入 Recovery 图形界面，进入后再检查输入设备。触摸板在 OpenCore Picker/OpenShell 中没有驱动，因此**故障恢复不能只依赖触摸板**。
+Recovery 中已确认键盘和触摸板可用。首次进入初始化向导时两者一度无响应，重启后恢复。Picker 和 OpenShell 依赖键盘操作。
 
 ## 分层可用路径
 
@@ -27,7 +27,7 @@
 - GPIO：`_SB.GPIO`，pin 8，Level/ActiveLow/ExclusiveAndWake；
 - `_STA` 需要 `TPOS >= 0x60` 且 `THPD` 匹配，当前通过 DSDT `_OSI → XOSI` 及 `SSDT-XOSI` 使 `OSTP()` 在 Darwin 下设置 `TPOS=0x70`，见 [02-acpi.md](02-acpi.md)。
 
-驱动组合：`VoodooI2C.kext` + 内置 `VoodooI2CServices`/`VoodooGPIO`/`VoodooInput` + `VoodooI2CHID.kext`。当前未设置 `-vi2c-force-polling`。旧版日志显示 `SYNA2BA6` 已发布，仍需验证实际输入。GPIO pin 8 与 HPET 的传统 IRQ 8 不能仅凭编号判定冲突。
+驱动组合：`VoodooI2C.kext` + 内置 `VoodooI2CServices`/`VoodooGPIO`/`VoodooInput` + `VoodooI2CHID.kext`。当前未设置 `-vi2c-force-polling`。旧版日志显示 `SYNA2BA6` 已发布，具体活动的 TPD 节点待确认。GPIO pin 8 与 HPET 的传统 IRQ 8 不能仅凭编号判定冲突。
 
 如果进入 Recovery 后触摸板不工作：
 
@@ -40,7 +40,7 @@
 ## USB
 
 - 保留所有原生 XHC 根集线器，不加载 xHCI 专用补丁或 USB 端口映射，先确认原生 USB-A 口、U 盘、USB 键鼠在 Picker 和 Recovery 中稳定；
-- Wujie 在旧 ACPI 配置下已实测，对 Recovery 停滞无改善；该结果不代表当前三 SSDT 配置。当前优先完成新配置的 Recovery 启动验证，只有日志明确显示 USB 掉盘、根镜像读取错误或 xHCI 超时，才重新评估 xHCI 方案；
+- Wujie 在旧 ACPI 配置下未改善 Recovery 停滞。当前配置已进入桌面，若出现 U 盘掉盘、根镜像读取错误或 xHCI 超时，再结合日志评估 xHCI 方案。
 - Recovery 稳定后再用 USBToolBox 或 ACPI 端口信息制作本机端口映射，避免 15 端口限制；
 - 安装阶段优先使用原生 USB-A 口，暂不依赖 USB4/Type-C。
 

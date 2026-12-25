@@ -15,7 +15,7 @@
 | 无线网卡 | MediaTek MT7921 `14C3:7961` | macOS 无现成稳定驱动，本阶段不处理 |
 | 音频 | AMD HDEF + Realtek ALC257（`10EC:0257`） | 本阶段不处理 |
 | 键盘 | PS/2 内置键盘 | `VoodooPS2Controller` 仅启用键盘插件 |
-| 触摸板 | I2C HID，`PNP0C50`，候选 `ELAN06FA`/`SYNA2BA6`/`CIRQ1080`，地址 `0x15` 或 `0x2C` | `VoodooI2C` + `VoodooI2CHID`，按 `PNP0C50` 匹配，XOSI 协助枚举。旧版日志出现过 `SYNA2BA6`，实际输入待验证 |
+| 触摸板 | I2C HID，`PNP0C50`，候选 `ELAN06FA`/`SYNA2BA6`/`CIRQ1080`，地址 `0x15` 或 `0x2C` | `VoodooI2C` + `VoodooI2CHID`，按 `PNP0C50` 匹配，XOSI 协助枚举。旧版日志出现过 `SYNA2BA6`，当前配置在 Recovery 中可操作 |
 | 触摸屏 | 未在导出信息或 DSDT 中发现 | 不在本阶段范围 |
 | 嵌入式控制器 | `PCI0.LPC0.EC0`（`PNP0C09`） | 保留硬件控制器，另为 Darwin 提供 `EC`（`ACID0001`）兼容节点 |
 | USB | ACPI 中 XHC0–XHC4 | 先验证原生 USB-A 口和 U 盘稳定性，再做端口映射 |

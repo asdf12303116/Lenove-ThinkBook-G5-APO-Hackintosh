@@ -1,6 +1,35 @@
-# 后续 GPU 阶段：nullarc
+# Radeon 780M 桌面部署与 nullarc 核验
 
-Recovery 阶段使用固件显示，目标是先进入恢复实用工具。参考顺序先看同为 Ryzen 7 7840HS + Radeon 780M 的设备；GPU 加速方案放在 Recovery 之后。
+三张 SSDT 的 EFI 已引导本机进入桌面，尚未部署 nullarc。先保留可启动的 Ventoy 镜像和个人 EFI，沿用现有 SMBIOS 与 BIOS 默认 4 GB UMA。后续用独立文件名的测试镜像验证变更。
+
+## 桌面检查
+
+在已安装系统的终端运行以下只读命令。Recovery 的 26.6.2（25G83）仅标识安装介质，桌面系统版本以 `sw_vers` 为准。
+
+```sh
+sw_vers
+uname -r
+system_profiler SPDisplaysDataType
+csrutil status
+kmutil showloaded | grep -Ei 'Lilu|AMFIPass|NMTrust|PhxBringup|PhxAccel|VoodooPS2|VoodooI2C|RealtekRTL8111'
+```
+
+记录系统版本、构建号、显示分辨率和 Metal 状态。冷启动一次，确认桌面能继续使用键盘、触摸板和有线网络。分享输出前去掉序列号和 UUID。
+
+## AgnoyZ/nullarc v0.13.0 核验结果
+
+已核对发布资产 `nullarc-v0.13.0-macos26-x86_64.tar.gz`，SHA256 为 `2edd2c41a21f4ede7ccfa0ce12e14f735661c5622ff5ccec719d6e200b56b60f`。包内 `PhxBringup.kext` 和 `PhxAccel.kext` 的 `IOPCIMatch` 均包含 `0x15bf1002`，匹配本机 Radeon 780M。实际 Metal 加速待实机验证。[发布页](https://github.com/AgnoyZ/nullarc/releases/tag/v0.13.0)
+
+**暂停用该包直接安装系统组件。** 包内 `install/install.sh` 以脚本目录为根查找同级 `EFI/`、`Library/` 等目录，还要求包中缺少的 `gpu/phxboot.sh`、`gpu/kinst.sh` 和 `gpu/fw/`。该标签的 `nullarc-ctl install` 要求 `MANIFEST.json`、`MANIFEST` 或 `SHA256SUMS`，压缩包只提供 `MANIFEST.txt`。[安装器检查逻辑](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/tools/nullarc_ctl/lifecycle_ops.py#L688)
+
+该标签的安装文档仍标为 v0.4.0，参考环境是 ThinkBook 16 G6 AHP、macOS 26.7.2（25G332）和 Lilu 1.7.3+。本仓库锁定 Lilu 1.7.2。选定支持全新安装的配套工具和发布包后，复核桌面系统与 Lilu 要求。[安装说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/INSTALL.md)
+
+## 后续部署顺序
+
+1. 先备份当前 EFI、系统数据、`/Library/Extensions` 和现有的 `/Library/KernelCollections/AuxiliaryKernelExtensions.kc`。USB EFI 可回退引导配置，系统侧驱动需单独回退。
+2. 在测试 EFI 上按所选版本配置 `PhxBringup` 和信任组件。AgnoyZ 的严格 AMFI 方案使用 Lilu 后的 `NMTrust` 和系统侧 `NMTrustList`，须移除测试配置里的 `AMFIPass` 及相关 AMFI 参数。包内旧脚本要求相反，勿混用。保留本机三张 SSDT。[版本说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/README.md)
+3. 通过 `ocvalidate` 后从测试镜像启动，确认输入正常，再用 `ioreg -r -w0 -c PhxBringup | grep phx-build` 检查驱动是否已附着。若启动失败，从原镜像回退。
+4. 只有配套安装器预检通过、回退方式明确后，再部署系统侧 `PhxAccel`、Metal 插件及 AuxKC。重启后复查 Metal、内屏和实际应用渲染。稳定后再评估内置盘 EFI、音频、电池和睡眠。
 
 ## 同款 CPU 参考：TongFang 7840HS
 
@@ -10,9 +39,9 @@ Recovery 阶段使用固件显示，目标是先进入恢复实用工具。参�
 
 ## Recovery USB 参考：Lecoo N155A
 
-[Lecoo N155A 2025](https://github.com/iicto/Lecoo-N155A-2025-AMD-Hackintosh) 使用 Ryzen 7 H 255、Zen 4 和 Radeon 780M，并已运行 macOS 26.6.2。处理器型号与本机不同，但其 README 针对 USB 启动掉盘和停在 `validate_root_image` 的记录比 GPU 加速部分更贴近当前停滞。它以 `WujieXhciIntx.kext` 加 `wujiexhci=1` 为主力 USB 修复，并要求首次安装从原生 USB-A 口启动。其 SSD 是 YMTC PC41Q，本机是 UMIS NVMe；该仓库使用的 `NVMeFix.kext` 不据此移植。
+[Lecoo N155A 2025](https://github.com/iicto/Lecoo-N155A-2025-AMD-Hackintosh) 使用 Ryzen 7 H 255、Zen 4 和 Radeon 780M，并已运行 macOS 26.6.2。处理器型号与本机不同，但其 README 针对 USB 启动掉盘和停在 `validate_root_image` 的记录比 GPU 加速部分更贴近旧版的启动现象。它以 `WujieXhciIntx.kext` 加 `wujiexhci=1` 为主力 USB 修复，并要求首次安装从原生 USB-A 口启动。其 SSD 是 YMTC PC41Q，本机是 UMIS NVMe；该仓库使用的 `NVMeFix.kext` 不据此移植。
 
-此前准备过本地 `build/OpenCore-Wujie.img`。它从旧 ACPI 配置单独加入 Wujie kext 与 boot arg，保留当时的 I2C 配置。该配置已实测，对 Recovery 停滞无改善。这个结果不能代表当前三 SSDT 配置。上游 kext 二进制 SHA256 为 `416b2e4576f74546415cd2106f1808719869fc229129a8dacfcc6d8edffb6cfd`，仅存放在被忽略的 `.cache/deps/reference-lecoo-n155a-main/`。当前 Recovery 阶段不安排 USB reset 测试，先完成当前配置的启动验证。
+旧 ACPI 配置下，`build/OpenCore-Wujie.img` 实测未改善 Recovery 停滞。当前三张 SSDT 配置保留原生 USB 根集线器，已经完成安装并进入桌面。[实机记录](bringup-log.md)
 
 N155A README 的主力 `config.plist` 同时启用 `PhxBringup` 与 `PhxCPPC`。其 `config.rescue.plist` 只禁用 `PhxCPPC`、追加 `-phxfboff`，仍启用 `PhxBringup`；文档把它用于进入桌面后 GPU 黑屏回退。它不是关闭 GPU kext 的 Recovery 配置。
 
@@ -29,20 +58,3 @@ N155A README 的主力 `config.plist` 同时启用 `PhxBringup` 与 `PhxCPPC`。
 AgnoyZ/nullarc 的 v2 匹配本机 `1002:15BF`。冷启动先执行 `earlyInitAll()`，等用户态首次调用 `adoptQueue` 才执行完整硬件初始化。接管显示的 `PhxAMDFB` 属于系统侧 `PhxAccel`，`-phxfboff` 也由它读取。当前 Recovery 缺少这套系统组件，单独注入 `PhxBringup` 无法验证显示接管。[PCI 匹配](https://github.com/AgnoyZ/nullarc/blob/75869bb213c258e46b2b5ff04909781cbb2342b4/src/phxbringup/v2/Info.plist) · [启动逻辑](https://github.com/AgnoyZ/nullarc/blob/75869bb213c258e46b2b5ff04909781cbb2342b4/src/phxbringup/v2/PhxBringupService.cpp#L374) · [显示逻辑](https://github.com/AgnoyZ/nullarc/blob/75869bb213c258e46b2b5ff04909781cbb2342b4/src/phxaccel/accel/phxfb.cpp#L4784)
 
 小新与 Lecoo 的日用 EFI 都启用了 `PhxBringup`，两者的 `UEFI → Output` 均与本机一致。小新的加速验证包含已安装的系统组件，Lecoo 的救援配置支持退回固件显示。旧版固件 GOP 分辨率对照结果见[实机记录](bringup-log.md)。[小新说明](https://github.com/YYY887/Lenovo-Xiaoxin-Pro14-AHP9-Hackintosh/tree/0622d824c0b81c2d10627d41cfab9aac34152242) · [Lecoo 说明](https://github.com/iicto/Lecoo-N155A-2025-AMD-Hackintosh)
-
-## 安装后的目标
-
-- 核显：Radeon 780M `1002:15BF` / gfx1103；
-- 基线：macOS Tahoe 26.x，nullarc v0.12.0 或后续发布；
-- 需要同时具备 EFI 侧内核扩展和 macOS 系统侧组件，单独复制 EFI 不会完成 GPU 加速。
-
-## 接入原则
-
-1. 以 nullarc 发布包内 `docs/INSTALL.md` 和 `tools/nullarc-ctl` 为准，不照搬旧版教程；
-2. 当前 nullarc 主线使用 `NMTrust.kext` + `NMTrustList.kext` 维持严格 AMFI/Library Validation，**不要同时启用 `AMFIPass.kext` 或 `amfi=0x80`、`amfi_get_out_of_my_way=0x1`**；
-3. 先完成 Recovery 和基础系统安装，再单独引入 `PhxBringup.kext`、`NMTrust.kext`、可选的 `PhxCPPC.kext`，每加一个都单独重启验证；
-4. 修改 EFI 的 `boot-args` 后，按 nullarc 当前版本要求同步其启动配置摘要/封印，避免启动门禁失败；
-5. 系统侧安装、AuxKC 重建、`NVMTLDriver.bundle` 更新使用 nullarc 自带工具，不在本仓库手写覆盖脚本；
-6. Recovery 阶段当前使用 `AMFIPass.kext`、`amfi=0x80 amfi_get_out_of_my_way=0x1 -amfipassbeta` 和 `csr-active-config=7F080000`；进入 nullarc 阶段时按 `docs/INSTALL.md` 移除 `AMFIPass` 和 AMFI 参数，改为 `NMTrust.kext`，保留 `7F080000`（或按 nullarc 的 SIP 文档调整）。
-
-待 Recovery 实机通过后，再新增独立的 `gpu-nullarc` 配置档案和验证记录。

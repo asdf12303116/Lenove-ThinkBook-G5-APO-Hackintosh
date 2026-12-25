@@ -2,14 +2,14 @@
 
 只记录脱敏后的现象和结论；原始照片、OpenCore 日志、SysReport 留在本地。
 
-## 2026-12-25 三张 SSDT 的 Recovery 镜像
+## 2026-12-25 三张 SSDT 配置从 Recovery 启动到桌面
 
-本次使用 `build/OpenCore-EFI.img`，Recovery 是 macOS 26.6.2（25G83，Darwin 25.6.0）。三 SSDT 配置已实机从 USB 启动进入 Recovery，并完成系统安装到本机，目前处于首次初始化向导。键盘、触摸板和有线网络可用。首次进入向导时键盘和触摸板暂时无响应，重启后恢复，当前向导可继续操作。旧配置下的历史结果不代表本版结果。
+本次使用 `build/OpenCore-EFI.img` 从 USB 引导。Recovery 为 macOS 26.6.2（25G83，Darwin 25.6.0），键盘、触摸板和有线网络均可工作。已安装系统的版本与构建号待用 `sw_vers` 确认。
 
 - 配置仅启用 `SSDT-CPUR`、`SSDT-EC-USBX`、`SSDT-XOSI`。保留全部 OEM 表，唯一改名限定在 DSDT。详见 [ACPI 依据](02-acpi.md)。
 - 完整静态验证 `./tools/validate.sh` 通过。脚本自动使用 `.cache/tools/iasl` 编译 ACPI，模板和个人配置均通过 `ocvalidate 1.0.8`，配置引用及模板脱敏检查通过。应用改名的 DSDT 副本与 27 张 OEM SSDT、3 张附加表联合加载，复现原厂 1 处缺失引用和 5 处重名，未增加诊断。已模拟 EC 与 USBX 状态、XOSI 查询、触摸板候选和 HPET 分支。
 - 本地 GPT/FAT16 镜像 SHA256 为 `b9d20ea6bb5d0e5f90a51067875d4a375956de508ddb76c0b6228107145818ed`。读回的 85 个文件与个人 EFI 一致，模板、个人配置和镜像内配置均通过 `ocvalidate`。
-- **已安装到本机并进入首次初始化向导**。首次向导界面键盘和触摸板曾无响应，重启后恢复；当前可继续初始化。有线网络可用。首次启动输入短暂失效的原因尚未确认。
+- **已完成初始化并进入桌面**。首次进入国家与地区选择页面时键盘和触摸板无响应，重启一次后恢复，原因待查。后续记录冷启动表现、桌面网络和 Metal 状态。[桌面检查](07-nullarc.md)
 
 ## 历史测试与实验镜像
 

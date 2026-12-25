@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] - macOS 已安装并进入首次初始化
+## [Unreleased] - macOS 已安装并进入桌面
 
 - 导入脱敏硬件摘要与 28 张原始 DSDT/SSDT 反编译结果；
 - 保留 `SSDT-CPUR`，合并 Darwin 专用 `EC` 和 `USBX`，将 `SSDT-XOSI` 的模拟范围收窄到 Darwin 下的 `Windows 2015` 查询。
@@ -8,12 +8,13 @@
 - 添加 OpenCore 1.0.8 配置模板：AMD 26.x 内核补丁、MacBookPro16,1 SMBIOS 占位、Recovery 调试参数；
 - 添加基础输入栈：PS/2 键盘、VoodooI2C + VoodooI2CHID 触摸板、VoodooPS2 键盘；
 - 按 Recovery 最小集保留基础输入和有线网卡，不启用 NVMeFix；
-- 按 7840 参考配置与 nullarc `Sample.plist` 加入 Recovery 阶段的 `AMFIPass.kext`、`RestrictEvents.kext`、AMFI 放行参数与 `csr-active-config=7F080000`；nullarc 阶段需改用 `NMTrust`；
+- 按 7840 参考配置与 nullarc `Sample.plist` 加入 Recovery 阶段的 `AMFIPass.kext`、`RestrictEvents.kext`、AMFI 放行参数与 `csr-active-config=7F080000`。
 - 添加依赖锁文件、构建/校验/生成 SMBIOS 脚本和文档；
 - 添加 Ventoy A 模式：`ExFatDxe.efi` + espack 生成 GPT/FAT16（额外 128 MiB）`OpenCore-EFI.img`，Recovery 放在 Ventoy exFAT 数据分区；移除未采用的 FAT32 备用镜像和 B 模式全量镜像；
 - 启用 OpenCanopy 图形化 Picker（主题 `Acidanthera\Chardonnay`）；
 - 旧版实机已进入图形 Picker 和 Recovery 内核，观察到 16 个逻辑 CPU 与输入设备服务发布，尚未确认进入恢复实用工具。
 - `ocvalidate 1.0.8` 静态校验通过。
 - Recovery 文档版本基线更新为本地 BaseSystem 元数据 macOS 26.6.2（25G83，Darwin 25.6.0）；BIOS UMA 默认值记录为 4 GB。
-- 澄清 Wujie 在旧 ACPI 配置下实测无效；当前三 SSDT 配置已安装 macOS 到本机并进入首次初始化向导。首次向导输入短暂无响应，重启后恢复，键盘、触摸板和有线网络目前可用。
+- 旧 ACPI 配置下 Wujie 实测无效。三张 SSDT 配置在 Recovery 中确认键盘、触摸板和有线网络可用。系统安装后首次向导输入无响应，重启后恢复，已完成初始化并进入桌面。
+- 核对 AgnoyZ/nullarc v0.13.0 发布包的 `1002:15BF` 匹配，记录安装脚本与包内容的差异及后续验证步骤。
 - 确认 `tools/validate.sh` 自动使用 `.cache/tools/iasl`；完整静态验证通过，包括 ACPI 编译、两份配置的 `ocvalidate`、引用和脱敏检查。

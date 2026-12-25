@@ -2,9 +2,9 @@
 
 本仓库记录 **Lenovo ThinkBook 16 G5+ APO（Ryzen 7 7840H / Radeon 780M）** 的 OpenCore 配置、ACPI 分析和排查文档。
 
-**macOS 已安装到本机，目前正在首次初始化向导。** 当前配置从 USB 引导进入 Recovery 安装环境，键盘、触摸板和有线网络可用；首次进入向导时键盘和触摸板短暂无响应，重启后恢复。
+**macOS 已完成安装和初始化，成功进入桌面。** 三张 SSDT 配置在 Recovery 下已验证键盘、触摸板和有线网络。首次进入初始化向导时键盘和触摸板无响应，重启后恢复。[实机记录](docs/bringup-log.md)
 
-> 当前三张 SSDT 配置已实机进入 Recovery 并完成本机安装，现处于首次初始化向导。重启后键盘和触摸板恢复工作，有线网络可用。此前旧 ACPI 配置和 Wujie 的结果单独保留为历史记录。见[实机记录](docs/bringup-log.md)。
+下一步先确认已安装系统的版本、Metal 状态和冷启动表现。已核对 nullarc v0.13.0 的 PCI 匹配，发布包与安装脚本存在兼容问题，暂缓系统侧安装。[桌面检查与部署顺序](docs/07-nullarc.md)
 
 ## 当前配置
 
@@ -97,7 +97,7 @@ LICENSES/                    第三方许可证
 - 默认只加载 `SSDT-CPUR`、`SSDT-EC-USBX` 和 `SSDT-XOSI`，保留全部原厂表和 USB 根集线器。
 - 保留硬件 `LPC0.EC0`（`PNP0C09`），另为 Darwin 提供 `LPC0.EC`（`ACID0001`）及 `USBX` 供电属性。
 - 仅在 DSDT 中改名 `_OSI → XOSI`。Darwin 下额外响应 `Windows 2015`，使 `OSTP()` 设置触摸板所需的 `TPOS`。HPET 仍受 `HPEN` 与 `OSTB` 控制，沿用固件的 IRQ 分配。
-- **Recovery 使用固件显示**。当前 EFI 启用了 `AMFIPass.kext` 和 `amfi=0x80`，计划在安装后评估 `PhxBringup` 和系统侧显示驱动。见 [nullarc 分析](docs/07-nullarc.md)。
+- 当前 EFI 使用固件 GOP 提供启动画面，桌面 Metal 状态待检查。
 
 详细依据见 [docs/02-acpi.md](docs/02-acpi.md)、[docs/03-boot.md](docs/03-boot.md) 和 [docs/04-input.md](docs/04-input.md)。
 
