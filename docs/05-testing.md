@@ -1,6 +1,6 @@
 # 实机测试与排障
 
-> 旧 ACPI 配置已进入 Picker 和 Recovery 内核。本版三张 SSDT 配置尚未实测，当前 Recovery 为 26.6.2（25G83，Darwin 25.6.0）。测试结果记入[实机记录](bringup-log.md)。
+> 当前三 SSDT 配置已实机进入 Recovery 安装环境，版本为 26.6.2（25G83，Darwin 25.6.0）。输入设备、网络和完整安装流程仍需验证。结果记入[实机记录](bringup-log.md)。
 
 ## 1. 准备
 
@@ -56,7 +56,7 @@
 ### Gate 2：内核与 Recovery 界面
 
 - [ ] 选择 Recovery 后进入 verbose 输出，记录 ACPI 诊断、16 个逻辑 CPU 枚举情况及有无早期 panic；
-- [ ] 能走到 Apple 进度/图形界面，最终进入 Recovery（语言选择/恢复实用工具）；
+- [x] 已进入 Recovery 安装阶段；
 - [ ] U 盘在启动过程中不掉盘，日志无 xHCI/根设备错误。
 
 若未进入图形界面，记录最后可见输出、等待时长、黑屏或重启情况。
