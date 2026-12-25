@@ -16,27 +16,37 @@ csrutil status
 kmutil showloaded | grep -Ei 'Lilu|AMFIPass|NMTrust|PhxBringup|PhxAccel|VoodooPS2|VoodooI2C|RealtekRTL8111'
 ```
 
-本机桌面为 macOS 26.7.5（25G450），Darwin 25.6.0。内屏以 2560×1600 运行，`ioreg -r -c IOFramebuffer -d 1` 显示 `IONDRVFramebuffer`。系统报告 15 MB 显存，未启用 Metal 加速。BIOS UMA 仍按 4 GB 记录。后续冷启动时复核输入和网络。[实机记录](bringup-log.md)
+本机桌面为 macOS 26.7.5（25G450），Darwin 25.6.0。内屏以 2560×1600 运行。首次进入桌面时系统报告显存 15 MB，加载 PhxBringup 后报告 4 GB。两次检查均使用 `IONDRVFramebuffer`。[实机记录](bringup-log.md)
 
 ## AgnoyZ/nullarc v0.13.0 核验结果
 
 已核对发布资产 `nullarc-v0.13.0-macos26-x86_64.tar.gz`，SHA256 为 `2edd2c41a21f4ede7ccfa0ce12e14f735661c5622ff5ccec719d6e200b56b60f`。包内 `PhxBringup.kext` 和 `PhxAccel.kext` 的 `IOPCIMatch` 均包含 `0x15bf1002`，匹配本机 Radeon 780M。系统重启后尚无 PhxAccel attach 或 Metal 加速证据。[发布页](https://github.com/AgnoyZ/nullarc/releases/tag/v0.13.0)
 
-发布包内的 `install/install.sh` 是上游旧版残留，不作为 v0.13.0 的安装入口。v0.13.0 使用源码树中的 `tools/nullarc-ctl.sh`，由它调用 Python 安装器。发布 tarball 含 EFI 和系统组件目录，但不含 `tools/nullarc-ctl.sh` 及其 Python 实现；应从同一 v0.13.0 源码树取得控制脚本，再把解压后的发布目录传给 `--stage-dir`。[控制脚本](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/tools/nullarc-ctl.sh) · [安装器说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/tools/installer/README.md)
+目标机统一从 `~/gpu` 运行 `tools/nullarc-ctl`。`tools` 链接到 `nullarc-0.13.0/tools`，`release/` 保存原包、官方清单、发布说明及本机制作的兼容包，`backups/` 保存安装前的 OpenCore 备份。此前使用的 `tools/nullarc-ctl.sh` 是另一套组件安装器，其 `audit` 检查范围与 `doctor` 不同。[CLI 入口](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/tools/nullarc-ctl) · [安装实现](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/tools/nullarc_ctl/lifecycle_ops.py)
+
+```sh
+cd ~/gpu
+./tools/nullarc-ctl doctor
+./tools/nullarc-ctl install --dry-run --release-tarball release/nullarc-v0.13.0-ctl.tar.gz
+```
+
+原包提供多列 `MANIFEST.txt`，CLI 读取 `MANIFEST.json`、`MANIFEST` 或 `SHA256SUMS`。本机先按官方 `SHA256SUMS.txt` 校验原包、清单和发布说明，再按 `MANIFEST.txt` 核对 56 项，包括两个 Vulkan 链接及其目标。兼容副本将 `Library/Extensions/PhxAccel.kext` 移到 CLI 查找的 `Extensions/PhxAccel.kext`，另生成 `MANIFEST.json`。CLI 按链接目标的文件内容计算摘要，连同原始清单共核验 57 项。官方校验值适用于原包。
+
+本次预检通过 5 个签名目标，计划部署 NVMTLDriver、nvmtl、PhxAccel，补全 `/Library/GPUBundles/nvmtl` 链接并同步 NMTrustList。CLI 计划加入 `libnullarc_air_nir.dylib`，将唯一 CDHash 从 7 个增至 8 个，重建 AuxKC 时包含原有 5 项。上游发布清单的 9 个 CDHash 还覆盖单独的 VCN 解码插件。[发布说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/RELEASE-v0.13.0.md)
 
 该标签的安装文档仍标为 v0.4.0，参考环境是 ThinkBook 16 G6 AHP、macOS 26.7.2（25G332）和 Lilu 1.7.3+。本机系统 Lilu 为 1.7.2，当前仓库模板也锁定 1.7.2。[安装说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/INSTALL.md)
 
-本机实际安装为 macOS 26.7.5（25G450），Darwin 25.6.0；系统运行 Lilu 1.7.2。该 release 安装文档列 Lilu 1.7.3+。本轮按用户决定使用当前正式版 Lilu 1.7.2 继续部署；PhxBringup 和 NMTrust 已在 EFI 阶段加载，系统侧安装现已完成并待重启验证。Lilu 官方 latest release 仍是 1.7.2，主分支 changelog 已列出 1.7.3 条目但没有对应正式 release 包。[Lilu Releases](https://github.com/acidanthera/Lilu/releases) · [Lilu Changelog](https://github.com/acidanthera/Lilu/blob/master/Changelog.md)
-
-依赖锁和内置 EFI 的候选版本已复核。Lilu 1.7.2、VirtualSMC 1.3.8、RestrictEvents 1.1.6、ForgedInvariant 1.5.0、VoodooPS2 2.3.7、VoodooI2C 2.9.1、RealtekRTL8111 3.0.0 都是当前官方稳定版；机器 EFI 另有 AirportMtkWlan 与 AirportMtkBtPatcher 2.4.7。`fetch_deps.py` 已重新验证 12 个锁定依赖的 SHA256，全部命中缓存。安装前 v0.13.0 控制脚本 `audit --json` 返回 `ok: true`，没有现有 nullarc 组件，AuxKC 中有 3 个需要保留的项目。完整发布目录的 `install --dry-run` 成功生成系统 GPU、NMTrust、PhxAccel、EFI 和 daemon 计划，并报告 0 次文件改动。
+本机沿用 Lilu 1.7.2。依赖锁和内置 EFI 的版本核对见[实机记录](bringup-log.md)。
 
 重启后 `system_profiler SPHardwareDataType` 与 `sysctl machdep.cpu.brand_string` 均显示 `AMD Ryzen 7 7840H with Radeon 780M Graphics`。内置 EFI 的 RestrictEvents NVRAM 项 `revcpu=1`、`revcpuname=AMD Ryzen 7 7840H with Radeon 780M Graphics` 和 `revpatch=sbvmm,cpuname` 已生效。
 
-## 下一步
+## 后续验证
 
-系统组件已安装并通过 NMTrustList 审计，接下来需要按 v0.13.0 的 V2 startup contract 部署 owner-controlled runner、明确 startup config 并加入开机任务，然后在下一次重启的 pre-login claim window 内验证队列 adoption、claim 与 PhxAccel attach。当前桌面已登录，不能在本次启动中补做 claim。当前面板由固件 `IONDRVFramebuffer` 驱动，对应 V2 文档允许的 firmware desktop 路径。启动配置和 LaunchDaemon 需要写入 `/Users/Shared` 与 `/Library/LaunchDaemons`，后续执行时会需要管理员授权。
+正式安装需要管理员权限，在 `~/gpu` 执行 `sudo ./tools/nullarc-ctl install --apply --release-tarball release/nullarc-v0.13.0-ctl.tar.gz`。完成后运行 `./tools/nullarc-ctl doctor`，核对 `nmtrust_list`、`nvrm610_conf` 和 `auxkc`。本次仅完成预检。
 
-EFI 侧 NMTrust/PhxBringup 已实机加载，`ioreg -r -w0 -c PhxBringup` 报告 `phx-build=36`、`phx-stage=V2`。系统安装器已部署 PhxAccel 0.3、NMTrustList 1.0.0、NVMTLDriver 和 `PhxGPU/nvmtl` 资源。安装后审计 `ok: true`，NMTrustList 清单没有 missing、stale 或 unreadable 项，9 个受信映像对应 7 个唯一 CDHash；AuxKC 共 5 项，含 PhxAccel、NMTrustList 和原有 3 项。2026-12-25 重启后，`kmutil showloaded` 只有 NMTrust 与 PhxBringup，没有 PhxAccel；`system_profiler SPDisplaysDataType` 报告 `Kernel Extension Info: No Kext Loaded`。`PhxBringup` 的 `phx-startup=1` 仅表示 service started，未显示 compute/gfx queue 或 claimed 位。目标机没有 `/Users/Shared/phx-v2/startup` 或对应 LaunchDaemon；源码树中的 `phx_v2_startup.py` 虽存在，但没有配置和受监督的开机任务。当前用户桌面已打开，官方 v0.13.0 V2 startup 说明要求在 pre-login claim window 内执行，不能把晚到的 SSH 会话当作等价验证。首次安装因控制器没有预装 `PhxGPU/nvmtl` 资源而自动回滚；补齐完整发布树后重试成功。
+`~/gpu/fw` 已备齐 Debian `firmware-amd-graphics` 20261124-1 的 9 个启动固件和 `vcn_4_0_2.bin`。启动固件通过 v0.13.0 尺寸检查，VCN 通过上游脚本的 SHA256 检查。`sudo ./phxctl/phx_boot_bringup layout` 可只读核对本机内存布局。[V2 固件表](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/INKERNEL-MESBOOT-NO-PHXDEBUG.md) · [Debian 固件](https://deb.debian.org/debian/pool/non-free-firmware/f/firmware-nonfree/)
+
+SMCPhxSensor、V2 启动配置和 LaunchDaemon 需另行部署。当前固件显示路径要求在登录前完成 GPU 队列初始化和 claim。重启后核对 `phx-boot-state=2`、`phx-startup=31`、PhxAccel 加载及 Metal 渲染。[V2 启动流程](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/V2-STARTUP.md)
 
 ## 同款 CPU 参考：TongFang 7840HS
 

@@ -4,7 +4,7 @@
 
 **macOS 已完成安装和初始化，已从内置硬盘 EFI 独立启动进入桌面。** 三张 SSDT 配置在 Recovery 下验证键盘、触摸板和有线网络。机器当前 EFI 加入 AirportMtkWlan 2.4.7，Wi-Fi 接口 `en1` 活动并作为默认路由。该 Kext 尚未加入仓库基线模板。首次进入初始化向导时输入暂时无响应，重启后恢复。[实机记录](docs/bringup-log.md)
 
-桌面实测内屏为 2560×1600，有线网络以千兆全双工连接。内置 EFI 的 nullarc v0.13.0 PhxBringup/NMTrust 及 Ryzen 7 7840H 名称覆盖已通过重启验证，780M 识别为 4 GB。系统侧 PhxAccel、NMTrustList 和 Metal 组件已安装并进入 AuxKC，但本次重启后 PhxAccel 未加载，仍由固件 framebuffer 显示；V2 startup/claim 尚未配置。[实机记录](docs/bringup-log.md) · [nullarc 部署状态](docs/07-nullarc.md)
+桌面实测内屏为 2560×1600，有线网络以千兆全双工连接。内置 EFI 的 nullarc v0.13.0 PhxBringup、NMTrust 和 Ryzen 7 7840H 名称覆盖已通过重启验证，780M 识别为 4 GB。PhxAccel 和 NMTrustList 已进入 AuxKC，Metal 用户态组件已安装。重启后 PhxAccel 尚未加载，内屏由 `IONDRVFramebuffer` 驱动。[实机记录](docs/bringup-log.md)
 
 ## 当前配置
 
@@ -18,9 +18,9 @@
 | GPU | Radeon 780M `1002:15BF`，PhxBringup 已加载；PhxAccel 已安装但重启后未 attach |
 | 输入 | 内置 PS/2 键盘、`PNP0C50` I2C HID 触摸板、USB 键鼠 |
 | 网络 | Realtek RTL8168 有线网卡可用；MT7921 通过 AirportMtkWlan 2.4.7 提供活动的 Wi-Fi 接口 `en1` |
-| 存储 | 不加载 NVMeFix，使用原生 `IONVMeFamily`；不修改内置盘 EFI |
+| 存储 | 原生 `IONVMeFamily`，OpenCore 已安装至内置 ESP |
 
-本阶段**不启用**：蓝牙、电池、触控板手势以外的精密调校、睡眠、780M 图形加速。MT7921 Wi-Fi 已启用并实测连接。GPU 后续使用 [AgnoyZ/nullarc](https://github.com/AgnoyZ/nullarc)，接入步骤见 [docs/07-nullarc.md](docs/07-nullarc.md)。
+内置 EFI 已禁用引起重启 panic 的 `AirportMtkBtFw.kext` 及配套的 `AirportMtkBtPatcher.kext`，待重启复验。电池、触控板精细调校、睡眠和 780M 加速仍待验证。目标机上的 nullarc 文件集中在 `~/gpu`，后续安装和诊断统一使用 `~/gpu/tools/nullarc-ctl`。[安装预检与部署状态](docs/07-nullarc.md)
 
 ## 快速开始
 

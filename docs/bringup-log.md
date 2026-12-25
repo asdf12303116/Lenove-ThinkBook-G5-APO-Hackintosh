@@ -30,7 +30,7 @@ Recovery 使用 macOS 26.6.2（25G83，Darwin 25.6.0），三张 SSDT 配置已�
 
 | 项目 | 结果 |
 | --- | --- |
-| Release tarball | SHA256 `2edd2c41a21f4ede7ccfa0ce12e14f735661c5622ff5ccec719d6e200b56f` |
+| Release tarball | SHA256 `2edd2c41a21f4ede7ccfa0ce12e14f735661c5622ff5ccec719d6e200b56b60f` |
 | GPU PCI 匹配 | PhxBringup 与 PhxAccel 均包含 `1002:15BF` |
 | EFI 配置 | 加入 NMTrust、PhxBringup；禁用 AMFIPass，移除 AMFI bypass 参数；加入 `phx780m=1 phx_uma_vram=2` |
 | CPU 名称 | 重启后 `system_profiler` 和 `sysctl` 均显示 AMD Ryzen 7 7840H with Radeon 780M Graphics |
@@ -40,7 +40,7 @@ Recovery 使用 macOS 26.6.2（25G83，Darwin 25.6.0），三张 SSDT 配置已�
 
 重启后 `system_profiler SPHardwareDataType` 与 `sysctl machdep.cpu.brand_string` 均显示 `AMD Ryzen 7 7840H with Radeon 780M Graphics`。`kmutil showloaded` 显示 NMTrust 1.0.0、PhxBringup 1.0.0 已加载；`ioreg` 报告 `phx-build=36` 和 `phx-stage=V2`。该轮重启时系统侧 PhxAccel 尚未安装，显示仍由固件 framebuffer 驱动。
 
-发布包中的 `install/install.sh` 是上游旧版本残留。v0.13.0 的安装入口为源码树 `tools/nullarc-ctl.sh`，解压包本身没有携带该控制器及其 Python 实现。原完整 EFI 已备份在目标机用户目录。
+首次系统安装使用 `tools/nullarc-ctl.sh` 的组件安装流程。后续安装与诊断统一使用 `~/gpu/tools/nullarc-ctl`。原完整 EFI 已移入 `~/gpu/backups/`。
 
 v0.13.0 控制脚本在目标机的安装前 `audit --json` 返回 `ok: true`，未发现既有 nullarc 组件，AuxKC 有 3 个第三方项目。以完整 release 目录运行 `install --dry-run` 成功，生成 nvrm-conf、nvmtl、nmtrust-list、phxaccel、daemons、phxbringup-efi 和 nmtrust-efi 计划，输出确认 0 次文件改动。
 
@@ -48,7 +48,11 @@ v0.13.0 控制脚本在目标机的安装前 `audit --json` 返回 `ok: true`，
 
 系统侧安装首次因 `NMTrustList` 生成阶段找不到 `PhxGPU/nvmtl/libvulkan.1.4.362.dylib` 而失败，控制器自动回滚 `nvrm-conf` 和 `nvmtl`。核对发现发布包包含该文件，但控制器只部署 `NVMTLDriver.bundle` 和 `libphxvcnvt.dylib`。先将发布包完整 `PhxGPU` 树放到系统目标位置，再重跑 `nvrm-conf,nvmtl,nmtrust-list,phxaccel` 成功。最终 `audit --json` 返回 `ok: true`，NMTrustList 没有 missing、stale 或 unreadable 项，列出 9 个映像、7 个唯一 CDHash。AuxKC 共 5 项，包含 PhxAccel 0.3、NMTrustList 1.0.0，原先 3 个项目均保留。
 
-2026-12-25 重启后复查，NMTrust 1.0.0 和 PhxBringup 1.0.0 已加载，`PhxBringup` 仍报告 build 36 / stage V2。GPU 为 Radeon 780M `1002:15BF`、4 GB，系统报告内屏 2560×1600，`Kernel Extension Info: No Kext Loaded`。`kmutil showloaded` 未列出 PhxAccel；`ioreg -r -c PhxBringup -lw0` 显示 `phx-startup=1`，仅 service 位，未见 `nmxgpu-claimed` 或 queue adoption。`/Users/Shared/phx-v2/startup` 与对应 LaunchDaemon 不存在，V2 runner 只在用户源码树中。当前已登录桌面不处于官方启动契约要求的 pre-login claim window，因此本次重启确认 EFI、签名信任链和组件安装完成，但还没有验证 GPU startup/claim、Metal 或加速。
+2026-12-25 系统组件安装后重启，NMTrust 和 PhxBringup 已加载，Radeon 780M 显示 4 GB，内屏 2560×1600。`phx-startup=1` 仅有服务位，未见 `nmxgpu-claimed`，PhxAccel 未加载，Metal 待验证。
+
+`tools/nullarc-ctl doctor` 报告 4 项通过、2 项警告、6 项失败。启动状态、已加载 kext、NMTrustList、nvrm610.conf 链接、LaunchDaemon 和故障计数器检查失败。两项警告涉及启动配置和 VCN 固件。旧 `audit` 仅核对了 9 个映像，遗漏的 AirNIR 哈希已列入新安装预检计划。兼容包通过 `install --dry-run`，尚待管理员执行安装。[部署说明](07-nullarc.md)
+
+重启 panic 的调用栈指向 `AirportMtkBtFw` 2.4.7 的 `free()` 和 `btFwLogAppend`。内置 EFI 已禁用 `AirportMtkBtFw.kext` 和 `AirportMtkBtPatcher.kext`，保留 `AirportMtkWlan.kext`。`plutil -lint` 和 OpenCore 1.0.8 的 `ocvalidate` 通过，待下次启动后复查驱动加载及后续重启。
 
 ## 历史测试与实验镜像
 
