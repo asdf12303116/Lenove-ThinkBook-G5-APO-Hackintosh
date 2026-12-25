@@ -4,7 +4,7 @@
 
 **macOS 已完成安装和初始化，已从内置硬盘 EFI 独立启动进入桌面。** 三张 SSDT 配置在 Recovery 下验证键盘、触摸板和有线网络。机器当前 EFI 加入 AirportMtkWlan 2.4.7，Wi-Fi 接口 `en1` 活动并作为默认路由。该 Kext 尚未加入仓库基线模板。首次进入初始化向导时输入暂时无响应，重启后恢复。[实机记录](docs/bringup-log.md)
 
-桌面实测内屏为 2560×1600，有线网络以千兆全双工连接。780M 尚未启用 Metal 加速。nullarc v0.13.0 匹配本机 PCI ID，发布包与安装脚本存在兼容问题，暂缓系统侧安装。[桌面检查与部署顺序](docs/07-nullarc.md)
+桌面实测内屏为 2560×1600，有线网络以千兆全双工连接。内置 EFI 已加入 nullarc v0.13.0 的 PhxBringup 和 NMTrust，并设置 Ryzen 7 7840H CPU 名称覆盖，试验配置尚待重启验证。系统侧 GPU 组件尚未安装，后续使用 v0.13.0 源码树的 `tools/nullarc-ctl.sh` 预检。[实机记录](docs/bringup-log.md) · [nullarc 部署状态](docs/07-nullarc.md)
 
 ## 当前配置
 

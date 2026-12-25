@@ -1,6 +1,8 @@
 # Radeon 780M 桌面部署与 nullarc 核验
 
-三张 SSDT 的 EFI 已安装到内置 ESP，并成功从内置硬盘进入桌面。尚未部署 nullarc。继续保留 Ventoy 镜像作为回退，沿用现有 SMBIOS 与 BIOS 默认 4 GB UMA。后续用独立文件名的测试镜像验证变更。
+三张 SSDT 的 EFI 已安装到内置 ESP，并成功从内置硬盘进入桌面。nullarc v0.13.0 的 EFI 侧试验配置已写入，系统侧组件尚未部署。继续保留 Ventoy 镜像作为回退，沿用现有 SMBIOS 与 BIOS 默认 4 GB UMA。
+
+当前内置 EFI 已更新为 v0.13.0 EFI 试验配置，包含 NMTrust 与 PhxBringup，并保留 AirportMtkWlan。配置通过 macOS 版 OpenCore 1.0.8 `ocvalidate` 和两个 kext 的签名检查，尚待从内置盘重启验证。运行中的系统仍使用重启前的旧 EFI 状态。
 
 ## 桌面检查
 
@@ -20,16 +22,22 @@ kmutil showloaded | grep -Ei 'Lilu|AMFIPass|NMTrust|PhxBringup|PhxAccel|VoodooPS
 
 已核对发布资产 `nullarc-v0.13.0-macos26-x86_64.tar.gz`，SHA256 为 `2edd2c41a21f4ede7ccfa0ce12e14f735661c5622ff5ccec719d6e200b56b60f`。包内 `PhxBringup.kext` 和 `PhxAccel.kext` 的 `IOPCIMatch` 均包含 `0x15bf1002`，匹配本机 Radeon 780M。实际 Metal 加速待实机验证。[发布页](https://github.com/AgnoyZ/nullarc/releases/tag/v0.13.0)
 
-**暂停用该包直接安装系统组件。** 包内 `install/install.sh` 以脚本目录为根查找同级 `EFI/`、`Library/` 等目录，还要求包中缺少的 `gpu/phxboot.sh`、`gpu/kinst.sh` 和 `gpu/fw/`。该标签的 `nullarc-ctl install` 要求 `MANIFEST.json`、`MANIFEST` 或 `SHA256SUMS`，压缩包只提供 `MANIFEST.txt`。[安装器检查逻辑](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/tools/nullarc_ctl/lifecycle_ops.py#L688)
+发布包内的 `install/install.sh` 是上游旧版残留，不作为 v0.13.0 的安装入口。v0.13.0 使用源码树中的 `tools/nullarc-ctl.sh`，由它调用 Python 安装器。发布 tarball 含 EFI 和系统组件目录，但不含 `tools/nullarc-ctl.sh` 及其 Python 实现；应从同一 v0.13.0 源码树取得控制脚本，再把解压后的发布目录传给 `--stage-dir`。[控制脚本](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/tools/nullarc-ctl.sh) · [安装器说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/tools/installer/README.md)
 
-该标签的安装文档仍标为 v0.4.0，参考环境是 ThinkBook 16 G6 AHP、macOS 26.7.2（25G332）和 Lilu 1.7.3+。本仓库锁定 Lilu 1.7.2。选定支持全新安装的配套工具和发布包后，复核桌面系统与 Lilu 要求。[安装说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/INSTALL.md)
+该标签的安装文档仍标为 v0.4.0，参考环境是 ThinkBook 16 G6 AHP、macOS 26.7.2（25G332）和 Lilu 1.7.3+。本机系统 Lilu 为 1.7.2，当前仓库模板也锁定 1.7.2。[安装说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/INSTALL.md)
+
+本机实际安装为 macOS 26.7.5（25G450），Darwin 25.6.0；系统运行 Lilu 1.7.2。该 release 安装文档列 Lilu 1.7.3+。v0.13.0 控制脚本 `audit --json` 返回 `ok: true`，没有现有 nullarc 组件，AuxKC 中有 3 个需要保留的项目。完整发布目录的 `install --dry-run` 成功生成系统 GPU、NMTrust、PhxAccel、EFI 和 daemon 计划，并报告 0 次文件改动。实际系统安装仍需评估 Lilu 版本要求。
+
+CPU 名称的实机显示目前仍是 `AMD Ryzen 7 H 255 w/ Radeon 780M Graphics`，而 `sysctl machdep.cpu.brand_string` 报告 `AMD Ryzen 7 7840H with Radeon 780M Graphics`。当前运行系统的 NVRAM `boot-args` 来自重启前的 EFI，不含名称覆盖。已写入内置 EFI 的 RestrictEvents NVRAM 项为 `revcpu=1`、`revcpuname=AMD Ryzen 7 7840H with Radeon 780M Graphics`、`revpatch=sbvmm,cpuname`；重启进入该 EFI 后再检查 `system_profiler SPHardwareDataType`。
 
 ## 后续部署顺序
 
 1. 先备份当前 EFI、系统数据、`/Library/Extensions` 和现有的 `/Library/KernelCollections/AuxiliaryKernelExtensions.kc`。USB EFI 可回退引导配置，系统侧驱动需单独回退。
-2. 在测试 EFI 上按所选版本配置 `PhxBringup` 和信任组件。AgnoyZ 的严格 AMFI 方案使用 Lilu 后的 `NMTrust` 和系统侧 `NMTrustList`，须移除测试配置里的 `AMFIPass` 及相关 AMFI 参数。包内旧脚本要求相反，勿混用。保留本机三张 SSDT。[版本说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/README.md)
+2. 在测试 EFI 上按 v0.13.0 配置 `PhxBringup` 和 `NMTrust`。严格 AMFI 方案还需系统侧 `NMTrustList`，并移除测试配置里的 `AMFIPass` 及相关 AMFI 参数。保留本机三张 SSDT。[版本说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/README.md)
 3. 通过 `ocvalidate` 后从测试镜像启动，确认输入正常，再用 `ioreg -r -w0 -c PhxBringup | grep phx-build` 检查驱动是否已附着。若启动失败，从原镜像回退。
 4. 只有配套安装器预检通过、回退方式明确后，再部署系统侧 `PhxAccel`、Metal 插件及 AuxKC。重启后复查 Metal、内屏和实际应用渲染。稳定后再评估内置盘 EFI、音频、电池和睡眠。
+
+本次仅完成 EFI 侧 NMTrust/PhxBringup 配置，尚未写入 `/Library/Extensions`、Metal 插件或系统 PhxGPU。v0.13.0 的 `audit` 与完整 release `install --dry-run` 已在目标机通过。下一步是重启验证 EFI 侧名称和 GPU bring-up，再解决 Lilu 1.7.2 与安装文档 1.7.3+ 的差异后，决定是否执行系统侧安装。发布包与 EFI 试验结果见[实机记录](bringup-log.md)。
 
 ## 同款 CPU 参考：TongFang 7840HS
 

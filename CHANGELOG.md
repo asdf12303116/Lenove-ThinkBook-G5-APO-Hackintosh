@@ -16,6 +16,7 @@
 - `ocvalidate 1.0.8` 静态校验通过。
 - Recovery 文档版本基线更新为本地 BaseSystem 元数据 macOS 26.6.2（25G83，Darwin 25.6.0）；BIOS UMA 默认值记录为 4 GB。
 - 旧 ACPI 配置下 Wujie 实测无效。三张 SSDT 配置在 Recovery 中确认键盘、触摸板和有线网络可用。系统安装后首次向导输入无响应，重启后恢复，已完成初始化并进入桌面。
-- 核对 AgnoyZ/nullarc v0.13.0 发布包的 `1002:15BF` 匹配，记录安装脚本与包内容的差异及后续验证步骤。
+- 核对 AgnoyZ/nullarc v0.13.0 的 GPU PCI 匹配；确认 `install/install.sh` 是旧版残留，并以 `tools/nullarc-ctl.sh` 完成 audit 和零改动 dry-run。
 - 已从内置硬盘 EFI 独立启动 macOS；机器 EFI 中的 AirportMtkWlan 2.4.7 在 Wi-Fi `en1` 加载并建立默认路由，该 Kext 尚未同步至仓库模板。
+- 内置 EFI 已加入 nullarc v0.13.0 的 NMTrust/PhxBringup 试验配置，并为 RestrictEvents 设置 Ryzen 7 7840H 名称覆盖；重启验证待进行。
 - 确认 `tools/validate.sh` 自动使用 `.cache/tools/iasl`；完整静态验证通过，包括 ACPI 编译、两份配置的 `ocvalidate`、引用和脱敏检查。

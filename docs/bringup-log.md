@@ -20,11 +20,29 @@ Recovery 使用 macOS 26.6.2（25G83，Darwin 25.6.0），三张 SSDT 配置已�
 | ACPI | 原生 `EC0` 下有 `AppleACPIEC`，兼容节点 `EC` 独立存在。`USBX` 已枚举，原生 `HPET` 下有 `AppleHPET` |
 | 输入 | `ApplePS2Keyboard` 已绑定。触摸板为 `I2CA.TPD7`（`SYNA2BA6`，地址 `0x2C`），VoodooI2C 报告 GPIO 中断模式、引脚 8 |
 | 网络 | 默认接口为以太网 `en0`，链路为 1000baseT 全双工，SSH 可用 |
-| GPU 部署前状态 | Lilu 1.7.2、AMFIPass 1.4.1 已加载，SIP 和 Authenticated Root 均报告 disabled。系统已有 AuxKC，尚未加载 PhxBringup、PhxAccel 或 NMTrust |
+| 修改 EFI 前状态 | Lilu 1.7.2、AMFIPass 1.4.1 已加载，SIP 和 Authenticated Root 均报告 disabled。系统已有 AuxKC，尚未加载 PhxBringup、PhxAccel 或 NMTrust |
 | 内置硬盘 EFI | `disk0s1` 为 200 MiB FAT32。安装前剩余约 128 MiB，安装后剩余约 123 MiB。原 EFI 151 个文件已备份并校验，OpenCore 85 个文件及其余 150 个原有文件校验通过，已确认从内置硬盘独立启动 |
 | 无线网络 | 机器 EFI 中的 AirportMtkWlan 2.4.7 已加载，Wi-Fi `en1` 活动并作为默认路由。当前 SSH 连接由 Wi-Fi 提供。该 Kext 尚未同步至仓库模板 |
 
 [检查命令与后续部署](07-nullarc.md)
+
+### nullarc v0.13.0 EFI 试验
+
+| 项目 | 结果 |
+| --- | --- |
+| Release tarball | SHA256 `2edd2c41a21f4ede7ccfa0ce12e14f735661c5622ff5ccec719d6e200b56f` |
+| GPU PCI 匹配 | PhxBringup 与 PhxAccel 均包含 `1002:15BF` |
+| EFI 配置 | 加入 NMTrust、PhxBringup；禁用 AMFIPass，移除 AMFI bypass 参数；加入 `phx780m=1 phx_uma_vram=2` |
+| CPU 名称 | `revcpuname` 设置为 AMD Ryzen 7 7840H with Radeon 780M Graphics，配合 `revpatch=sbvmm,cpuname` |
+| Wi-Fi | 保留 AirportMtkWlan 2.4.7 及原配置 |
+| 验证 | macOS OpenCore 1.0.8 `ocvalidate` 无问题；NMTrust 和 PhxBringup 原始签名验证通过，二进制哈希与发布清单一致 |
+| 状态 | EFI 侧配置待重启验证；系统侧 PhxAccel、Metal 插件及 AuxKC 未安装 |
+
+`system_profiler SPHardwareDataType` 在当前重启前系统仍显示 `AMD Ryzen 7 H 255 w/ Radeon 780M Graphics`；`sysctl machdep.cpu.brand_string` 显示 `AMD Ryzen 7 7840H with Radeon 780M Graphics`。内置 EFI 的 RestrictEvents NVRAM 已含 `revcpu=1`、完整 `revcpuname` 和 `revpatch=sbvmm,cpuname`，名称覆盖需在从新 EFI 重启后验证。
+
+发布包中的 `install/install.sh` 是上游旧版本残留。v0.13.0 的安装入口为源码树 `tools/nullarc-ctl.sh`，解压包本身没有携带该控制器及其 Python 实现。原完整 EFI 已备份在目标机用户目录。EFI 试验配置已写入，系统侧安装尚未运行。
+
+v0.13.0 控制脚本在目标机的 `audit --json` 返回 `ok: true`，未发现既有 nullarc 组件，AuxKC 有 3 个第三方项目。以完整 release 目录运行 `install --dry-run` 成功，生成 nvrm-conf、nvmtl、nmtrust-list、phxaccel、daemons、phxbringup-efi 和 nmtrust-efi 计划，输出确认 0 次文件改动。
 
 ## 历史测试与实验镜像
 
