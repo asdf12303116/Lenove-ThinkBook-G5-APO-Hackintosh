@@ -31,11 +31,11 @@
 | 配置源 | `src/oc/config.plist` | `src/oc/config.recovery.plist` |
 | 安全 | 严格 AMFI：无 `AMFIPass.kext`、无 `amfi=0x80`/`amfi_get_out_of_my_way=0x1`/`-amfipassbeta`、无 `phxdebug=1` | 保留 `AMFIPass.kext` + `amfi=0x80 amfi_get_out_of_my_way=0x1 -amfipassbeta` |
 | SIP | `csr-active-config=03080000`（0x803） | `7F080000` |
-| nullarc kexts | `NMTrust`（紧跟 Lilu）、`PhxBringup`（MinKernel 25.0.0）、`SMCPhxSensor` | 无 |
+| nullarc kexts | `NMTrust`（紧跟 Lilu）、`PhxBringup`（MinKernel 25.0.0）、`SMCPhxSensor`、`PhxCPPC`（1.0.4，MinKernel 25.0.0） | 无 |
 | Wi-Fi | `AirportMtkWlan.kext` 启用 | 无 |
 | 蓝牙 MTK | `AirportMtkBtPatcher`/`AirportMtkBtFw` 已从配置与 Kexts 移除 | 无 |
 | boot-args | `-v keepsyms=1 debug=0x100 revpatch=cpuname,sbvmm ipc_control_port_options=0 bt_pcie_srs=1 bt-transport-override=0 phx780m=1 phx_uma_vram=2` | Recovery 旧参数 |
-| DeviceProperties | 空（不使用 device-id 伪装） | 空 |
+| DeviceProperties | `PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0) → IODisplayEDID`（128 字节 EDID；不使用 device-id 伪装） | 空 |
 
 ## 3. 2026-12-25 ESP 清理记录
 
@@ -66,3 +66,18 @@
 
 - ESP 配置/kext：从 `~/gpu/backups/pre-clean-20261225-175302/ESP/EFI/` 复制回 `/Volumes/ESP/EFI/` 对应位置。
 - `~/gpu` 旧目录：`~/gpu/archive/20261225-175302/` 保留原 `nullarc-0.13.0/`、`startup-local/`、旧 `tools` 符号链接、手工兼容包与 source tarball。
+
+## 6. 2026-12-25 20:20 更新：M2/零拷贝、EDID 路径与 VCN
+
+- **显示与 3D 已实机验证**：15bf 兼容版 NVMTLDriver 正常，Metal `all=1`；`PhxAMDFB` M2 桌面接管 2560×1600 @ 120 Hz，`phxfb-boot=1` 已由 rearm 自动续期；`debug.phxfb_zerocopy=1`、`phxfb_zc_async=1`、`zc_flips=1749`、`zc_faults=0`，`phxfb_hwcursor=1`、`hwcur_errors=0`，DRR `debug.phxfb_drr=1`，`PhxFBHiResModeFlag=Yes`；WindowServer PID 197 稳定，无新崩溃。
+- **EDID 物理尺寸未生效的根因与修正**：本机 ACPI `PCI0._UID = 1`（DSDT `Name (_UID, One)`），macOS `AppleACPIPlatformExpert` 构造 canonical path 时按 `_UID` 匹配，而此前 `DeviceProperties` 使用 `PciRoot(0x0)`，所以 OpenCore `/efi/device-properties` 里虽有 EDID blob，`VGA@0`/`PhxAMDFB` 都读不到。2026-12-25 20:16 已将 `src/oc/config.plist`、`EFI/OC/config.plist`、`~/gpu/config/config.daily.plist` 与 `/Volumes/ESP/EFI/OC/config.plist` 的 key 改为 `PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0)`；四份均经 `plutil -lint` 与 OpenCore 1.0.8 `ocvalidate`（`No issues found`），ESP 除该 key 外与改前一致（SMBIOS 字段未变）。备份：`~/gpu/backups/pre-edid-root1-20261225-201639/`（ESP 改前）与 `pre-edid-root1-20261225-201651/`（脱敏配置）；**待重启验证** `PhxFBPanelWidthMm=344`、`PhxFBPanelHeightMm=215`、`CGDisplayScreenSize≈344×215 mm` 及真实 ID override `e6f:1615` 生效。
+- **VCN 4.0.2 已启用并加载固件**：从官方 v0.13.0 tarball 安装 `/Library/Application Support/Nullarc/phx-vcn.sh`（SHA256 `98a229c4…`），从 `~/gpu/staging/gpu/fw/vcn_4_0_2.bin` 安装固件（SHA256 `5633a521…`）；本机缺少 owner-supplied 的 `phx-vcnstage`，按其 selector 125 ABI 在 `~/gpu/build/vcnstage/phx-vcnstage.cpp` 构建了本地 staging 工具（安装为 `/Library/Application Support/Nullarc/phx-vcnstage`，SHA256 `54977711…`）。`local.nullarc.conf` 与 `~/gpu/config/local.nullarc.conf` 的 `VCN_ENABLE=1`、`VCN_ARENA_SOURCE=1`、`VCN_GPUVM_ENABLE=0`；手动运行 `phx-vcn.sh` 结果 `stage rc=0`、`status=0x00000000 fw_addr=0x8008a10000`、`VCN OK: gate=1 fw_loaded=Yes arena_source=1 gpuvm=0 backing=uma-wb-chunk pool=134217728`；`doctor` 的 `vcn_fw` 为 PASS；备份 `~/gpu/backups/pre-vcn-20261225-202040/`。VT 查询：Metal 初始化后 `avc1/avc3/hvc1/hev1/av01=True`、`vp09=False`；冷进程 `avc1=False`（`/Library/Video/Plug-Ins/PhxVcnVideoDecoder.bundle` 尚未安装，冷启动插件/信任链与 `NMTrustList`/AuxKC 更新留待后续）。`debug.phx_vcn_decodes/encodes` 在真实播放前为 0；`debug.phx_vcn_errors/resets=0`、`phx_hang_kills=0`、`phx_uma_vram_faults=0`、`phxfb_zc_faults=0`。
+- **尚未启用/未验证**：`POWER_TUNE_ENABLE=0`（无 `phx-power-tune.sh`/daemon，`PhxCPPC` 未加载）；`PHX_SDMA_UNHALT=0`/`PHX_GFXOFF=0`；`debug.phxfb_10bit=0`；睡眠/唤醒/S4 未验证。`sudo nullarc-ctl doctor` 当前 `PASS=11 WARN=0 FAIL=1`，唯一 FAIL 是既有的 `boot_args_seal`（startup-config.m2/trial 缺 `sealed_contract.boot_args_sha256`），与本次 VCN/EDID 修改无关。
+
+## 7. 2026-12-25 21:15 更新：软件光标、Power-tune/PhxCPPC 与 VCN GPUVM
+
+- **软件光标临时方案**：`1440×900@120` 缩放模式的硬件光标仍存在 slot-VA 白框 bug，本次不修 `PhxAccel`；已设 `debug.phxfb_hwcursor=0`、创建 `/Users/Shared/gpu/phxhwcursor-off`，并将两份 `local.nullarc.conf` 的 `HWCURSOR_ENABLE` 设为 0。当前桌面使用软件光标，白框消失；硬件光标修复留待后续。
+- **PhxCPPC 1.0.4**：用 `~/gpu/MacKernelSDK` 构建，CDHash `f8c69f6e14528ee41490c69eaa131a7cb4c937de`，已安装到仓库 `EFI/OC/Kexts/PhxCPPC.kext`、ESP `/Volumes/ESP/EFI/OC/Kexts/PhxCPPC.kext`，并加入四份 daily 配置的 `Kernel → Add`（紧跟 `SMCPhxSensor.kext`，MinKernel 25.0.0）；`plutil -lint`、`ocvalidate` 通过，ESP SMBIOS 未变。`tools/build_efi.py` 的仓库固定 kext 列表已加入 `PhxCPPC.kext`。
+- **power-tune 资产**：安装 `/Library/Application Support/Nullarc/phx-power-tune.sh`（SHA256 `5ef7690f…`）与 `/Library/Preferences/local.nullarc.phx-power-tune.conf`，配置 `PM_CG=1`、`PM_MODE=1`、`CPPC_ENABLE=1`、`CPPC_MAX=160`、`CPPC_EPP=160`、`PHX_SDMA_UNHALT=0`、`PHX_GFXOFF=0`、`PMF_WATCH=1`、`PMF_WATCH_WRITE=0`、`DYTC_BOOT_MODE=keep`；`local.nullarc.conf` 与 `~/gpu/config/local.nullarc.conf` 设 `POWER_TUNE_ENABLE=1`，由统一 `local.nullarc.boot` phase 2 执行（不额外安装旧 LaunchDaemon）。dry-run 显示将写入 `phx_pm_cg=1`、`phx_pm_mode=1`、`phx_cppc_max=160`、`phx_cppc_epp=160`；**待重启验证**。
+- **VCN 动态 GPUVM**：两份 `local.nullarc.conf` 设 `VCN_GPUVM_ENABLE=1`；**待重启验证** `debug.phx_vcn_gpuvm=1`、`phx-vcn-gpuvm=Yes`、`phx-vcn-gpuvm-faults=0` 及 VCN probe。
+- **保持不启用**：10-bit SDR（`debug.phxfb_10bit=0`，不设 `phxfb-10bit`）、GFXOFF（`PHX_GFXOFF=0`）、SDMA0 unhalt（`PHX_SDMA_UNHALT=0`）、睡眠/S4。备份：`~/gpu/backups/pre-powertune-vcngpuvm-20261225-211417/`（ESP 配置/kext、AuxKC、power-tune/Nullarc 配置）；`~/gpu/build/phxcppc/PhxCPPC.kext` 为构建产物。

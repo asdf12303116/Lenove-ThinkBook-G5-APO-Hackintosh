@@ -20,6 +20,7 @@ OC = EFI / "OC"
 PRESERVED_KEXTS = (
     "NMTrust.kext",
     "PhxBringup.kext",
+    "PhxCPPC.kext",
     "SMCPhxSensor.kext",
     "AirportMtkWlan.kext",
 )

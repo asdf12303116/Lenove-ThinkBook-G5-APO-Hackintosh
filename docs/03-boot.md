@@ -18,7 +18,7 @@
 | 当前桌面 | macOS 26.7.5 (25G450), Darwin 25.6.0 | 实机已安装系统版本 |
 | SMBIOS | `MacBookPro16,1` | `ProcessorType=3841`，`SpoofVendor=true`，`CustomSMBIOSGuid=true`；仓库模板为空占位值，由 `personalize.py` 注入 |
 | AMD 内核补丁 | 26.x 条目 | 参考 `AMD-OSX/AMD_Vanilla` 及 XiaoXin 仓库在 `0622d824` 的配置整理；补丁带 `MinKernel`/`MaxKernel` 版本范围 |
-| nullarc | v0.13.0 | `NMTrust.kext`、`PhxBringup.kext`（kKextBuild=36）、`SMCPhxSensor.kext`、PhxGPU/v0.13.0 |
+| nullarc | v0.13.0 | `NMTrust.kext`、`PhxBringup.kext`（kKextBuild=36）、`SMCPhxSensor.kext`、`PhxCPPC.kext`（1.0.4）、PhxGPU/v0.13.0 |
 
 > 同方参考配置使用 macOS 26.7.2（25G332）。AMD 补丁必须与当前 Darwin 版本匹配，macOS 更新后先复核 `Kernel → Patch` 的版本范围和来源。
 
@@ -53,18 +53,19 @@
 | 3 | `PhxBringup.kext` | nullarc v2 Radeon bring-up（MinKernel 25.0.0） |
 | 4 | `VirtualSMC.kext` | 模拟 SMC |
 | 5 | `SMCPhxSensor.kext` | Zen 4 只读传感器插件（MinKernel 25.0.0） |
-| 6 | `AppleMCEReporterDisabler.kext` | 屏蔽 `AppleIntelMCEReporter` |
-| 7 | `ForgedInvariant.kext` | 稳定 AMD TSC |
-| 8 | `RestrictEvents.kext` | CPU 名称与 `sbvmm` 事件处理 |
-| 9 | `VoodooPS2Controller.kext` | PS/2 控制器 |
-| 10 | `…/VoodooPS2Keyboard.kext` | 内置键盘 |
-| 11 | `…/VoodooI2CServices.kext` | I2C 服务 |
-| 12 | `…/VoodooGPIO.kext` | GPIO 中断/引脚 |
-| 13 | `…/VoodooInput.kext` | 输入事件聚合 |
-| 14 | `VoodooI2C.kext` | I2C 总线 |
-| 15 | `VoodooI2CHID.kext` | I2C HID 触摸板 |
-| 16 | `RealtekRTL8111.kext` | RTL8168 有线网卡 |
-| 17 | `AirportMtkWlan.kext` | MediaTek MT7921 Wi-Fi（MinKernel 25.0.0） |
+| 6 | `PhxCPPC.kext` | NullArc CPPC/DYTC 功耗控制（1.0.4，MinKernel 25.0.0） |
+| 7 | `AppleMCEReporterDisabler.kext` | 屏蔽 `AppleIntelMCEReporter` |
+| 8 | `ForgedInvariant.kext` | 稳定 AMD TSC |
+| 9 | `RestrictEvents.kext` | CPU 名称与 `sbvmm` 事件处理 |
+| 10 | `VoodooPS2Controller.kext` | PS/2 控制器 |
+| 11 | `…/VoodooPS2Keyboard.kext` | 内置键盘 |
+| 12 | `…/VoodooI2CServices.kext` | I2C 服务 |
+| 13 | `…/VoodooGPIO.kext` | GPIO 中断/引脚 |
+| 14 | `…/VoodooInput.kext` | 输入事件聚合 |
+| 15 | `VoodooI2C.kext` | I2C 总线 |
+| 16 | `VoodooI2CHID.kext` | I2C HID 触摸板 |
+| 17 | `RealtekRTL8111.kext` | RTL8168 有线网卡 |
+| 18 | `AirportMtkWlan.kext` | MediaTek MT7921 Wi-Fi（MinKernel 25.0.0） |
 
 daily 不再包含 `AMFIPass.kext`、`AirportMtkBtFw.kext`、`AirportMtkBtPatcher.kext`（蓝牙驱动曾触发重启 panic，已禁用并清理）。
 
@@ -92,11 +93,11 @@ daily 不再包含 `AMFIPass.kext`、`AirportMtkBtFw.kext`、`AirportMtkBtPatche
 boot-args = -v keepsyms=1 debug=0x100 revpatch=cpuname,sbvmm ipc_control_port_options=0 bt_pcie_srs=1 bt-transport-override=0 phx780m=1 phx_uma_vram=2
 csr-active-config = 03080000  # 0x803，最小运行时 SIP
 SecureBootModel = Disabled
-DeviceProperties → Add = 空（不使用 device-id 伪装）
+DeviceProperties → Add = PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0) → IODisplayEDID (128-byte edid.bin)
 ```
 
 - 不包含 `amfi=0x80`、`amfi_get_out_of_my_way=0x1`、`-amfipassbeta`、`phxdebug=1`；
-- `DeviceProperties → Add` 保持为空：实测 OpenCore 注入的 `device-id=00190000` 不会覆盖 `IOPCIDevice` 的真实属性（`ioreg` 仍为 `<bf150000>`），该伪装已移除；15bf 改由用户态 NVMTLDriver 按 `phx_hw_profiles` profile 匹配，见 [部署目录](09-deployment.md)；
+- `DeviceProperties → Add` 仅保留真实面板 EDID（`hwinfo/other/edid.bin`，源 SHA256 `d8b84c8c76607ca5…`），不使用 `device-id` 伪装；本机 ACPI `PCI0._UID = 1`，macOS 的 canonical device path 必须用 `PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0)`（`PciRoot(0x0)` 不会被匹配），等待重启验证 `PhxFBPanelWidthMm/HeightMm` 与真实面板 ID `0e6f:1615`；15bf 由用户态 NVMTLDriver 按 `phx_hw_profiles` profile 匹配，见 [部署目录](09-deployment.md)；
 - `NVRAM → Delete` 包含 `boot-args`、`csr-active-config`（以及 `DefaultBackgroundColor`、蓝牙遗留键与 `revpatch`/`revcpuname`/`revcpu`/`rtc-blacklist` 等条目）；
 - NVRAM Add 中保留 `revpatch=sbvmm,cpuname`、`revcpu=1` 与 CPU 名称 `AMD Ryzen 7 7840H with Radeon 780M Graphics`；
 - `UEFI → Output → ProvideConsoleGop=true` 提供早期固件 GOP 显示。
