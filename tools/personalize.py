@@ -21,11 +21,10 @@ MODEL = "MacBookPro16,1"
 
 
 def find_macserial() -> Path:
+    suffix = "" if sys.platform == "darwin" else ".linux"
     cands = [
-        ROOT / ".cache/tools/macserial.linux",
-        ROOT / ".cache/tools/macserial",
-        ROOT / ".cache/deps/opencore/Utilities/macserial/macserial.linux",
-        ROOT / ".cache/deps/opencore/Utilities/macserial/macserial",
+        ROOT / ".cache/tools" / f"macserial{suffix}",
+        ROOT / ".cache/deps/opencore/Utilities/macserial" / f"macserial{suffix}",
     ]
     for p in cands:
         if p.is_file():
@@ -35,11 +34,10 @@ def find_macserial() -> Path:
 
 
 def find_ocvalidate() -> Path | None:
+    suffix = "" if sys.platform == "darwin" else ".linux"
     for p in [
-        ROOT / ".cache/tools/ocvalidate.linux",
-        ROOT / ".cache/tools/ocvalidate",
-        ROOT / ".cache/deps/opencore/Utilities/ocvalidate/ocvalidate.linux",
-        ROOT / ".cache/deps/opencore/Utilities/ocvalidate/ocvalidate",
+        ROOT / ".cache/tools" / f"ocvalidate{suffix}",
+        ROOT / ".cache/deps/opencore/Utilities/ocvalidate" / f"ocvalidate{suffix}",
     ]:
         if p.is_file():
             os.chmod(p, 0o755)
@@ -61,15 +59,31 @@ def generate_identity() -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--keep", action="store_true", help="保留 build/EFI 中已有的个人配置，不重新生成")
+    ap.add_argument("--profile", choices=("daily", "recovery"), default="daily",
+                    help="EFI profile: daily (installed ESP, strict AMFI + nullarc) or recovery (Ventoy/USB base)")
     args = ap.parse_args()
 
-    cfg_path = TARGET / "OC" / "config.plist"
+    target = BUILD / ("EFI" if args.profile == "daily" else "EFI-recovery")
+    cfg_path = target / "OC" / "config.plist"
     if args.keep and cfg_path.exists():
         print(f"保留已有个人配置: {cfg_path.relative_to(ROOT)}")
     else:
-        if TARGET.exists():
-            shutil.rmtree(TARGET)
-        shutil.copytree(TEMPLATE, TARGET, symlinks=True)
+        if target.exists():
+            shutil.rmtree(target)
+        shutil.copytree(TEMPLATE, target, symlinks=True)
+        if args.profile == "recovery":
+            shutil.copy2(ROOT / "src/oc/config.recovery.plist", cfg_path)
+            recovery_cfg = plistlib.loads(cfg_path.read_bytes())
+            needed = {item["BundlePath"].split("/", 1)[0] for item in recovery_cfg["Kernel"]["Add"]
+                      if item.get("Enabled")}
+            kdir = target / "OC" / "Kexts"
+            for p in sorted(kdir.iterdir()):
+                if p.is_dir() and p.name.endswith(".kext") and p.name not in needed:
+                    shutil.rmtree(p)
+            amfipass = ROOT / ".cache/deps/amfipass/AMFIPass.kext"
+            if not amfipass.is_dir():
+                raise SystemExit("Recovery profile 需要 AMFIPass.kext，请先运行: python3 tools/fetch_deps.py")
+            shutil.copytree(amfipass, kdir / "AMFIPass.kext", symlinks=True)
         cfg = plistlib.loads(cfg_path.read_bytes())
         ident = generate_identity()
         g = cfg["PlatformInfo"]["Generic"]
@@ -79,8 +93,9 @@ def main() -> int:
         g["SystemUUID"] = ident["uuid"]
         g["ROM"] = ident["rom"]
         cfg_path.write_bytes(plistlib.dumps(cfg, sort_keys=False))
-        (BUILD / "SMBIOS.txt").write_text(
-            f"Model: {MODEL}\nSerial: {ident['serial']}\nMLB: {ident['mlb']}\n"
+        smbios_name = "SMBIOS.txt" if args.profile == "daily" else "SMBIOS-recovery.txt"
+        (BUILD / smbios_name).write_text(
+            f"Profile: {args.profile}\nModel: {MODEL}\nSerial: {ident['serial']}\nMLB: {ident['mlb']}\n"
             f"UUID: {ident['uuid']}\nROM: {ident['rom'].hex()}\n"
         )
         print(f"已生成新的 SMBIOS 并写入 {cfg_path.relative_to(ROOT)}")
@@ -96,7 +111,7 @@ def main() -> int:
         if res.returncode != 0:
             sys.stderr.write(res.stderr)
             return res.returncode
-    print(f"可写入 U 盘的 EFI 位于: {TARGET.relative_to(ROOT)}")
+    print(f"可写入 U 盘的 EFI 位于: {target.relative_to(ROOT)}")
     print("注意: build/ 含个人 SMBIOS，已被 .gitignore 忽略，不要提交或公开分享。")
     return 0
 

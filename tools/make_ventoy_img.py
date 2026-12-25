@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """生成 Ventoy 用的 GPT FAT16 ESP 磁盘镜像。
 
-只打包 build/EFI，输出 build/OpenCore-EFI.img（espack，额外 128 MiB）。
+默认打包 build/EFI-recovery（Recovery profile），也可用 --profile daily 打包 build/EFI，
+输出 build/OpenCore-EFI.img（espack，额外 128 MiB）。
 Recovery 留在 Ventoy 的 exFAT 数据分区，由 OpenCore 的 ExFatDxe.efi 读取。
 """
 
@@ -44,12 +45,15 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--extra-mb", type=int, default=128, help="额外预留空间（默认 128 MiB）")
     ap.add_argument("--label", default="OCEFI", help="ESP 分区卷标")
+    ap.add_argument("--profile", choices=("daily", "recovery"), default="recovery",
+                    help="EFI profile: recovery（默认，Ventoy/Recovery）或 daily（内置 ESP）")
     ap.add_argument("--output", default=None, help="输出镜像路径（默认 build/OpenCore-EFI.img）")
     args = ap.parse_args()
 
-    efi = BUILD / "EFI"
+    efi = BUILD / ("EFI" if args.profile == "daily" else "EFI-recovery")
     if not (efi / "OC/OpenCore.efi").is_file():
-        raise SystemExit("缺少 build/EFI，请先运行: python3 tools/personalize.py")
+        cmd_hint = "python3 tools/personalize.py" + ("" if args.profile == "daily" else " --profile recovery")
+        raise SystemExit(f"缺少 build/{efi.name}，请先运行: {cmd_hint}")
 
     out = Path(args.output) if args.output else BUILD / "OpenCore-EFI.img"
     if not out.is_absolute():

@@ -7,12 +7,22 @@ import plistlib
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEPS = ROOT / ".cache" / "deps"
 EFI = ROOT / "EFI"
 OC = EFI / "OC"
+
+# Repo-pinned daily-profile kexts. They are tracked under EFI/OC/Kexts because their upstream
+# release assets are not fetched by fetch_deps.py; preserve them across a template rebuild.
+PRESERVED_KEXTS = (
+    "NMTrust.kext",
+    "PhxBringup.kext",
+    "SMCPhxSensor.kext",
+    "AirportMtkWlan.kext",
+)
 
 
 def copy_kext(src: Path, dst_root: Path) -> None:
@@ -28,12 +38,24 @@ def main() -> int:
     if not (DEPS / "opencore" / ".complete").exists():
         raise SystemExit("缺少上游依赖，请先运行: python3 tools/fetch_deps.py")
 
+    # 保存仓库固定的日常 profile kext（不随 deps 重新生成）
+    preserved_tmp = tempfile.TemporaryDirectory(prefix="nullarc-kexts-")
+    preserved_root = Path(preserved_tmp.name)
+    for name in PRESERVED_KEXTS:
+        src = EFI / "OC" / "Kexts" / name
+        if not src.is_dir():
+            raise SystemExit(f"缺少仓库固定的 kext: EFI/OC/Kexts/{name}")
+        shutil.copytree(src, preserved_root / name, symlinks=True)
+
     # 清理生成目录（保留由 build-acpi 生成的内容稍后重建）
     for sub in ["BOOT", "OC/Drivers", "OC/Tools", "OC/Kexts", "OC/Resources"]:
         target = EFI / sub
         if target.exists():
             shutil.rmtree(target)
         target.mkdir(parents=True, exist_ok=True)
+    for name in PRESERVED_KEXTS:
+        shutil.copytree(preserved_root / name, EFI / "OC" / "Kexts" / name, symlinks=True)
+    preserved_tmp.cleanup()
 
     oc = DEPS / "opencore"
     shutil.copy2(oc / "X64/EFI/BOOT/BOOTx64.efi", EFI / "BOOT/BOOTx64.efi")
@@ -51,7 +73,6 @@ def main() -> int:
 
     kexts = [
         (DEPS / "lilu" / "Lilu.kext", "Lilu.kext"),
-        (DEPS / "amfipass" / "AMFIPass.kext", "AMFIPass.kext"),
         (DEPS / "virtualsmc" / "Kexts/VirtualSMC.kext", "VirtualSMC.kext"),
         (DEPS / "forgedinvariant" / "ForgedInvariant.kext", "ForgedInvariant.kext"),
         (DEPS / "restrictevents" / "RestrictEvents.kext", "RestrictEvents.kext"),
