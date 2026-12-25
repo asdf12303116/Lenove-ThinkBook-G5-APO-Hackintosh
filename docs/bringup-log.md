@@ -184,3 +184,10 @@ NoI2C 实测照片里没有 VoodooI2C、VoodooGPIO 或 SYNA2BA6 初始化，PS/2
 - 构建 `PhxCPPC.kext` 1.0.4（MacKernelSDK 固定 `3f750085…`，CDHash `f8c69f6e14528ee41490c69eaa131a7cb4c937de`），安装到仓库 `EFI/OC/Kexts/` 与 ESP `/Volumes/ESP/EFI/OC/Kexts/`，并在 `src/oc/config.plist`、`EFI/OC/config.plist`、`~/gpu/config/config.daily.plist`、ESP 配置的 `Kernel → Add` 加入条目（紧跟 `SMCPhxSensor.kext`，MinKernel 25.0.0）；`ocvalidate`/`plutil` 通过，ESP SMBIOS 未变；`tools/build_efi.py` 保留列表同步加入。
 - 安装 `/Library/Application Support/Nullarc/phx-power-tune.sh`（SHA256 `5ef7690f…`）与 `/Library/Preferences/local.nullarc.phx-power-tune.conf`，设置 `PM_CG=1`、`PM_MODE=1`、`CPPC_MAX=160`、`CPPC_EPP=160`、`PHX_SDMA_UNHALT=0`、`PHX_GFXOFF=0`、`PMF_WATCH=1`、`PMF_WATCH_WRITE=0`；两份 `local.nullarc.conf` 设 `POWER_TUNE_ENABLE=1` 与 `VCN_GPUVM_ENABLE=1`；dry-run 通过。备份：`~/gpu/backups/pre-powertune-vcngpuvm-20261225-211417/`。
 - 保持关闭：10-bit SDR（`debug.phxfb_10bit=0`，不设 `phxfb-10bit`）、GFXOFF、SDMA0 unhalt、睡眠/S4。待重启验证 `PhxCPPC` 加载、`debug.phx_cppc_*` 出现、`debug.phx_pm_mode=1`/`pm_cg=1` 以及 `debug.phx_vcn_gpuvm=1`。
+
+## 2026-12-25 21:26 电池与 SimpleHDA 声卡准备
+
+- 电池：使用 VirtualSMC 1.3.8 自带 `SMCBatteryManager.kext`，新增固定 `ECEnabler.kext` 1.0.6（`versions.lock.json` 新增 `simplehda`/`ecenabler`，`fetch_deps.py` 14 项校验通过）；仓库与 ESP 的 `EFI/OC/Kexts` 均已复制，`tools/build_efi.py` 保留列表加入三项新 kext。
+- 声卡：采用 `SimpleHDA.kext` 1.0.3（`SimpleHDA-Tahoe-v1.0.3-RELEASE.zip` SHA256 `b7876d9d…`，无需外置 AppleALC/VoodooHDA），当前已有 `DisableLinkeditJettison=true`、Lilu 1.7.2 ≥ 1.7.1；AZAL（`PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x6)`）注入 `layout-id=11`。
+- 四份 daily 配置（`src/oc/config.plist`、`EFI/OC/config.plist`、`~/gpu/config/config.daily.plist`、ESP）均通过 `plutil -lint` 与 `ocvalidate`，顺序为 `Lilu → NMTrust → SimpleHDA → PhxBringup → VirtualSMC → SMCBatteryManager → ECEnabler → SMCPhxSensor → PhxCPPC`；ESP SMBIOS 未变。备份：`~/gpu/backups/pre-battery-simplehda-20261225-212557/`。
+- 待重启验证电池与声卡；若 layout 11 无声，依次试 18/86/96/97/99/100/101，再考虑 `-shdavd` 通用后端或可选 HAL；同时验证此前 pending 的 `PhxCPPC`/power-tune/VCN GPUVM。

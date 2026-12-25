@@ -22,6 +22,9 @@ PRESERVED_KEXTS = (
     "PhxBringup.kext",
     "PhxCPPC.kext",
     "SMCPhxSensor.kext",
+    "SimpleHDA.kext",
+    "SMCBatteryManager.kext",
+    "ECEnabler.kext",
     "AirportMtkWlan.kext",
 )
 

@@ -50,22 +50,25 @@
 | --- | --- | --- |
 | 1 | `Lilu.kext` | 内核补丁框架 |
 | 2 | `NMTrust.kext` | nullarc 严格 AMFI 插件（必须紧跟 Lilu） |
-| 3 | `PhxBringup.kext` | nullarc v2 Radeon bring-up（MinKernel 25.0.0） |
-| 4 | `VirtualSMC.kext` | 模拟 SMC |
-| 5 | `SMCPhxSensor.kext` | Zen 4 只读传感器插件（MinKernel 25.0.0） |
-| 6 | `PhxCPPC.kext` | NullArc CPPC/DYTC 功耗控制（1.0.4，MinKernel 25.0.0） |
-| 7 | `AppleMCEReporterDisabler.kext` | 屏蔽 `AppleIntelMCEReporter` |
-| 8 | `ForgedInvariant.kext` | 稳定 AMD TSC |
-| 9 | `RestrictEvents.kext` | CPU 名称与 `sbvmm` 事件处理 |
-| 10 | `VoodooPS2Controller.kext` | PS/2 控制器 |
-| 11 | `…/VoodooPS2Keyboard.kext` | 内置键盘 |
-| 12 | `…/VoodooI2CServices.kext` | I2C 服务 |
-| 13 | `…/VoodooGPIO.kext` | GPIO 中断/引脚 |
-| 14 | `…/VoodooInput.kext` | 输入事件聚合 |
-| 15 | `VoodooI2C.kext` | I2C 总线 |
-| 16 | `VoodooI2CHID.kext` | I2C HID 触摸板 |
-| 17 | `RealtekRTL8111.kext` | RTL8168 有线网卡 |
-| 18 | `AirportMtkWlan.kext` | MediaTek MT7921 Wi-Fi（MinKernel 25.0.0） |
+| 3 | `SimpleHDA.kext` | macOS Tahoe+ HDA 音频（1.0.3，恢复 AppleHDA；位于 Lilu 之后） |
+| 4 | `PhxBringup.kext` | nullarc v2 Radeon bring-up（MinKernel 25.0.0） |
+| 5 | `VirtualSMC.kext` | 模拟 SMC |
+| 6 | `SMCBatteryManager.kext` | VirtualSMC 电池管理插件（1.3.8） |
+| 7 | `ECEnabler.kext` | EC 多字节字段支持（1.0.6） |
+| 8 | `SMCPhxSensor.kext` | Zen 4 只读传感器插件（MinKernel 25.0.0） |
+| 9 | `PhxCPPC.kext` | NullArc CPPC/DYTC 功耗控制（1.0.4，MinKernel 25.0.0） |
+| 10 | `AppleMCEReporterDisabler.kext` | 屏蔽 `AppleIntelMCEReporter` |
+| 11 | `ForgedInvariant.kext` | 稳定 AMD TSC |
+| 12 | `RestrictEvents.kext` | CPU 名称与 `sbvmm` 事件处理 |
+| 13 | `VoodooPS2Controller.kext` | PS/2 控制器 |
+| 14 | `…/VoodooPS2Keyboard.kext` | 内置键盘 |
+| 15 | `…/VoodooI2CServices.kext` | I2C 服务 |
+| 16 | `…/VoodooGPIO.kext` | GPIO 中断/引脚 |
+| 17 | `…/VoodooInput.kext` | 输入事件聚合 |
+| 18 | `VoodooI2C.kext` | I2C 总线 |
+| 19 | `VoodooI2CHID.kext` | I2C HID 触摸板 |
+| 20 | `RealtekRTL8111.kext` | RTL8168 有线网卡 |
+| 21 | `AirportMtkWlan.kext` | MediaTek MT7921 Wi-Fi（MinKernel 25.0.0） |
 
 daily 不再包含 `AMFIPass.kext`、`AirportMtkBtFw.kext`、`AirportMtkBtPatcher.kext`（蓝牙驱动曾触发重启 panic，已禁用并清理）。
 

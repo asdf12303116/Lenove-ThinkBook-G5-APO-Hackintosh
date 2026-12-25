@@ -73,6 +73,18 @@
       "version": "1.1.6",
       "url": "https://github.com/acidanthera/RestrictEvents/releases/download/1.1.6/RestrictEvents-1.1.6-RELEASE.zip",
       "sha256": "98170dfae195ddd28b5d95e3f040125a13ca783bcb9bd1e5b8c588e217b14ee6"
+    },
+    "simplehda": {
+      "version": "1.0.3",
+      "url": "https://github.com/laobamac/SimpleHDA/releases/download/v1.0.3/SimpleHDA-Tahoe-v1.0.3-RELEASE.zip",
+      "sha256": "b7876d9dc18da056d9dd9467fc4a2efc6bc8b64daeccf6a023770096c0a8dc3e",
+      "note": "macOS Tahoe+ HDA 音频驱动（恢复 AppleHDA，内置 AppleALC 配置与通用后端；要求 DisableLinkeditJettison=true 和 Lilu >= 1.7.1）"
+    },
+    "ecenabler": {
+      "version": "1.0.6",
+      "url": "https://github.com/averycblack/ECEnabler/releases/download/1.0.6/ECEnabler-1.0.6-RELEASE.zip",
+      "sha256": "e21149519856308c6c4c06e0917aef9e3423ff3e23b6ea77989099f4f2cf0f0a",
+      "note": "允许 macOS 读取跨字节 EC 字段，用于 ThinkBook EC0 16 位电池字段"
     }
   }
 }
