@@ -83,9 +83,9 @@
 
 ## 3. 日志收集
 
-- `-v keepsyms=1 debug=0x100` 保留屏幕输出；
-- OpenCore 的 `Target=67` 会把日志写入 U 盘 EFI 分区根目录（`opencore-*.txt`）；
-- `SysReport=true` 会把 ACPI/系统报告写入 EFI 分区，仅用于本地排查；
+- daily 配置已关闭 `-v keepsyms=1 debug=0x100`、`Target=67`、`AppleDebug=true` 与 `SysReport=true`；需要临时屏幕输出时，在 Picker 中选择 macOS 条目前点按或按住 `Cmd+V`（`PollAppleHotKeys=true`），或临时恢复上述 boot-args / 调试开关；
+- 排查启动故障优先使用调试 U 盘 EFI；OpenCore `Target=67` 会把日志写入 EFI 分区根目录（`opencore-*.txt`），`SysReport=true` 会把 ACPI/系统报告写入 EFI 分区，均仅用于本地排查；
+- OpenCore 1.0.8 RELEASE 不输出自身 `OC:` 调试日志；需要逐驱动阶段耗时请使用 DEBUG 版 OpenCore（仅调试 U 盘）；
 - 用手机拍照记录卡住的位置和最后几行；
 - **日志可能包含 SMBIOS、路径等信息，不要提交到仓库。**
 

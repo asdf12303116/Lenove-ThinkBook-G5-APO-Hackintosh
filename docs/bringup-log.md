@@ -213,3 +213,10 @@ NoI2C 实测照片里没有 VoodooI2C、VoodooGPIO 或 SYNA2BA6 初始化，PS/2
 - 手动 `sudo launchctl kickstart -k system/com.apple.WindowServer` 后恢复：`online_count=1`、`1440x900 @120Hz`、WindowServer PID 2738；`phxfb_zc_faults=0`。
 - 已加固：`phx-m2-rearm.sh` 增加在线显示数与 `debug.phxfb_zc_flips>0` 校验（不满足不写 `phxfb-boot=1`）；`nullarc-boot-orchestrator.sh` phase 1b 在 v2 启动后检测到 online=0 自动 kickstart WindowServer，最多等 20 秒，仍失败且 PhxAMDFB 存在时清除 `phxfb-boot`。均通过 `bash -n`；rearm dry-run 通过（online=1 zc_flips=1）；备份 `~/gpu/backups/pre-display-recovery-20261225-224858/`。待下次重启验证。
 - 22:51 重启后复核：`online_count=1`、`1440x900@120Hz`，orchestrator `display: online displays=1`，未再黑屏；但静止桌面在 15s 内 `zc_flips=0`，rearm 误报 `zc_flips=0->0` 而未写 `phxfb-boot=1`。22:55 修正 rearm：仅要求 `online>=1`，`zc_flips` 只做信息记录；三处副本同步，备份 `~/gpu/backups/pre-rearm-online-only-20261225-225532/`；实机 root 运行 rearm 输出 `M2 REARM OK: phxfb-boot=1 committed (... zc_flips=0 online=1)`，`nvram phxfb-boot=1` 已恢复。
+
+## 2026-12-25 23:17 关闭日常启动日志/调试开销并启用 Cmd+V 临时 verbose
+
+- 依据 `bootlog/boot.log`：内核启动到登录界面约 24s，最大项为 WindowServer 等待 PhxFB/PhxAMDFB/NMXAccel 与 M2 arming 约 10.5s；OpenCore 阶段的 10s Picker 等待与调试日志/报告写入不在内核 boot.log 内，但属于可关闭开销。
+- 四份 daily 配置（`src/oc/config.plist`、`EFI/OC/config.plist`、`~/gpu/config/config.daily.plist`、ESP `/Volumes/ESP/EFI/OC/config.plist`）统一修改：`Misc → Boot → PollAppleHotKeys=true`、`TakeoffDelay=10000`、`Timeout=2`；`Misc → Debug → Target=0`、`AppleDebug=false`、`SysReport=false`（保留 `ApplePanic=true`、`DisableWatchDog=true`）；daily boot-args 去掉 `-v keepsyms=1 debug=0x100`，保留 `wujiexhci=1` 和全部功能参数。
+- Recovery 模板与 ESP SMBIOS 未改动；备份：`~/gpu/backups/pre-bootlog-cleanup-20261225-231727/`（整份 ESP 与 `config.daily.plist`）。四份配置均通过 `plutil -lint` 与 `ocvalidate`；`docs/03-boot.md`、`docs/05-testing.md`、`docs/09-deployment.md` 已同步。
+- 待重启验证：`nvram boot-args` 无 `-v keepsyms=1 debug=0x100`；Picker 约 2s 后进入默认启动项；在 Picker 选择 macOS 前点按/按住 `Cmd+V` 可临时进入 verbose；系统启动到登录界面及应用正常。

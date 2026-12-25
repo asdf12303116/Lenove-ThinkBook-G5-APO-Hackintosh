@@ -34,7 +34,7 @@
 | nullarc kexts | `NMTrust`（紧跟 Lilu）、`PhxBringup`（MinKernel 25.0.0）、`SMCPhxSensor`、`PhxCPPC`（1.0.4，MinKernel 25.0.0） | 无 |
 | Wi-Fi | `AirportMtkWlan.kext` 启用 | 无 |
 | 蓝牙 MTK | `AirportMtkBtPatcher`/`AirportMtkBtFw` 已从配置与 Kexts 移除 | 无 |
-| boot-args | `-v keepsyms=1 debug=0x100 revpatch=cpuname,sbvmm ipc_control_port_options=0 bt_pcie_srs=1 bt-transport-override=0 phx780m=1 phx_uma_vram=2` | Recovery 旧参数 |
+| boot-args | `revpatch=cpuname,sbvmm ipc_control_port_options=0 bt_pcie_srs=1 bt-transport-override=0 phx780m=1 phx_uma_vram=2 phxfbhires phxfbhidpitrial=1 wujiexhci=1` | Recovery 旧参数 |
 | DeviceProperties | `PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0) → IODisplayEDID`（128 字节 EDID；不使用 device-id 伪装） | 空 |
 
 ## 3. 2026-12-25 ESP 清理记录

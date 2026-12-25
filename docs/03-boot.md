@@ -93,13 +93,13 @@ daily 不再包含 `AMFIPass.kext`、`AirportMtkBtFw.kext`、`AirportMtkBtPatche
 ### daily
 
 ```text
-boot-args = -v keepsyms=1 debug=0x100 revpatch=cpuname,sbvmm ipc_control_port_options=0 bt_pcie_srs=1 bt-transport-override=0 phx780m=1 phx_uma_vram=2
+boot-args = revpatch=cpuname,sbvmm ipc_control_port_options=0 bt_pcie_srs=1 bt-transport-override=0 phx780m=1 phx_uma_vram=2 phxfbhires phxfbhidpitrial=1 wujiexhci=1
 csr-active-config = 03080000  # 0x803，最小运行时 SIP
 SecureBootModel = Disabled
 DeviceProperties → Add = PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0) → IODisplayEDID (128-byte edid.bin)
 ```
 
-- 不包含 `amfi=0x80`、`amfi_get_out_of_my_way=0x1`、`-amfipassbeta`、`phxdebug=1`；
+- 不包含 `amfi=0x80`、`amfi_get_out_of_my_way=0x1`、`-amfipassbeta`、`phxdebug=1`；日常不再带 `-v keepsyms=1 debug=0x100`，需要临时 verbose 时在 Picker 中用 `Cmd+V`（`PollAppleHotKeys=true`）或临时改 boot-args；
 - `DeviceProperties → Add` 仅保留真实面板 EDID（`hwinfo/other/edid.bin`，源 SHA256 `d8b84c8c76607ca5…`），不使用 `device-id` 伪装；本机 ACPI `PCI0._UID = 1`，macOS 的 canonical device path 必须用 `PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0)`（`PciRoot(0x0)` 不会被匹配），等待重启验证 `PhxFBPanelWidthMm/HeightMm` 与真实面板 ID `0e6f:1615`；15bf 由用户态 NVMTLDriver 按 `phx_hw_profiles` profile 匹配，见 [部署目录](09-deployment.md)；
 - `NVRAM → Delete` 包含 `boot-args`、`csr-active-config`（以及 `DefaultBackgroundColor`、蓝牙遗留键与 `revpatch`/`revcpuname`/`revcpu`/`rtc-blacklist` 等条目）；
 - NVRAM Add 中保留 `revpatch=sbvmm,cpuname`、`revcpu=1` 与 CPU 名称 `AMD Ryzen 7 7840H with Radeon 780M Graphics`；
@@ -112,11 +112,13 @@ DeviceProperties → Add = PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0) → IODisplayE
 ## 7. Picker 与调试
 
 - `PickerMode=External`，使用 OpenCanopy 图形化界面，主题 `Acidanthera\Chardonnay`；
-- `PickerAttributes=17`，`ShowPicker=true`，`HideAuxiliary=false`，`Timeout=10`；
+- `PickerAttributes=17`，`ShowPicker=true`，`HideAuxiliary=false`，`Timeout=2`；
+- `PollAppleHotKeys=true`，`TakeoffDelay=10000`（10ms）：在 Picker 中选择 macOS 条目前点按或按住 `Cmd+V` 可临时进入 verbose，另支持 `Cmd+S` 单用户、`Cmd+R` Recovery、`Shift+Enter` 安全模式；
 - 主题资源位于 `EFI/OC/Resources/Font` 和 `EFI/OC/Resources/Image/Acidanthera/Chardonnay`；
 - `ScanPolicy=0`，允许扫描 USB 上的 Recovery；
-- `Misc → Debug`：`Target=67`、`SysReport=true`、`AppleDebug=true`、`ApplePanic=true`；
-- 日志会写入 EFI 分区根目录并可能包含机器标识，只保存在本地 U 盘，不提交。
+- `Misc → Debug`：`Target=0`、`SysReport=false`、`AppleDebug=false`、`ApplePanic=true`、`DisableWatchDog=true`；日常启动不写 OpenCore/boot.efi 日志、不导出 SysReport；
+- 需要深入排查时优先从调试 U 盘 EFI 启动，并临时开启 `-v keepsyms=1 debug=0x100`、`Target=67`、`AppleDebug=true`、`SysReport=true`；OpenCore 1.0.8 RELEASE 不输出自身 `OC:` 调试日志，需要观察各驱动阶段耗时应使用 DEBUG 构建；
+- 日志/SysReport 可能包含机器标识，只保存在本地，不提交。
 
 ## 8. 安全边界
 
