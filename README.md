@@ -4,7 +4,7 @@
 
 **macOS 已完成安装和初始化，已从内置硬盘 EFI 独立启动进入桌面。** 三张 SSDT 配置在 Recovery 下验证键盘、触摸板和有线网络。机器当前 EFI 加入 AirportMtkWlan 2.4.7，Wi-Fi 接口 `en1` 活动并作为默认路由。该 Kext 尚未加入仓库基线模板。首次进入初始化向导时输入暂时无响应，重启后恢复。[实机记录](docs/bringup-log.md)
 
-桌面实测内屏为 2560×1600，有线网络以千兆全双工连接。内置 EFI 的 nullarc v0.13.0 PhxBringup/NMTrust 及 Ryzen 7 7840H 名称覆盖已通过重启验证，780M 识别为 4 GB。PhxAccel、NMTrustList 和 Metal 组件已安装并进入 AuxKC，待重启加载验证。[实机记录](docs/bringup-log.md) · [nullarc 部署状态](docs/07-nullarc.md)
+桌面实测内屏为 2560×1600，有线网络以千兆全双工连接。内置 EFI 的 nullarc v0.13.0 PhxBringup/NMTrust 及 Ryzen 7 7840H 名称覆盖已通过重启验证，780M 识别为 4 GB。系统侧 PhxAccel、NMTrustList 和 Metal 组件已安装并进入 AuxKC，但本次重启后 PhxAccel 未加载，仍由固件 framebuffer 显示；V2 startup/claim 尚未配置。[实机记录](docs/bringup-log.md) · [nullarc 部署状态](docs/07-nullarc.md)
 
 ## 当前配置
 
@@ -15,7 +15,7 @@
 | 已安装系统 | macOS Tahoe 26.7.5 (25G450)，Darwin 25.6.0 |
 | SMBIOS | MacBookPro16,1（模板中为空，构建时本地生成） |
 | CPU | AMD Ryzen 7 7840H（8C/16T，Zen 4） |
-| GPU | Radeon 780M `1002:15BF`，本阶段**不加载** nullarc 内核驱动 |
+| GPU | Radeon 780M `1002:15BF`，PhxBringup 已加载；PhxAccel 已安装但重启后未 attach |
 | 输入 | 内置 PS/2 键盘、`PNP0C50` I2C HID 触摸板、USB 键鼠 |
 | 网络 | Realtek RTL8168 有线网卡可用；MT7921 通过 AirportMtkWlan 2.4.7 提供活动的 Wi-Fi 接口 `en1` |
 | 存储 | 不加载 NVMeFix，使用原生 `IONVMeFamily`；不修改内置盘 EFI |

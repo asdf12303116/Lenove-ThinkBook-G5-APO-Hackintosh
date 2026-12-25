@@ -1,8 +1,8 @@
 # Radeon 780M 桌面部署与 nullarc 核验
 
-三张 SSDT 的 EFI 已安装到内置 ESP，并成功从内置硬盘进入桌面。nullarc v0.13.0 的 EFI 侧和系统侧组件均已安装，系统侧组件待重启加载验证。继续保留 Ventoy 镜像作为回退，沿用现有 SMBIOS 与 BIOS 默认 4 GB UMA。
+三张 SSDT 的 EFI 已安装到内置 ESP，并成功从内置硬盘进入桌面。nullarc v0.13.0 的 EFI 侧和系统侧组件均已安装，系统侧组件完成一次重启检查。PhxBringup/NMTrust 正常加载，PhxAccel 尚未加载；V2 startup/claim 启动项未部署。继续保留 Ventoy 镜像作为回退，沿用现有 SMBIOS 与 BIOS 默认 4 GB UMA。
 
-当前内置 EFI 的 v0.13.0 试验配置已从内置盘重启验证。CPU 名称正确显示为 Ryzen 7 7840H，NMTrust 与 PhxBringup 已加载，PhxBringup 报告 build 36 / stage V2；780M 显示为 4 GB。AirportMtkWlan 保持可用，默认路由仍走 `en1`。系统侧 PhxAccel、NMTrustList 和 Metal 用户态组件已安装，待重启加载验证。
+当前内置 EFI 的 v0.13.0 试验配置已从内置盘重启验证。CPU 名称正确显示为 Ryzen 7 7840H，NMTrust 与 PhxBringup 已加载，PhxBringup 报告 build 36 / stage V2；780M 显示为 4 GB。AirportMtkWlan 保持可用，默认路由仍走 `en1`。2026-12-25 重启后，PhxAccel 仍未加载，`system_profiler` 报告 `Kernel Extension Info: No Kext Loaded`，内屏仍由 `IONDRVFramebuffer` 驱动。GPU 的 `phx-startup` 为 1，只有 service 位；没有 `nmxgpu-claimed`、队列 adoption 或 claim 证据。系统侧 V2 startup 目录与 LaunchDaemon 也尚未安装。
 
 ## 桌面检查
 
@@ -20,7 +20,7 @@ kmutil showloaded | grep -Ei 'Lilu|AMFIPass|NMTrust|PhxBringup|PhxAccel|VoodooPS
 
 ## AgnoyZ/nullarc v0.13.0 核验结果
 
-已核对发布资产 `nullarc-v0.13.0-macos26-x86_64.tar.gz`，SHA256 为 `2edd2c41a21f4ede7ccfa0ce12e14f735661c5622ff5ccec719d6e200b56b60f`。包内 `PhxBringup.kext` 和 `PhxAccel.kext` 的 `IOPCIMatch` 均包含 `0x15bf1002`，匹配本机 Radeon 780M。实际 Metal 加速待实机验证。[发布页](https://github.com/AgnoyZ/nullarc/releases/tag/v0.13.0)
+已核对发布资产 `nullarc-v0.13.0-macos26-x86_64.tar.gz`，SHA256 为 `2edd2c41a21f4ede7ccfa0ce12e14f735661c5622ff5ccec719d6e200b56b60f`。包内 `PhxBringup.kext` 和 `PhxAccel.kext` 的 `IOPCIMatch` 均包含 `0x15bf1002`，匹配本机 Radeon 780M。系统重启后尚无 PhxAccel attach 或 Metal 加速证据。[发布页](https://github.com/AgnoyZ/nullarc/releases/tag/v0.13.0)
 
 发布包内的 `install/install.sh` 是上游旧版残留，不作为 v0.13.0 的安装入口。v0.13.0 使用源码树中的 `tools/nullarc-ctl.sh`，由它调用 Python 安装器。发布 tarball 含 EFI 和系统组件目录，但不含 `tools/nullarc-ctl.sh` 及其 Python 实现；应从同一 v0.13.0 源码树取得控制脚本，再把解压后的发布目录传给 `--stage-dir`。[控制脚本](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/tools/nullarc-ctl.sh) · [安装器说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/tools/installer/README.md)
 
@@ -32,14 +32,11 @@ kmutil showloaded | grep -Ei 'Lilu|AMFIPass|NMTrust|PhxBringup|PhxAccel|VoodooPS
 
 重启后 `system_profiler SPHardwareDataType` 与 `sysctl machdep.cpu.brand_string` 均显示 `AMD Ryzen 7 7840H with Radeon 780M Graphics`。内置 EFI 的 RestrictEvents NVRAM 项 `revcpu=1`、`revcpuname=AMD Ryzen 7 7840H with Radeon 780M Graphics` 和 `revpatch=sbvmm,cpuname` 已生效。
 
-## 后续部署顺序
+## 下一步
 
-1. 先备份当前 EFI、系统数据、`/Library/Extensions` 和现有的 `/Library/KernelCollections/AuxiliaryKernelExtensions.kc`。USB EFI 可回退引导配置，系统侧驱动需单独回退。
-2. 在测试 EFI 上按 v0.13.0 配置 `PhxBringup` 和 `NMTrust`。严格 AMFI 方案还需系统侧 `NMTrustList`，并移除测试配置里的 `AMFIPass` 及相关 AMFI 参数。保留本机三张 SSDT。[版本说明](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/README.md)
-3. 通过 `ocvalidate` 后从测试镜像启动，确认输入正常，再用 `ioreg -r -w0 -c PhxBringup | grep phx-build` 检查驱动是否已附着。若启动失败，从原镜像回退。
-4. 只有配套安装器预检通过、回退方式明确后，再部署系统侧 `PhxAccel`、Metal 插件及 AuxKC。重启后复查 Metal、内屏和实际应用渲染。稳定后再评估内置盘 EFI、音频、电池和睡眠。
+系统组件已安装并通过 NMTrustList 审计，接下来需要按 v0.13.0 的 V2 startup contract 部署 owner-controlled runner、明确 startup config 并加入开机任务，然后在下一次重启的 pre-login claim window 内验证队列 adoption、claim 与 PhxAccel attach。当前桌面已登录，不能在本次启动中补做 claim。当前面板由固件 `IONDRVFramebuffer` 驱动，对应 V2 文档允许的 firmware desktop 路径。启动配置和 LaunchDaemon 需要写入 `/Users/Shared` 与 `/Library/LaunchDaemons`，后续执行时会需要管理员授权。
 
-EFI 侧 NMTrust/PhxBringup 已实机加载，`ioreg -r -w0 -c PhxBringup` 报告 `phx-build=36`、`phx-stage=V2`。系统安装器已部署 PhxAccel 0.3、NMTrustList 1.0.0、NVMTLDriver 和 `PhxGPU/nvmtl` 资源。审计 `ok: true`，NMTrustList 清单没有 missing、stale 或 unreadable 项，9 个受信映像对应 7 个唯一 CDHash。AuxKC 现有 5 项，包括 PhxAccel、NMTrustList 和原有 3 个项目。当前系统尚未重启，因此 `system_profiler` 仍报告 `Kernel Extension Info: No Kext Loaded`，Metal 和运行时计数器要在重启后检查。首次安装因控制器没有预装 `PhxGPU/nvmtl` 资源而自动回滚；补齐完整发布树后重试成功。
+EFI 侧 NMTrust/PhxBringup 已实机加载，`ioreg -r -w0 -c PhxBringup` 报告 `phx-build=36`、`phx-stage=V2`。系统安装器已部署 PhxAccel 0.3、NMTrustList 1.0.0、NVMTLDriver 和 `PhxGPU/nvmtl` 资源。安装后审计 `ok: true`，NMTrustList 清单没有 missing、stale 或 unreadable 项，9 个受信映像对应 7 个唯一 CDHash；AuxKC 共 5 项，含 PhxAccel、NMTrustList 和原有 3 项。2026-12-25 重启后，`kmutil showloaded` 只有 NMTrust 与 PhxBringup，没有 PhxAccel；`system_profiler SPDisplaysDataType` 报告 `Kernel Extension Info: No Kext Loaded`。`PhxBringup` 的 `phx-startup=1` 仅表示 service started，未显示 compute/gfx queue 或 claimed 位。目标机没有 `/Users/Shared/phx-v2/startup` 或对应 LaunchDaemon；源码树中的 `phx_v2_startup.py` 虽存在，但没有配置和受监督的开机任务。当前用户桌面已打开，官方 v0.13.0 V2 startup 说明要求在 pre-login claim window 内执行，不能把晚到的 SSH 会话当作等价验证。首次安装因控制器没有预装 `PhxGPU/nvmtl` 资源而自动回滚；补齐完整发布树后重试成功。
 
 ## 同款 CPU 参考：TongFang 7840HS
 
