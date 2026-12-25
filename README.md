@@ -2,9 +2,9 @@
 
 本仓库记录 **Lenovo ThinkBook 16 G5+ APO（Ryzen 7 7840H / Radeon 780M）** 的 OpenCore 配置、ACPI 分析和排查文档。
 
-**当前配置已从 USB 进入 macOS Recovery 安装环境。** 键盘、触摸板和有线网络已确认可用，后续记录 USB 外设及安装流程状态。
+**macOS 已安装到本机，目前正在首次初始化向导。** 当前配置从 USB 引导进入 Recovery 安装环境，键盘、触摸板和有线网络可用；首次进入向导时键盘和触摸板短暂无响应，重启后恢复。
 
-> 当前三张 SSDT 配置已实机进入 Recovery 安装环境，键盘、触摸板和有线网络均可工作。完整安装流程仍需验证。此前旧 ACPI 配置和 Wujie 的结果单独保留为历史记录。见[实机记录](docs/bringup-log.md)。
+> 当前三张 SSDT 配置已实机进入 Recovery 并完成本机安装，现处于首次初始化向导。重启后键盘和触摸板恢复工作，有线网络可用。此前旧 ACPI 配置和 Wujie 的结果单独保留为历史记录。见[实机记录](docs/bringup-log.md)。
 
 ## 当前配置
 
