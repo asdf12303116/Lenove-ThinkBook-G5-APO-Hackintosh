@@ -103,3 +103,9 @@
 
   即按首个匹配规则拒绝这些进程获取 NVMTL Metal 设备，让 Spotlight/Vision/MPS 与后台分析进程走 CPU；普通 App 仍匹配 `*` 使用 Metal。同步到 `~/gpu/config/nvmtl-allow.txt`。未修改 `NVMTL_ALLOW_NN`，未重签或重建 Trust/AuxKC。备份：`~/gpu/backups/pre-spotlight-cpu-20261225-215717/`。
 - **验证**：终止旧 `Spotlight`/`mediaanalysisd`/`photoanalysisd` 后，`open -b com.apple.apps.launcher` 触发 App Library，`Spotlight` 进程保持运行，窗口 `layer=23 bounds=844x577` 出现在屏上；无新 Spotlight `.ips`，日志无 `MPSNeuralNetwork` 拒绝或 `MTLReportFailure`；WindowServer PID 197 未变，`debug.phxfb_zerocopy=1`、`zc_faults=0`、`debug.phxfb_drr=1`、`debug.phxfb_hwcursor=0` 均正常。
+
+## 10. 2026-12-25 22:31 Wujie USB 修复写入 ESP
+
+- 仓库提交 `fcc28ae` 已包含 `WujieXhciIntx.kext`（x86_64，`MinKernel 25.0.0`、`MaxKernel 25.99.99`，`codesign --verify --deep --strict` 通过）及 daily `boot-args` 末尾 `wujiexhci=1`；Recovery 模板不变。
+- 已将 `EFI/OC/Kexts/WujieXhciIntx.kext` 复制到 `/Volumes/ESP/EFI/OC/Kexts/`，并在 ESP `config.plist` 的 `Kernel → Add` 末尾加入 Wujie 条目、`boot-args` 追加 `wujiexhci=1`；仅这两处变化，ESP `PlatformInfo`（真实 SMBIOS/ROM）保持不变。同步 `~/gpu/config/config.daily.plist`。`plutil -lint` 与 `ocvalidate` 均通过。备份整个 ESP：`~/gpu/backups/pre-wujie-20261225-223143/ESP/`。
+- **待重启验证**：约 45 秒后查 `WujieXhciIntx loaded (boot-arg 1)` / `mode 1 on 4 controllers`、`debug.wujiexhci=1`、`debug.wujiexhci_storms=0`，再验证 C 口 10Gbps UAS、A 口 USB 2.0 BOT、ADB 与摄像头。回退：`sysctl -w debug.wujiexhci=0`，或从备份恢复 ESP config/Kexts 后重启。
