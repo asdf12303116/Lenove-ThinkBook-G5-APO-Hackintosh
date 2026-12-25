@@ -2,7 +2,7 @@
 
 三张 SSDT 的 EFI 已安装到内置 ESP，并成功从内置硬盘进入桌面。沿用现有 SMBIOS 和 BIOS 默认 4 GB UMA，保留 Ventoy 镜像作为回退。
 
-内置 EFI 已通过重启验证。CPU 显示为 Ryzen 7 7840H，NMTrust 与 PhxBringup 已加载，PhxBringup 报告 build 36 / stage V2，780M 显示为 4 GB。AirportMtkWlan 的默认路由走 `en1`。系统组件首次重启后未见 PhxAccel。后续安装及布局检查后，`kmutil showloaded` 已列出 PhxAccel 0.3。`phx-startup=1` 仅有服务位，未见 `nmxgpu-claimed` 或 `NMXAccel`，内屏仍由 `IONDRVFramebuffer` 驱动。
+内置 EFI 已通过重启验证。CPU 显示为 Ryzen 7 7840H，NMTrust、PhxBringup、PhxAccel 和 SMCPhxSensor 已加载，PhxBringup 报告 build 36 / stage V2，780M 显示为 4 GB。AirportMtkWlan 的默认路由走 `en1`。V2 claim 已完成，`phx-startup=31`、`phx-boot-state=2`，运行时 NMTrust 为 8 个唯一 CDHash，内屏分辨率为 2560×1600。
 
 ## 桌面检查
 

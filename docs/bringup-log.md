@@ -56,7 +56,9 @@ v0.13.0 控制脚本在目标机的安装前 `audit --json` 返回 `ok: true`，
 
 目标机已修复 `nullarc-ctl` 的重建参数。临时副本实测保留全部 5 个 kext，读回 AuxKC 内嵌的 `NMTrustCDHashes` 从 7 个增至 8 个，仅增加 AirNIR。模拟构建失败后旧集合内容一致。系统 AuxKC 和运行时仍为 7 个，待管理员执行 `trust-sync --apply`。[部署说明](07-nullarc.md)
 
-重启 panic 的调用栈指向 `AirportMtkBtFw` 2.4.7 的 `free()` 和 `btFwLogAppend`。内置 EFI 已禁用 `AirportMtkBtFw.kext` 和 `AirportMtkBtPatcher.kext`，保留 `AirportMtkWlan.kext`。`plutil -lint` 和 OpenCore 1.0.8 的 `ocvalidate` 通过，待下次启动后复查驱动加载及后续重启。
+重启 panic 的调用栈指向 `AirportMtkBtFw` 2.4.7 的 `free()` 和 `btFwLogAppend`。内置 EFI 已禁用 `AirportMtkBtFw.kext` 和 `AirportMtkBtPatcher.kext`，保留 `AirportMtkWlan.kext`。`plutil -lint` 和 OpenCore 1.0.8 的 `ocvalidate` 通过，后续重启已确认蓝牙禁用配置稳定。
+
+2026-12-25 最终桌面验证通过。`sudo ./tools/nullarc-ctl doctor` 返回 HEALTHY，10 项 PASS、2 项 WARN、0 项 FAIL。`kmutil showloaded` 同时列出 PhxBringup 1.0.0、PhxAccel 0.3、SMCPhxSensor 1.2.1 和 NMTrust 1.0.0。IORegistry 报告 `phx-startup=31`、`phx-boot-state=2`，`sysctl debug.nmtrust_hashes` 为 8，Radeon 780M 显示 4 GB、2560×1600。两个 WARN 是未提供 `debug.phxfb_zc_faults` 和未 staging VCN firmware，不影响本次 claim 与桌面使用。当前蓝牙仍按计划禁用，AirportMtkWlan 保留。
 
 ## 历史测试与实验镜像
 
