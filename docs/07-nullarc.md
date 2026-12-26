@@ -4,6 +4,14 @@
 
 2026-12-25 已清理 `~/gpu` 与内置 ESP：`~/gpu/tools/` 是固定工具副本，`release/` 只留官方发布物，`staging/` 是运行时唯一来源，旧源树/手工包归档到 `archive/`；ESP 的 daily 配置移除了 AMFIPass/BT MTK kext、修正 `csr-active-config=03080000`，Recovery 配置单独保存在 `src/oc/config.recovery.plist`。完整目录映射、备份路径和仍需 sudo 的步骤见 [部署目录](09-deployment.md) 与 `~/gpu/state/deployment.json`。
 
+## 仓库构建与已安装文件来源（2026-12-26）
+
+- nullarc 源码作为 git submodule 放在 `src/kexts/nullarc/`，固定到自己的 fork `asdf12303116/nullarc` 的 `fix/v2-m2-15bf-target` 分支（当前 `89229c8d`）。EFI 使用的 `NMTrust`、`PhxBringup`、`PhxCPPC`、`SMCPhxSensor` 由 `tools/build_kexts.py` 从子模块源码本地编译；`PhxAccel` 可通过 `build_kexts.py --with-phxaccel` 额外编译。
+- 构建依赖统一锁定在 `versions.lock.json` 并下载到 `.cache/deps/`：新增 MacKernelSDK（commit `3f750085caa17ec3a7880f11c11bf4f48cd6a164`）、Lilu 1.7.2 DEBUG SDK、VirtualSMC 1.3.8 DEBUG SDK、Debian `firmware-amd-graphics 20261124-1` 固件包。`fetch_deps.py` 支持 zip、单文件和 Debian `.deb` 提取。
+- 运行时脚本由 nullarc 子模块复制并在构建时生成 `build/runtime/Nullarc/nullarc-boot-orchestrator.sh`；启动配置在 `src/startup/`，`phx_v2_startup.py` 复制后应用本机补丁 `src/startup/phx_v2_startup.local.patch`。`phx-vcnstage` 源码从 `~/gpu/build/vcnstage` 收入 `src/tools/phx-vcnstage/`。
+- 仓库根 `LICENSES/` 已移除，第三方组件说明集中在 `THIRD_PARTY_NOTICES.md`；本地现场数据移至 `~/project/artifacts/hackintosh/`。
+- 2026-12-26 逐文件 SHA256 核对结果：与 v0.13.0 发布包完全一致的主要是 `PhxGPU/nvmtl` 资源/库、`PhxVcnVideoDecoder.bundle`、`phx-vcn.sh` 以及模板中的 `NMTrust`/`PhxBringup`/`SMCPhxSensor` kext；`NVMTLDriver` 主二进制为本地 15bf 适配版，`PhxAccel` 为本地关屏/亮度修复版，`NMTrustList` 为本地生成；`phx-power-tune.sh`、`phx-zerocopy.sh`、`phx-m2-rearm.sh` 来自 nullarc 源码树，`phx-vcnstage` 与 `vcn_4_0_2.bin` 为本地实现/固件包。完整清单与 hash 见 [部署目录](09-deployment.md) 的“已安装文件来源”小节。
+
 内置 EFI 已通过重启验证。CPU 显示为 Ryzen 7 7840H，NMTrust、PhxBringup、PhxAccel 和 SMCPhxSensor 已加载，PhxBringup 报告 build 36 / stage V2，780M 显示为 4 GB。AirportMtkWlan 的默认路由走 `en1`。V2 claim 已完成，`phx-startup=31`、`phx-boot-state=2`，运行时 NMTrust 为 8 个唯一 CDHash，内屏分辨率为 2560×1600。
 
 ## 桌面检查

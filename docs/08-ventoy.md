@@ -30,8 +30,10 @@ Ventoy 主菜单选择这个 IMG 后：
 下列命令用于首次构建。已有个人 EFI 时先按[更新说明](06-update.md)同步配置并备份旧镜像，再运行最后一条打包命令。
 
 ```bash
+git submodule update --init --recursive
 python3 tools/fetch_deps.py
-python3 tools/build_efi.py
+python3 tools/build_kexts.py
+IASL=/usr/local/bin/iasl python3 tools/build_efi.py
 python3 tools/personalize.py --profile recovery   # 输出 build/EFI-recovery
 python3 tools/make_ventoy_img.py                  # 默认打包 recovery profile
 ```

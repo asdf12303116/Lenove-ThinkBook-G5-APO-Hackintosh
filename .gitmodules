@@ -1,0 +1,4 @@
+[submodule "src/kexts/nullarc"]
+	path = src/kexts/nullarc
+	url = https://github.com/asdf12303116/nullarc.git
+	branch = fix/v2-m2-15bf-target

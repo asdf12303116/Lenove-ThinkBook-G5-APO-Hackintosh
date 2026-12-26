@@ -10,11 +10,13 @@
 2. 首次生成个人 EFI。已有本轮镜像可跳过构建，沿用已有 SMBIOS 时见[更新说明](06-update.md)。
 
    ```bash
+   git submodule update --init --recursive
    python3 tools/fetch_deps.py
-   python3 tools/build_efi.py
+   python3 tools/build_kexts.py
+   IASL=/usr/local/bin/iasl python3 tools/build_efi.py
    python3 tools/personalize.py                    # daily → build/EFI（内置 ESP）
    python3 tools/personalize.py --profile recovery # Recovery → build/EFI-recovery
-   ./tools/validate.sh
+   IASL=/usr/local/bin/iasl ./tools/validate.sh
    ```
 
 3. 准备 FAT32 U 盘，根目录结构：

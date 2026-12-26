@@ -20,26 +20,59 @@
 | 网络 | Realtek RTL8168 有线网卡可用；MT7921 通过 AirportMtkWlan 2.4.7 提供活动的 Wi-Fi 接口 `en1` |
 | 存储 | 原生 `IONVMeFamily`，OpenCore 已安装至内置 ESP |
 
-内置 EFI 已禁用引起重启 panic 的 `AirportMtkBtFw.kext` 及配套的 `AirportMtkBtPatcher.kext`，这两个 kext 及其配置条目已从日常 ESP 和模板中清理；蓝牙保持禁用，重启后配置稳定。电池、触控板精细调校和睡眠仍待验证。780M V2 claim 已完成。目标机上的 nullarc 文件集中在 `~/gpu`，后续安装和诊断统一使用 `~/gpu/tools/nullarc-ctl`；目录映射与 2026-12-25 清理记录见 [部署目录](docs/09-deployment.md)。[安装预检与部署状态](docs/07-nullarc.md)
+内置 EFI 已禁用引起重启 panic 的 `AirportMtkBtFw.kext` 及配套的 `AirportMtkBtPatcher.kext`，这两个 kext 及其配置条目已从日常 ESP 和模板中清理；蓝牙保持禁用，重启后配置稳定。电池、触控板精细调校和睡眠仍待验证。780M V2 claim 已完成。目标机上的系统侧 nullarc 文件集中在 `~/gpu`；日常安装来源、本地修改和目录映射见 [部署目录](docs/09-deployment.md) 与 [nullarc 说明](docs/07-nullarc.md)。
+
+## 仓库结构
+
+```text
+src/                               # 可编辑源和本地构建输入
+  acpi/*.dsl                       # 自写 SSDT 源
+  oc/config.plist                  # OpenCore daily 配置源（脱敏）
+  oc/config.recovery.plist         # OpenCore Recovery 配置源（脱敏）
+  kexts/WujieXhciIntx/             # 仓库内本地 kext 源码
+  kexts/AppleMCEReporterDisabler.kext/
+  kexts/AirportMtkWlan.kext/       # 暂存的本地 Wi-Fi kext（待核验上游产物）
+  kexts/nullarc/                   # nullarc git submodule（自己的 fix/v2-m2-15bf-target 分支）
+  tools/phx-vcnstage/              # 本地 selector-125 staging 工具源码
+  startup/                         # phx_v2_startup 本地补丁与启动配置模板
+templates/EFI/                     # 脱敏静态模板骨架（BOOT、OpenCore、Drivers、Tools、Resources）
+tools/                             # 下载、构建 kext/EFI、个性化、校验、Ventoy 镜像
+hwinfo/                            # 脱敏硬件摘要与原始 ACPI 反编译
+docs/                              # 硬件、ACPI、启动、输入、测试、部署、nullarc
+versions.lock.json                 # 上游依赖版本、URL、SHA256
+build/                             # 所有生成物（gitignored）
+  kexts/                           # 本地编译/暂存 kext
+  bin/                             # phx-vcnstage、phx_boot_bringup
+  firmware/                        # AMD 启动固件与 vcn_4_0_2.bin
+  runtime/                         # Nullarc 脚本与 startup 配置
+  EFI/                             # daily 组装结果（personalize 后含个人 SMBIOS）
+  EFI-recovery/                    # Recovery 组装结果
+  OpenCore-EFI.img                 # Ventoy 镜像
+```
+
+`templates/EFI` 只保留脱敏静态骨架；ACPI、config、kext 均由 `tools/build_efi.py` 从 `src/`、`.cache/deps/`、`build/kexts/` 生成到 `build/EFI`。所有本地编译和生成物都留在 `build/` 与 `.cache/`，不提交到 Git。
 
 ## 快速开始
 
 ### 1. 首次构建
 
-已有个人 EFI 时先备份。下方 `personalize.py` 默认会重建个人目录并生成新身份，沿用原 SMBIOS 时见[更新说明](docs/06-update.md)。
+已有个人 EFI 时先备份。`personalize.py` 默认会重新生成个人身份，沿用原 SMBIOS 时见[更新说明](docs/06-update.md)。
 
-依赖：Python 3、`unzip`。`tools/build_acpi.py` 会先使用仓库忽略的 `.cache/tools/iasl`，找不到时再查找系统 `iasl`（Debian/Ubuntu 的 `acpica-tools` 包）。
+依赖：Python 3、`unzip`、`patch`；本地编译 kext 需要 macOS 的 Xcode Command Line Tools（`clang`/`clang++`、`codesign`、`plutil`、`nm`、`dwarfdump`）；ACPI 编译需要 `iasl`（Debian/Ubuntu 的 `acpica-tools`，或 Homebrew `acpica`）。
 
 ```bash
-sudo apt install acpica-tools unzip   # 已安装可跳过
-python3 tools/fetch_deps.py           # 下载并校验上游发布包
-python3 tools/build_efi.py            # 编译 ACPI、组装日常 EFI/ 模板
-python3 tools/personalize.py          # daily profile：生成唯一 SMBIOS，输出 build/EFI
-python3 tools/personalize.py --profile recovery   # Recovery：输出 build/EFI-recovery
-./tools/validate.sh                   # ACPI 编译 + 两份配置 ocvalidate + 引用检查
+git submodule update --init --recursive
+python3 tools/fetch_deps.py
+python3 tools/build_kexts.py
+IASL=/usr/local/bin/iasl python3 tools/build_efi.py
+python3 tools/personalize.py                       # daily → build/EFI
+python3 tools/personalize.py --profile recovery    # Recovery → build/EFI-recovery
+IASL=/usr/local/bin/iasl ./tools/validate.sh
 ```
 
-`build/EFI`（daily）是写入内置 ESP 的日常目录；`build/EFI-recovery` 用于 Recovery/Ventoy 介质。**`build/` 和 `SMBIOS*.txt` 含个人机器标识，已被忽略，不要提交或公开分享。** 仓库根目录的 `EFI/` 是 daily 脱敏模板（SMBIOS 为空）；Recovery 模板为 `src/oc/config.recovery.plist`。两份 profile 的区别与当前目录映射见 [部署目录](docs/09-deployment.md)。
+`fetch_deps.py` 会下载并校验上游 kext、MacKernelSDK、Lilu/VirtualSMC DEBUG SDK 以及 Debian AMD 固件到 `.cache/deps/`；`build_kexts.py` 编译 `NMTrust`、`PhxBringup`、`PhxCPPC`、`SMCPhxSensor`、`WujieXhciIntx`、`phx-vcnstage`、`phx_boot_bringup`；`build_efi.py` 从 `templates/EFI` 骨架、依赖和本地源组装 `build/EFI`，并生成 `build/runtime`、`build/firmware`、`build/bin`。
+
+`build/EFI`（daily）是写入内置 ESP 的日常目录；`build/EFI-recovery` 用于 Recovery/Ventoy 介质。**`build/` 和 `SMBIOS*.txt` 含个人机器标识，已被忽略，不要提交或公开分享。**
 
 ### 2. 准备 Recovery 介质
 
@@ -77,25 +110,6 @@ python3 .cache/tools/macrecovery.py \
 - 选择 Recovery 条目，先确认能否进入图形界面，记录方法见[测试说明](docs/05-testing.md)；
 - **不要先覆盖内置盘 ESP 或删除 Windows 启动项。**
 
-## 目录
-
-```text
-hwinfo/
-  hardware.yaml              脱敏硬件摘要
-  acpi/original/*.dsl        原始 DSDT/SSDT 反编译结果
-  acpi/tables.csv            表头信息与 SHA256
-src/
-  acpi/*.dsl                 自写 SSDT 源
-  oc/config.plist            OpenCore daily 配置模板（脱敏）
-  oc/config.recovery.plist   OpenCore Recovery 配置模板（脱敏）
-  kexts/                     无二进制的 codeless kext
-EFI/                         脱敏 OpenCore daily 模板（生成物）
-tools/                       下载、构建、生成 SMBIOS、校验、Ventoy 镜像
-versions.lock.json           上游版本、URL、SHA256
-docs/                        硬件、ACPI、启动、输入、测试、更新、nullarc、Ventoy
-LICENSES/                    第三方许可证
-```
-
 ## 已做的关键判断
 
 - 默认只加载 `SSDT-CPUR`、`SSDT-EC-USBX` 和 `SSDT-XOSI`，保留全部原厂表和 USB 根集线器。
@@ -108,5 +122,5 @@ LICENSES/                    第三方许可证
 ## 安全与隐私
 
 - 原始 `hwinfo/acpidump/*.dat`、`hwinfo/DESKTOP-*.YAML`、HTML 报告含序列号/UUID/MAC，仅留在本地且被 `.gitignore` 忽略；
-- 提交前检查 `git status`，不要把 `build/`、日志、`SysReport` 或 `SMBIOS.txt` 加入版本库；
+- 提交前检查 `git status`，不要把 `build/`、日志、`SysReport`、`SMBIOS*.txt` 或原始硬件导出加入版本库；
 - 实机失败时先恢复上一版可用 EFI，记录启动进度和日志后再排查。

@@ -3,7 +3,9 @@
 /.cache/
 /src/kexts/WujieXhciIntx/build/
 
-# 原始硬件导出（含序列号/UUID/MAC，仅保留在本地）
+# 原始硬件导出与现场记录（含序列号/UUID/MAC，仅保留在本地）
+/bootlog/
+/hwinfo/other/
 /hwinfo/acpidump/
 /hwinfo/DESKTOP-*.YAML
 /hwinfo/*.HTM
@@ -21,4 +23,6 @@ opencore-*.txt
 # 系统与编辑器文件
 .DS_Store
 ._*
+__pycache__/
+*.pyc
 Thumbs.db

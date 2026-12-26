@@ -9,22 +9,56 @@
 | 资产 | 仓库/源 | 目标机位置 | 说明 |
 | --- | --- | --- | --- |
 | 日常 OpenCore 配置源 | `src/oc/config.plist` | — | 脱敏 daily profile |
-| 日常 OpenCore 配置模板 | `EFI/OC/config.plist`（由 `build_efi.py` 复制） | `/Volumes/ESP/EFI/OC/config.plist`（由 `personalize.py` 注入本机 SMBIOS） | 个人 SMBIOS 只在 `build/EFI` 与 ESP |
+| 日常 OpenCore 组装结果 | `templates/EFI` + 依赖 + `src/` → `build_efi.py` → `build/EFI` | `/Volumes/ESP/EFI/`（由 `personalize.py` 注入本机 SMBIOS） | 个人 SMBIOS 只在 `build/EFI` 与 ESP；`templates/EFI` 仅静态骨架 |
 | Recovery OpenCore 配置源 | `src/oc/config.recovery.plist` | — | Recovery/Ventoy profile |
 | Recovery 个人 EFI | `personalize.py --profile recovery` → `build/EFI-recovery` | Ventoy 的 `OpenCore-EFI.img` | `make_ventoy_img.py --profile recovery`（默认） |
-| ACPI 源/产物 | `src/acpi/*.dsl` → `EFI/OC/ACPI/*.aml` | `/Volumes/ESP/EFI/OC/ACPI/` | 三张 SSDT |
-| EFI Kexts | `EFI/OC/Kexts/` | `/Volumes/ESP/EFI/OC/Kexts/` | daily 不含 AMFIPass / AirportMtkBt* |
-| 个人化构建产物 | `build/EFI`、`build/SMBIOS.txt` | — | 已被 `.gitignore` 忽略，不提交 |
+| ACPI 源/产物 | `src/acpi/*.dsl` → `build/EFI/OC/ACPI/*.aml` | `/Volumes/ESP/EFI/OC/ACPI/` | 三张 SSDT |
+| 上游 EFI Kexts | `.cache/deps/{lilu,virtualsmc,forgedinvariant,restrictevents,voodoops2,voodooi2c,rtl8111,simplehda,ecenabler,brightnesskeys}` | `build/EFI/OC/Kexts/` → ESP | `fetch_deps.py` 下载并校验 |
+| 本地 kext | `src/kexts/`（WujieXhciIntx、AppleMCEReporterDisabler、AirportMtkWlan、nullarc submodule）→ `build_kexts.py` → `build/kexts` | `build/EFI/OC/Kexts/` | 本地编译/暂存；不放在模板目录 |
+| 本地工具与运行时 | `src/tools/phx-vcnstage`、`src/startup`、nullarc submodule `tools/` → `build_efi.py`/`build_kexts.py` | `build/bin/`、`build/runtime/` | 生成物可重建，不依赖 `~/gpu/staging` |
+| 个人化构建产物 | `build/EFI`、`build/EFI-recovery`、`build/SMBIOS*.txt` | — | 已被 `.gitignore` 忽略，不提交 |
+| nullarc 源码 | `src/kexts/nullarc`（`asdf12303116/nullarc` 的 `fix/v2-m2-15bf-target`） | — | git submodule；本地维护分支 |
 | nullarc 运维工具 | 固定副本（v0.13.0 source 本地补丁） | `~/gpu/tools/`（`nullarc-ctl`、`nullarc_ctl/`、`security/gen-cdhash-manifest.py`、`phxctl/phx_boot_bringup`） | 不再是指向源树的符号链接 |
 | 官方发布物 | 官方 release tarball/清单 | `~/gpu/release/` | 只保留官方 `nullarc-v0.13.0-macos26-x86_64.tar.gz`、`SHA256SUMS.txt`、`MANIFEST.txt`、`RELEASE_NOTES.md` |
 | 运行时 staging | — | `~/gpu/staging/` → `/Users/Shared/phx-v2/` | `startup/`、`gpu/phxctl/phx_boot_bringup`、`gpu/fw/` |
-| 固件 | — | `~/gpu/staging/gpu/fw/` → `/Users/Shared/phx-v2/gpu/fw/` | 9 个启动固件 + `vcn_4_0_2.bin` + `LICENSE.amdgpu.txt`；VCN 运行时另需 `/Library/Application Support/Nullarc/` |
+| 固件 | `.cache/deps/amdgpu_firmware`（Debian `firmware-amd-graphics`）→ `build/firmware/` | `~/gpu/staging/gpu/fw/` → `/Users/Shared/phx-v2/gpu/fw/` | 9 个启动固件 + `vcn_4_0_2.bin` + `copyright.txt`；VCN 运行时另需 `/Library/Application Support/Nullarc/` |
 | 配置副本 | — | `~/gpu/config/` | `config.daily.plist`、`config.recovery.plist`、`nvmtl-allow.txt`、`local.nullarc.conf` |
-| 备份 | — | `~/gpu/backups/`（含 `pre-clean-20261225-175302/`） | 清理前 ESP 全量、仓库 EFI/旧配置、旧布局清单 |
+| 备份 | — | `~/gpu/backups/`（含 `pre-clean-20261225-175302/`） | 清理前 ESP 全量、仓库旧 EFI/旧配置、旧布局清单 |
 | 状态记录 | — | `~/gpu/state/` | `deployment.json`、`efi-config-audit-{before,after}.json` |
 | 旧内容归档 | — | `~/gpu/archive/20261225-175302/` 与 `~/gpu/archive/esp-kexts-20261225-175302/` | 源树副本、startup-local、usb-test、手工兼容包、移除的 ESP kext 与 `._*` |
-| 系统驱动 | 官方 release 的 `PhxGPU`、`Library/Extensions` | `/System/Library/CoreServices/CoreTypes.bundle/Contents/Library/PhxGPU`、`/Library/GPUBundles`、`/Library/Extensions`、`/Library/KernelCollections/AuxiliaryKernelExtensions.kc` | 系统固定路径 |
+| 本地实验数据 | — | `~/project/artifacts/hackintosh/` | 从仓库移出的 `bootlog/`、`hwinfo-other/`、`livecd-results/`、`fn-drv/` |
+| 系统驱动 | 官方 release 的 `PhxGPU`、`Library/Extensions`（部分本地修改） | `/System/Library/CoreServices/CoreTypes.bundle/Contents/Library/PhxGPU`、`/Library/GPUBundles`、`/Library/Extensions`、`/Library/KernelCollections/AuxiliaryKernelExtensions.kc` | 系统固定路径；来源差异见下节 |
 | 后台服务 | — | `/Library/LaunchDaemons/local.nullarc.boot.plist`、`/Library/Application Support/Nullarc/nullarc-boot-orchestrator.sh`、`/Library/Preferences/local.nullarc.conf` | 仅 orchestrator 已安装，phase 资产见第 4 节 |
+
+### 1.1 仓库整理与已安装文件来源（2026-12-26）
+
+- 根目录 `EFI/` 已迁移为 `templates/EFI/` 静态骨架；`config.plist`、`OC/ACPI`、`OC/Kexts` 不再提交在模板中，由 `build_efi.py` 生成到 `build/EFI`。
+- `src/kexts/nullarc/` 为 `https://github.com/asdf12303116/nullarc.git` 的 git submodule，固定在 `fix/v2-m2-15bf-target` 分支 commit `89229c8d`。四个 EFI 本地 kext（`NMTrust`、`PhxBringup`、`PhxCPPC`、`SMCPhxSensor`）由 `build_kexts.py` 调用子模块源码本地编译；`WujieXhciIntx` 由 `src/kexts/WujieXhciIntx` 编译。
+- 依赖统一由 `versions.lock.json` 与 `fetch_deps.py` 管理：除已有 OpenCore/kext/espack/OcBinaryData 外，新增 `mackernelsdk`（固定 commit `3f750085caa17ec3a7880f11c11bf4f48cd6a164`）、`lilu_debug` 1.7.2、`virtualsmc_debug` 1.3.8、`amdgpu_firmware`（Debian `firmware-amd-graphics 20261124-1`）。本地编译所需 DEBUG SDK 不再依赖 `/tmp` 临时下载。
+- 本地专属源码：`src/tools/phx-vcnstage/phx-vcnstage.cpp`（selector-125 实现，编译到 `build/bin/phx-vcnstage`）；`src/startup/` 保存 `startup-config.{m2,trial}.json`、`pm-gate.conf` 及对子模块 `tools/phx_v2_startup.py` 的本机几何/控制台补丁（应用后复制到 `build/runtime/startup/`）。
+- 根目录 `LICENSES/` 已移除；第三方组件说明保留在 `THIRD_PARTY_NOTICES.md`，许可证随上游包保留在 `.cache/deps/`。
+- 本地现场数据（`bootlog/`、`hwinfo/other/`、`.cache/livecd-results/`、`.cache/fn-drv/`）已移至 `~/project/artifacts/hackintosh/`，对应路径加入 `.gitignore`。
+
+#### 当前安装文件来源核对（以 v0.13.0 官方发布包逐文件 SHA256 对比）
+
+与 `nullarc-v0.13.0-macos26-x86_64.tar.gz` 字节一致的文件：
+
+- `/System/Library/CoreServices/CoreTypes.bundle/Contents/Library/PhxGPU/nvmtl/` 下 `app-profiles.conf`、`libnullarc_air_nir.dylib`、`libphxvcnvt.dylib`、`libvulkan_radeon.dylib`、`libvulkan.1.4.362.dylib`、`nvrm610.conf`、`radeon_icd.json`、`PhxVcnVideoDecoder.bundle` 及两个 Vulkan 符号链接；
+- `NVMTLDriver.bundle/` 中 `Contents/Info.plist`、`Contents/MacOS/air-runtime/{libLLVM.dylib,libzstd.1.dylib}`、`Contents/MacOS/{libnmxvt,libnvencvt,libnvmtl_translate}.dylib`、`Contents/Resources/air-runtime/*` 与 `_CodeSignature/CodeResources`；
+- `/Library/Video/Plug-Ins/PhxVcnVideoDecoder.bundle`（指向上述系统路径的符号链接）；
+- `/Library/Application Support/Nullarc/phx-vcn.sh`；
+- `/Library/Extensions/PhxAccel.kext/Contents/Info.plist` 与 `_CodeSignature/CodeResources`；
+- 仓库模板/ESP 的 `NMTrust.kext`、`PhxBringup.kext`、`SMCPhxSensor.kext`（与发布包文件一致；现在本地构建时由 nullarc 子模块重新生成）。
+
+非上游原版 / 本地修改或本地生成的文件：
+
+- `NVMTLDriver` 主二进制：本地 15bf profile 适配版（SHA256 `3c302076…`，非发布包 `c9c42a95…`）；
+- `PhxAccel` 主二进制：本地关屏/亮度修复版（SHA256 `7164c30a…`，非发布包 `6483a9dc…`）；
+- `NMTrustList.kext`：本地重新生成清单，`Contents/Info.plist` 与 `_CodeDirectory` 与发布包不同；
+- `PhxCPPC.kext` 1.0.4、`SMCPhxSensor.kext` 本地源码构建产物；
+- `/Library/Application Support/Nullarc/{phx-power-tune.sh,phx-zerocopy.sh,phx-m2-rearm.sh,nullarc-boot-orchestrator.sh}`：来自 nullarc 源码树/生成器，不属于 v0.13.0 发布包；其中前三个与当前子模块源码一致，orchestrator 由 `lifecycle_ops.py` 生成；
+- `phx-vcnstage`：本地 selector-125 实现编译；`vcn_4_0_2.bin`：来自 Debian firmware 包；
+- `/Users/Shared/phx-v2/startup/phx_v2_startup.py` 及 `startup-config.{m2,trial}.json`、`pm-gate.conf`：本地构建/配置（当前部署版 `phx_v2_startup.py` SHA256 `9c4c3f61…`，由子模块源码应用 `src/startup/phx_v2_startup.local.patch` 得到）；`/Users/Shared/phx-v2/phxctl/phx_boot_bringup` 因该目录 root-only，live 文件需 `sudo` 才能逐项校验，staging 副本与发布包一致。
 
 ## 2. 两份 EFI profile
 

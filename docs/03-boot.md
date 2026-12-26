@@ -4,7 +4,7 @@
 
 | Profile | 源文件 | 生成/使用位置 | 用途 |
 | --- | --- | --- | --- |
-| `daily` | `src/oc/config.plist` | `EFI/OC/config.plist` → `personalize.py` → `build/EFI` / 内置 ESP | 已安装系统的日常启动：严格 AMFI + nullarc |
+| `daily` | `src/oc/config.plist` | `build_efi.py` 组装 `build/EFI` → `personalize.py` 注入本机 SMBIOS / 内置 ESP | 已安装系统的日常启动：严格 AMFI + nullarc |
 | `recovery` | `src/oc/config.recovery.plist` | `personalize.py --profile recovery` → `build/EFI-recovery` / Ventoy 镜像 | Recovery / 安装介质：保留 Recovery 阶段需要的 AMFI 放行配置 |
 
 两者不混用：内置 ESP 使用 daily，Ventoy U 盘镜像使用 recovery。目录与清理记录见 [09-deployment.md](09-deployment.md)。
@@ -44,7 +44,7 @@
 
 ### daily（内置 ESP）
 
-`EFI/OC/Kexts` 中保存 daily profile 所需全部 kext；顺序如下：
+`build/EFI/OC/Kexts` 中保存 daily profile 所需全部 kext；`templates/EFI` 不保存 kext，上游依赖由 `fetch_deps.py` 提供，本地 kext 由 `build_kexts.py` 输出后再由 `build_efi.py` 复制。顺序如下：
 
 | 顺序 | Kext | 作用 |
 | --- | --- | --- |
@@ -114,7 +114,7 @@ DeviceProperties → Add = PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0) → IODisplayE
 - `PickerMode=External`，使用 OpenCanopy 图形化界面，主题 `Acidanthera\Chardonnay`；
 - `PickerAttributes=17`，`ShowPicker=true`，`HideAuxiliary=false`，`Timeout=2`；
 - `PollAppleHotKeys=true`，`TakeoffDelay=10000`（10ms）：在 Picker 中选择 macOS 条目前点按或按住 `Cmd+V` 可临时进入 verbose，另支持 `Cmd+S` 单用户、`Cmd+R` Recovery、`Shift+Enter` 安全模式；
-- 主题资源位于 `EFI/OC/Resources/Font` 和 `EFI/OC/Resources/Image/Acidanthera/Chardonnay`；
+- 主题资源位于 `build/EFI/OC/Resources/Font` 和 `build/EFI/OC/Resources/Image/Acidanthera/Chardonnay`（模板静态目录及依赖生成）；
 - `ScanPolicy=0`，允许扫描 USB 上的 Recovery；
 - `Misc → Debug`：`Target=0`、`SysReport=false`、`AppleDebug=false`、`ApplePanic=true`、`DisableWatchDog=true`；日常启动不写 OpenCore/boot.efi 日志、不导出 SysReport；
 - 需要深入排查时优先从调试 U 盘 EFI 启动，并临时开启 `-v keepsyms=1 debug=0x100`、`Target=67`、`AppleDebug=true`、`SysReport=true`；OpenCore 1.0.8 RELEASE 不输出自身 `OC:` 调试日志，需要观察各驱动阶段耗时应使用 DEBUG 构建；
@@ -122,7 +122,7 @@ DeviceProperties → Add = PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0) → IODisplayE
 
 ## 8. 安全边界
 
-- 仓库模板 `src/oc/config.plist` / `src/oc/config.recovery.plist` 与 `EFI/OC/config.plist` 的序列号/MLB 为空、UUID 为全零、ROM 为全零；
+- 仓库配置源 `src/oc/config.plist` / `src/oc/config.recovery.plist` 的序列号/MLB 为空、UUID 为全零、ROM 为全零；
 - `tools/personalize.py --profile daily|recovery` 在 `build/EFI` / `build/EFI-recovery` 生成唯一 SMBIOS；
 - 不要直接把仓库模板当作日常 EFI，也不要把 `build/SMBIOS*.txt` 发给别人；
 - 内置 ESP 的个人 SMBIOS 只保存在本机 ESP 与 `~/gpu` 备份中，不进入仓库或文档。

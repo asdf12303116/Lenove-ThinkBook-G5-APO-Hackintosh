@@ -1,3 +1,0 @@
-RealtekRTL8111.kext (Mieze/RTL8111_driver_for_OS_X) is published under GPLv2.
-Source: https://github.com/Mieze/RTL8111_driver_for_OS_X
-License text: see LICENSES/GPL-2.0.txt

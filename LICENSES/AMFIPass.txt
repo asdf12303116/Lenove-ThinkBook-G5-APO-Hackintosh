@@ -1,4 +1,0 @@
-AMFIPass.kext 1.4.1
-Source: https://github.com/dortania/OpenCore-Legacy-Patcher/blob/main/payloads/Kexts/Acidanthera/AMFIPass-v1.4.1-RELEASE.zip
-Upstream: https://github.com/dhinakg/AMFIPass
-License: not bundled in the release archive; see the upstream repository for terms.

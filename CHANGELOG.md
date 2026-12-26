@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased] - 2026-12-26 仓库目录与依赖整理
+
+- 根目录 `EFI/` 迁移为 `templates/EFI/` 脱敏静态骨架；生成的 ACPI、`config.plist` 与 kext 统一输出到 `build/EFI`。
+- `src/kexts/nullarc/` 以 git submodule 引入自己的 fork 分支 `fix/v2-m2-15bf-target`；新增 `tools/build_kexts.py` 本地编译 nullarc kext、WujieXhciIntx、`phx-vcnstage`、`phx_boot_bringup`。
+- `versions.lock.json` 与 `fetch_deps.py` 新增 MacKernelSDK、Lilu/VirtualSMC DEBUG SDK、Debian AMD 固件包，并支持 `.deb` 提取。
+- 运行时脚本、启动配置、固件由 `build_efi.py` 重建到 `build/runtime/`、`build/firmware/`、`build/bin/`；`phx_v2_startup.py` 使用 `src/startup/phx_v2_startup.local.patch` 保留本机几何/控制台差异。
+- 上游及本地 kext 二进制不再被模板跟踪；移除根目录 `LICENSES/` 并更新 `THIRD_PARTY_NOTICES.md`；更新部署与安装来源记录，本地实验数据移至 `~/project/artifacts/hackintosh/`。
+
 ## [Unreleased] - macOS 已安装并进入桌面
 
 - 导入脱敏硬件摘要与 28 张原始 DSDT/SSDT 反编译结果；

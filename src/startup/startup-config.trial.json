@@ -1,0 +1,31 @@
+{
+  "claim": true,
+  "desktop": "m2",
+  "expect_build": 36,
+  "full_sh": "/Users/Shared/phx-v2/gpu/full.sh",
+  "hidpi": "explicit",
+  "in_kernel_boot": true,
+  "install_root": "/Users/Shared/phx-v2",
+  "journal": "/var/db/phx-v2-startup",
+  "m2": {
+    "allow_file": "/Library/GPUBundles/nvmtl-allow.txt",
+    "arm_wait_s": 8.0,
+    "hold_budget_s": 90.0,
+    "panel_wait_s": 60.0,
+    "presence_s": 60.0,
+    "settle_s": 30.0
+  },
+  "mesboot": "/Users/Shared/phx-v2/gpu/phxctl/mesboot",
+  "phxboot_off": "/Users/Shared/gpu/phxboot-off",
+  "phxctl": "/Users/Shared/phx-v2/gpu/phxctl/phxctl",
+  "poll_s": 0.25,
+  "sealed_contract": null,
+  "timeouts": {
+    "bringup_s": 300,
+    "claim_s": 20,
+    "pm_s": 90,
+    "service_s": 60,
+    "sysctl_s": 10
+  },
+  "version": 2
+}

@@ -1,17 +1,45 @@
 # 本地工具与构建脚本
 
-仓库中的 Python 和 shell 文件是可审查、可提交的构建脚本。临时下载或从依赖包解出的可执行文件统一放在被 Git 忽略的 .cache/tools/，不会复制系统自带命令。
+仓库中的 Python 和 shell 文件是可审查、可提交的构建脚本。临时下载或解出的依赖、SDK 和工具放在被 Git 忽略的 `.cache/` 与 `build/`，不会复制系统自带命令。
 
-## 缓存结构
+## 目录与依赖
 
-- .cache/deps/ 保存 versions.lock.json 中列出的上游压缩包、校验标记和解压目录。运行 python3 tools/fetch_deps.py 会下载并校验这些依赖。
-- .cache/tools/ 保存本机临时下载的辅助工具。SOURCES.md 记录每个文件的来源和用途。
-- build/ 保存 EFI、Recovery 下载目录和 Ventoy 镜像等生成物，默认不进 Git。
+- `versions.lock.json` + `.cache/deps/`：上游 kext 发布包、OpenCore、espack、OcBinaryData、MacKernelSDK、Lilu/VirtualSMC DEBUG SDK、Debian AMD 固件包。运行 `python3 tools/fetch_deps.py` 下载、校验并解压；`fetch_deps.py` 支持 zip、单文件和 Debian `.deb`（`type: "deb"`，从 `data.tar.*` 提取固件并按符号链接目标解出普通文件）。
+- `.cache/tools/`：本机临时下载的辅助工具（`iasl`、`acpiexec` 等），来源和用途见 `.cache/tools/SOURCES.md`。OpenCore 工具可从 `.cache/deps/opencore/Utilities/` 复制。
+- `src/kexts/nullarc/`：nullarc git submodule，固定在 `asdf12303116/nullarc` 的 `fix/v2-m2-15bf-target` 分支。使用前运行 `git submodule update --init --recursive`。
+- `build/`：所有生成物。
 
-当前工具包括 iasl、acpiexec、ocvalidate.linux、macserial.linux、macrecovery.py、espack64。ocvalidate、macserial、macrecovery 和 espack 的权威来源是 .cache/deps/ 中由 versions.lock.json 校验的 OpenCore 或 espack 包，.cache/tools/ 中是这些文件的工作副本。iasl 和 acpiexec 不在当前锁文件中，来源和用途见 .cache/tools/SOURCES.md。`tools/build_acpi.py` 会优先自动使用 `.cache/tools/iasl`，其次使用 PATH 中的 `iasl`，也可通过 `IASL=/path/to/iasl` 指定。
+## 脚本职责
 
-## 恢复工具
+| 脚本 | 作用 | 输出 |
+| --- | --- | --- |
+| `tools/fetch_deps.py` | 下载并校验 `versions.lock.json` 的全部依赖 | `.cache/deps/` |
+| `tools/build_kexts.py` | 编译 nullarc kext（NMTrust、PhxBringup、PhxCPPC、SMCPhxSensor）、WujieXhciIntx、`phx-vcnstage`、`phx_boot_bringup`；复制 codeless/暂存 kext | `build/kexts/`、`build/bin/`、`build/obj/` |
+| `tools/build_acpi.py` | 用 `iasl` 编译 `src/acpi/*.dsl` | `build/EFI/OC/ACPI/*.aml` |
+| `tools/build_efi.py` | 从 `templates/EFI` 骨架、依赖、本地 kext 组装；生成 Nullarc 运行时脚本、startup 配置和固件 | `build/EFI/`、`build/runtime/`、`build/firmware/` |
+| `tools/personalize.py` | 在 `build/EFI` 注入唯一 SMBIOS，或生成 `build/EFI-recovery` | `build/EFI/`、`build/EFI-recovery/`、`SMBIOS*.txt` |
+| `tools/make_ventoy_img.py` | 用 espack 打包 Recovery/daily EFI 为 GPT+FAT16 镜像 | `build/OpenCore-EFI.img` |
+| `tools/validate.sh` | ACPI 编译、`ocvalidate`、配置引用、模板脱敏与目录边界检查 | 退出码 |
 
-新克隆先运行 python3 tools/fetch_deps.py。OpenCore 工具可以从 .cache/deps/opencore/Utilities/ 复制到 .cache/tools/，espack64 可以从 .cache/deps/espack/espack-1.2/tool/ 复制。iasl 和 acpiexec 需要从临时下载包重新取得，来源和文件用途见 .cache/tools/SOURCES.md。
+## 本地编译所需输入
 
-Recovery 文件使用 python3 .cache/tools/macrecovery.py 下载到 build/recovery/，Ventoy 镜像只包含 build/EFI，不把 Recovery 打进 IMG。
+- macOS Xcode Command Line Tools：`clang`、`clang++`、`codesign`、`plutil`、`nm`、`dwarfdump`、`otool` 等。
+- `.cache/deps/mackernelsdk/MacKernelSDK-3f750085caa17ec3a7880f11c11bf4f48cd6a164`
+- `.cache/deps/lilu_debug/Lilu.kext`（Lilu 1.7.2 DEBUG，供插件 SDK 头文件）
+- `.cache/deps/virtualsmc_debug/`（VirtualSMC 1.3.8 DEBUG，供 VirtualSMCSDK 头文件）
+- `/System/Library/KernelCollections/BootKernelExtensions.kc`（符号校验目标，随当前系统提供）
+
+`build_kexts.py --with-phxaccel` 可额外编译系统侧 `PhxAccel.kext` 到 `build/kexts/`；它不进入 EFI。`NVMTLDriver.bundle` 重建需要 Vulkan-Headers/Mesa 构建树，不在默认流程内。
+
+## 固件与运行时
+
+- `build/firmware/`：9 个 AMD 启动固件、`vcn_4_0_2.bin` 与 Debian 包 `copyright.txt`，来源见 `versions.lock.json` 的 `amdgpu_firmware`。
+- `build/bin/`：`phx-vcnstage`（本地 `src/tools/phx-vcnstage/phx-vcnstage.cpp` 编译）与 `phx_boot_bringup`（nullarc `tools/phxctl/phx_boot_bringup.c` 编译）。
+- `build/runtime/Nullarc/`：来自 nullarc 子模块的 `phx-m2-rearm.sh`、`phx-zerocopy.sh`、`phx-power-tune.sh`、`phx-vcn.sh`，以及由 `lifecycle_ops.py` 生成的 `nullarc-boot-orchestrator.sh`。
+- `build/runtime/startup/`：从子模块复制并应用 `src/startup/phx_v2_startup.local.patch` 的 `phx_v2_startup.py`，以及 `src/startup/` 中的 `startup-config.m2.json`、`startup-config.trial.json`、`pm-gate.conf`。
+
+`AirportMtkWlan.kext` 目前保留在 `src/kexts/`；其上游 `Arxusion/AirportMtkWlan` v2.4.7 发布资产与本地暂存二进制 SHA256 不一致，需实机核验后再决定是否加入依赖锁定。
+
+## Recovery 下载
+
+Recovery 文件使用 `python3 .cache/tools/macrecovery.py` 下载到 `build/recovery/`；Ventoy 镜像默认只包含 `build/EFI-recovery`，不把 Recovery 打进 IMG。

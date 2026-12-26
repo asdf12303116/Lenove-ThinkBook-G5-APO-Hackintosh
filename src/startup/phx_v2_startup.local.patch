@@ -1,0 +1,15 @@
+--- a/phx_v2_startup.py
++++ b/phx_v2_startup.py
+@@ -106 +106 @@
+-    "physical_base": 0x780000000,
++    "physical_base": 0x7a0000000,
+@@ -109,3 +109,3 @@
+-    "table_physical": 0x782400000,
+-    "default_physical": 0x782440000,
+-    "TMR_physical": 0x788000000,
++    "table_physical": 0x7a2400000,
++    "default_physical": 0x7a2440000,
++    "TMR_physical": 0x7a8000000,
+@@ -141 +141 @@
+-PRELOGIN_CONSOLE_USERS = ("root", "_mbsetupuser", "loginwindow")
++PRELOGIN_CONSOLE_USERS = ("root", "_mbsetupuser", "loginwindow", "_windowserver")

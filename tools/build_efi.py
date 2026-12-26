@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""从锁定的上游依赖、ACPI 源文件和 config 模板组装 EFI/（脱敏模板）。"""
+"""从模板骨架、锁定依赖、本地 kext 和源文件组装 build/EFI（脱敏）。"""
 
 from __future__ import annotations
 
@@ -7,27 +7,16 @@ import plistlib
 import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEPS = ROOT / ".cache" / "deps"
-EFI = ROOT / "EFI"
+TEMPLATE = ROOT / "templates" / "EFI"
+BUILD = ROOT / "build"
+EFI = BUILD / "EFI"
 OC = EFI / "OC"
-
-# Repo-pinned daily-profile kexts. They are tracked under EFI/OC/Kexts because their upstream
-# release assets are not fetched by fetch_deps.py; preserve them across a template rebuild.
-PRESERVED_KEXTS = (
-    "NMTrust.kext",
-    "PhxBringup.kext",
-    "PhxCPPC.kext",
-    "SMCPhxSensor.kext",
-    "SimpleHDA.kext",
-    "SMCBatteryManager.kext",
-    "ECEnabler.kext",
-    "AirportMtkWlan.kext",
-    "BrightnessKeys.kext",
-)
+BUILD_KEXTS = BUILD / "kexts"
+NULLARC = ROOT / "src" / "kexts" / "nullarc"
 
 
 def copy_kext(src: Path, dst_root: Path) -> None:
@@ -39,65 +28,160 @@ def copy_kext(src: Path, dst_root: Path) -> None:
     shutil.copytree(src, dst, symlinks=True)
 
 
+def require(path: Path, hint: str) -> Path:
+    if not path.exists():
+        raise SystemExit(f"缺少 {path}；{hint}")
+    return path
+
+
+def build_runtime() -> None:
+    runtime = BUILD / "runtime"
+    if runtime.exists():
+        shutil.rmtree(runtime)
+    app_dir = runtime / "Nullarc"
+    startup_dir = runtime / "startup"
+    app_dir.mkdir(parents=True)
+    startup_dir.mkdir(parents=True)
+
+    for src in (
+        NULLARC / "tools/launchd/phx-m2-rearm.sh",
+        NULLARC / "tools/launchd/phx-zerocopy.sh",
+        NULLARC / "tools/launchd/phx-vcn.sh",
+        NULLARC / "tools/phx-power-tune/phx-power-tune.sh",
+    ):
+        require(src, "请运行 git submodule update --init --recursive")
+        shutil.copy2(src, app_dir / src.name)
+        (app_dir / src.name).chmod(0o755)
+
+    code = (
+        "import sys; sys.path.insert(0, '.'); "
+        "from tools.nullarc_ctl.lifecycle_ops import render_orchestrator_script; "
+        "sys.stdout.write(render_orchestrator_script())"
+    )
+    orchestrator = subprocess.check_output(
+        [sys.executable, "-B", "-c", code], cwd=NULLARC, text=True
+    )
+    orchestrator_path = app_dir / "nullarc-boot-orchestrator.sh"
+    orchestrator_path.write_text(orchestrator)
+    orchestrator_path.chmod(0o755)
+
+    startup_py = startup_dir / "phx_v2_startup.py"
+    shutil.copy2(require(NULLARC / "tools/phx_v2_startup.py",
+                         "请运行 git submodule update --init --recursive"), startup_py)
+    patch = require(ROOT / "src/startup/phx_v2_startup.local.patch", "缺少启动补丁")
+    patch_bin = shutil.which("patch")
+    if not patch_bin:
+        raise SystemExit("未找到 patch 命令，无法应用 startup 本地补丁")
+    subprocess.run([patch_bin, "-s", "--no-backup-if-mismatch", str(startup_py), str(patch)], check=True)
+    startup_py.chmod(0o755)
+
+    for name in ("startup-config.m2.json", "startup-config.trial.json", "pm-gate.conf"):
+        shutil.copy2(require(ROOT / "src/startup" / name, "缺少 src/startup 模板"), startup_dir / name)
+
+
+def build_firmware() -> None:
+    fw_src = require(DEPS / "amdgpu_firmware", "请先运行: python3 tools/fetch_deps.py")
+    fw_out = BUILD / "firmware"
+    if fw_out.exists():
+        shutil.rmtree(fw_out)
+    fw_out.mkdir(parents=True)
+    for src in sorted(fw_src.glob("*.bin")):
+        shutil.copy2(src, fw_out / src.name)
+    copyright_src = fw_src / "copyright.txt"
+    if copyright_src.is_file():
+        shutil.copy2(copyright_src, fw_out / "copyright.txt")
+    if not (fw_out / "vcn_4_0_2.bin").is_file():
+        raise SystemExit("缺少 vcn_4_0_2.bin，请重新运行 fetch_deps.py")
+
+
 def main() -> int:
     if not (DEPS / "opencore" / ".complete").exists():
         raise SystemExit("缺少上游依赖，请先运行: python3 tools/fetch_deps.py")
+    if not TEMPLATE.is_dir():
+        raise SystemExit(f"缺少模板目录: {TEMPLATE.relative_to(ROOT)}")
+    if not (BUILD_KEXTS / "NMTrust.kext").is_dir() or not (BUILD / "bin/phx-vcnstage").is_file():
+        raise SystemExit("缺少本地构建产物，请先运行: python3 tools/build_kexts.py")
 
-    # 保存仓库固定的日常 profile kext（不随 deps 重新生成）
-    preserved_tmp = tempfile.TemporaryDirectory(prefix="nullarc-kexts-")
-    preserved_root = Path(preserved_tmp.name)
-    for name in PRESERVED_KEXTS:
-        src = EFI / "OC" / "Kexts" / name
-        if not src.is_dir():
-            raise SystemExit(f"缺少仓库固定的 kext: EFI/OC/Kexts/{name}")
-        shutil.copytree(src, preserved_root / name, symlinks=True)
+    if EFI.exists():
+        shutil.rmtree(EFI)
+    shutil.copytree(TEMPLATE, EFI, symlinks=True)
 
-    # 清理生成目录（保留由 build-acpi 生成的内容稍后重建）
-    for sub in ["BOOT", "OC/Drivers", "OC/Tools", "OC/Kexts", "OC/Resources"]:
-        target = EFI / sub
+    # OpenCore 骨架从锁定依赖重新覆盖，模板只保留脱敏静态文件
+    oc = DEPS / "opencore"
+    (EFI / "BOOT").mkdir(parents=True, exist_ok=True)
+    for sub in ("Drivers", "Tools", "Kexts", "ACPI"):
+        target = OC / sub
         if target.exists():
             shutil.rmtree(target)
         target.mkdir(parents=True, exist_ok=True)
-    for name in PRESERVED_KEXTS:
-        shutil.copytree(preserved_root / name, EFI / "OC" / "Kexts" / name, symlinks=True)
-    preserved_tmp.cleanup()
-
-    oc = DEPS / "opencore"
     shutil.copy2(oc / "X64/EFI/BOOT/BOOTx64.efi", EFI / "BOOT/BOOTx64.efi")
     shutil.copy2(oc / "X64/EFI/OC/OpenCore.efi", OC / "OpenCore.efi")
-
     for drv in ["OpenHfsPlus.efi", "Ps2KeyboardDxe.efi", "OpenRuntime.efi", "ResetNvramEntry.efi"]:
         shutil.copy2(oc / "X64/EFI/OC/Drivers" / drv, OC / "Drivers" / drv)
     shutil.copy2(oc / "X64/EFI/OC/Drivers/OpenCanopy.efi", OC / "Drivers/OpenCanopy.efi")
-    shutil.copy2(DEPS / "exfatdxe" / "ExFatDxe.efi", OC / "Drivers/ExFatDxe.efi")
+    shutil.copy2(require(DEPS / "exfatdxe/ExFatDxe.efi", "请先运行 fetch_deps.py"),
+                 OC / "Drivers/ExFatDxe.efi")
     shutil.copy2(oc / "X64/EFI/OC/Tools/OpenShell.efi", OC / "Tools/OpenShell.efi")
 
-    res_src = DEPS / "ocbinarydata_resources" / "OcBinaryData-c97da35bc2e0f3905c70a99c9e0ff22435cbf0a7" / "Resources"
-    shutil.copytree(res_src / "Font", OC / "Resources/Font")
-    shutil.copytree(res_src / "Image/Acidanthera/Chardonnay", OC / "Resources/Image/Acidanthera/Chardonnay")
+    res_src = require(
+        DEPS / "ocbinarydata_resources/OcBinaryData-c97da35bc2e0f3905c70a99c9e0ff22435cbf0a7/Resources",
+        "请先运行 fetch_deps.py",
+    )
+    for dst, rel in (
+        (OC / "Resources/Font", "Font"),
+        (OC / "Resources/Image/Acidanthera/Chardonnay", "Image/Acidanthera/Chardonnay"),
+    ):
+        if dst.exists():
+            shutil.rmtree(dst)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(res_src / rel, dst)
 
-    kexts = [
-        (DEPS / "lilu" / "Lilu.kext", "Lilu.kext"),
-        (DEPS / "virtualsmc" / "Kexts/VirtualSMC.kext", "VirtualSMC.kext"),
-        (DEPS / "forgedinvariant" / "ForgedInvariant.kext", "ForgedInvariant.kext"),
-        (DEPS / "restrictevents" / "RestrictEvents.kext", "RestrictEvents.kext"),
-        (DEPS / "voodoops2" / "VoodooPS2Controller.kext", "VoodooPS2Controller.kext"),
-        (DEPS / "voodooi2c" / "VoodooI2C.kext", "VoodooI2C.kext"),
-        (DEPS / "voodooi2c" / "VoodooI2CHID.kext", "VoodooI2CHID.kext"),
-        (DEPS / "rtl8111" / "RealtekRTL8111-V3.0.0/Release/RealtekRTL8111.kext", "RealtekRTL8111.kext"),
-        (ROOT / "src/kexts/AppleMCEReporterDisabler.kext", "AppleMCEReporterDisabler.kext"),
-        (ROOT / "src/kexts/WujieXhciIntx.kext", "WujieXhciIntx.kext"),
+    # 上游依赖 kext
+    upstream = [
+        (DEPS / "lilu/Lilu.kext", "Lilu.kext"),
+        (DEPS / "virtualsmc/Kexts/VirtualSMC.kext", "VirtualSMC.kext"),
+        (DEPS / "virtualsmc/Kexts/SMCBatteryManager.kext", "SMCBatteryManager.kext"),
+        (DEPS / "forgedinvariant/ForgedInvariant.kext", "ForgedInvariant.kext"),
+        (DEPS / "restrictevents/RestrictEvents.kext", "RestrictEvents.kext"),
+        (DEPS / "voodoops2/VoodooPS2Controller.kext", "VoodooPS2Controller.kext"),
+        (DEPS / "voodooi2c/VoodooI2C.kext", "VoodooI2C.kext"),
+        (DEPS / "voodooi2c/VoodooI2CHID.kext", "VoodooI2CHID.kext"),
+        (DEPS / "rtl8111/RealtekRTL8111-V3.0.0/Release/RealtekRTL8111.kext", "RealtekRTL8111.kext"),
+        (DEPS / "simplehda/SimpleHDA-Tahoe-v1.0.3-RELEASE/SimpleHDA.kext", "SimpleHDA.kext"),
+        (DEPS / "ecenabler/ECEnabler.kext", "ECEnabler.kext"),
+        (DEPS / "brightnesskeys/BrightnessKeys.kext", "BrightnessKeys.kext"),
     ]
-    for src, name in kexts:
+    for src, name in upstream:
+        if not src.is_dir():
+            raise SystemExit(f"缺少上游 kext: {src}（请先运行 fetch_deps.py）")
         copy_kext(src, OC / "Kexts")
         if (OC / "Kexts" / name).name != name:
             raise SystemExit(f"kext 名称不匹配: {name}")
 
-    # ACPI 源 -> AML（需要 iasl）
+    # 本地构建/暂存 kext
+    local = [
+        ("NMTrust.kext", "NMTrust.kext"),
+        ("PhxBringup.kext", "PhxBringup.kext"),
+        ("PhxCPPC.kext", "PhxCPPC.kext"),
+        ("SMCPhxSensor.kext", "SMCPhxSensor.kext"),
+        ("WujieXhciIntx.kext", "WujieXhciIntx.kext"),
+        ("AppleMCEReporterDisabler.kext", "AppleMCEReporterDisabler.kext"),
+        ("AirportMtkWlan.kext", "AirportMtkWlan.kext"),
+    ]
+    for src_name, name in local:
+        copy_kext(require(BUILD_KEXTS / src_name, "请先运行 python3 tools/build_kexts.py"), OC / "Kexts")
+        if (OC / "Kexts" / name).name != name:
+            raise SystemExit(f"kext 名称不匹配: {name}")
+
+    # ACPI 源 -> build/EFI/OC/ACPI/*.aml
     subprocess.run([sys.executable, str(ROOT / "tools/build_acpi.py")], check=True)
 
     # config 模板
     shutil.copy2(ROOT / "src/oc/config.plist", OC / "config.plist")
+
+    # 运行时脚本、启动脚本、固件
+    build_runtime()
+    build_firmware()
 
     # 校验配置引用的文件真实存在
     cfg = plistlib.loads((OC / "config.plist").read_bytes())
@@ -122,7 +206,8 @@ def main() -> int:
     if missing:
         raise SystemExit("配置引用了不存在的文件:\n  " + "\n  ".join(missing))
 
-    print(f"EFI 模板已组装到 {EFI.relative_to(ROOT)}")
+    print(f"EFI 已组装到 {EFI.relative_to(ROOT)}")
+    print(f"运行时脚本在 {BUILD / 'runtime'}，固件在 {BUILD / 'firmware'}，工具在 {BUILD / 'bin'}")
     return 0
 
 

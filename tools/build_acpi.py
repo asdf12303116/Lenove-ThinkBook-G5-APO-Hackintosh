@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""用 iasl 把 src/acpi/*.dsl 编译到 EFI/OC/ACPI。可用 IASL 环境变量指定编译器。"""
+"""用 iasl 把 src/acpi/*.dsl 编译到 build/EFI/OC/ACPI。可用 IASL 环境变量指定编译器。"""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src" / "acpi"
-OUT = ROOT / "EFI" / "OC" / "ACPI"
+OUT = ROOT / "build" / "EFI" / "OC" / "ACPI"
 
 
 def find_iasl() -> str:

@@ -2,12 +2,21 @@
 
 ## 升级上游版本
 
-1. 修改 `versions.lock.json` 中的版本号、URL 和 SHA256；
+1. 修改 `versions.lock.json` 中的版本号、URL 和 SHA256；升级 nullarc 时先在其子模块切换到自己的 `fix/v2-m2-15bf-target` 分支新提交并推送，再在父仓库更新 `src/kexts/nullarc` 的 gitlink；
 2. 运行 `python3 tools/fetch_deps.py`，确认哈希校验通过；
-3. 运行 `python3 tools/build_efi.py` 重新组装 `EFI/`；
-4. 首次生成个人 EFI 用 `python3 tools/personalize.py`（daily → `build/EFI`）或 `python3 tools/personalize.py --profile recovery`（Recovery → `build/EFI-recovery`）。已有个人配置时，`--keep` 会跳过整个复制过程，无法同步模板更新。若需沿用身份，先备份旧 `build/EFI`，在本地用新模板重建个人目录，仅将旧配置 `PlatformInfo → Generic` 中的 `SystemProductName`、`SystemSerialNumber`、`MLB`、`SystemUUID`、`ROM` 写回新个人配置。勿写入仓库模板。
-5. 运行 `./tools/validate.sh`，必须看到 `No issues found`；
-6. 先在 U 盘测试，确认 Gate 1–4 通过后再提交并打新标签。
+3. 重新运行 `git submodule update --init --recursive`，然后运行 `python3 tools/build_kexts.py` 重编本地 kext 与工具到 `build/kexts`、`build/bin`；
+4. 运行 `IASL=/usr/local/bin/iasl python3 tools/build_efi.py` 重新组装 `build/EFI`（从 `templates/EFI` 骨架 + 依赖 + 本地 kext + `src/` 生成）；
+5. 首次生成个人 EFI 用 `python3 tools/personalize.py`（daily → `build/EFI`）或 `python3 tools/personalize.py --profile recovery`（Recovery → `build/EFI-recovery`）。`--keep` 会保留已有个人配置并跳过重建；若需沿用身份，先备份旧 `build/EFI`，重新组装后再把旧配置 `PlatformInfo → Generic` 中的 `SystemProductName`、`SystemSerialNumber`、`MLB`、`SystemUUID`、`ROM` 写回个人配置。勿写入 `src/oc/`、`templates/EFI` 或文档。
+6. 运行 `IASL=/usr/local/bin/iasl ./tools/validate.sh`，必须看到 `No issues found` 和“全部静态校验通过”；
+7. 先在 U 盘测试，确认 Gate 1–4 通过后再提交并打新标签。
+
+## 模板、源码与依赖边界
+
+- `src/acpi`、`src/oc`、`src/kexts`、`src/tools`、`src/startup`：可编辑源与本地输入。
+- `templates/EFI`：脱敏静态模板骨架；不保存 `config.plist`、`OC/ACPI/*.aml` 或 kext。
+- `.cache/deps`：由 `versions.lock.json` 校验的依赖，包括 OpenCore、上游 kext、MacKernelSDK、Lilu/VirtualSMC DEBUG SDK、AMD 固件。
+- `src/kexts/nullarc`：nullarc 子模块（自己的 fork 分支）；不要复制其源码到父仓库其他目录。
+- `build/`：全部生成物，禁止提交。
 
 ## 升级 OpenCore 时需要人工复核
 

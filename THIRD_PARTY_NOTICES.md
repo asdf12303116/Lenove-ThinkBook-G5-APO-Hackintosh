@@ -1,22 +1,31 @@
 # 第三方组件与来源说明
 
-本仓库的 EFI 二进制来自以下上游项目的公开 Release，版本和 SHA256 固定在 `versions.lock.json`，许可证文本保存在 `LICENSES/`。
+本仓库的 EFI 和本地构建依赖来自以下上游项目；版本、URL、SHA256 固定在 `versions.lock.json`，由 `tools/fetch_deps.py` 下载到 `.cache/deps/`。各上游发布包内保留其原始许可证/版权文件。
 
-| 组件 | 来源 | 许可证 |
+| 组件 | 来源 | 许可证/说明 |
 | --- | --- | --- |
-| OpenCore 1.0.8 | https://github.com/acidanthera/OpenCorePkg | BSD-3-Clause（`LICENSES/OpenCorePkg.txt`） |
-| Lilu 1.7.2 | https://github.com/acidanthera/Lilu | BSD-3-Clause（`LICENSES/Lilu.txt`） |
-| VirtualSMC 1.3.8 | https://github.com/acidanthera/VirtualSMC | BSD-3-Clause（`LICENSES/VirtualSMC.txt`） |
-| AMFIPass 1.4.1 | https://github.com/dhinakg/AMFIPass（OCLP payload 分发） | 见 `LICENSES/AMFIPass.txt`；仅 Recovery 阶段使用 |
-| RestrictEvents 1.1.6 | https://github.com/acidanthera/RestrictEvents | BSD-3-Clause（`LICENSES/RestrictEvents.txt`） |
-| ForgedInvariant 1.5.0 | https://github.com/ChefKissInc/ForgedInvariant | 见 `LICENSES/ForgedInvariant.txt` |
-| VoodooPS2Controller 2.3.7 | https://github.com/acidanthera/VoodooPS2 | 见 `LICENSES/VoodooPS2.txt` |
-| VoodooI2C 2.9.1（含 VoodooI2CHID） | https://github.com/VoodooI2C/VoodooI2C | 见 `LICENSES/VoodooI2C.txt` |
-| RealtekRTL8111 3.0.0 | https://github.com/Mieze/RTL8111_driver_for_OS_X | GPLv2（`LICENSES/RealtekRTL8111.txt`） |
-| OcBinaryData c97da35b | https://github.com/acidanthera/OcBinaryData | Apple Boot Camp exFAT 驱动（`ExFatDxe.efi`）及 OpenCanopy 主题/字体资源；未附独立许可证文件（`LICENSES/ExFatDxe.txt`） |
-| espack 1.2 | https://github.com/ventoy/espack | GPLv2（`LICENSES/espack.txt`） |
-| AppleMCEReporterDisabler 1.2 | 社区 codeless kext（XLNC），Info.plist 参考公开配置 | 原说明见 `src/kexts/.../Info.plist` |
-| WujieXhciIntx 1.0.0 | https://github.com/QiRanChenk/MECHREVO-WUJIE15XA-8745HS-Hackintosh（commit `1ad2513d9c6e876b68393867e61caa4246232c00`）的 `src/WujieXhciIntx/` | MIT（`LICENSES/WujieXhciIntx.txt`），源码见 `src/kexts/WujieXhciIntx/` |
+| OpenCore 1.0.8 | https://github.com/acidanthera/OpenCorePkg | BSD-3-Clause；发布包内含许可证文件 |
+| Lilu 1.7.2 | https://github.com/acidanthera/Lilu | BSD-3-Clause |
+| Lilu 1.7.2 DEBUG | https://github.com/acidanthera/Lilu/releases/tag/1.7.2 | 同上；仅作本地编译 NMTrust/SMCPhxSensor 的插件 SDK |
+| VirtualSMC 1.3.8 / SMCBatteryManager | https://github.com/acidanthera/VirtualSMC | BSD-3-Clause |
+| VirtualSMC 1.3.8 DEBUG | https://github.com/acidanthera/VirtualSMC/releases/tag/1.3.8 | 同上；仅作 SMCPhxSensor 构建 SDK |
+| MacKernelSDK (`3f750085…`) | https://github.com/acidanthera/MacKernelSDK | Apple Public Source License 2.0（随包 `LICENSE.txt`）；本地编译 kext 所需 |
+| AMFIPass 1.4.1 | https://github.com/dhinakg/AMFIPass（OCLP payload 分发） | 仅 Recovery profile 使用；原发布包未附独立许可证文件 |
+| RestrictEvents 1.1.6 | https://github.com/acidanthera/RestrictEvents | BSD-3-Clause |
+| ForgedInvariant 1.5.0 | https://github.com/ChefKissInc/ForgedInvariant | ChefKiss Open Knowledge License |
+| VoodooPS2Controller 2.3.7 | https://github.com/acidanthera/VoodooPS2 | Apple Public Source License 2.0 |
+| VoodooI2C 2.9.1（含 VoodooI2CHID） | https://github.com/VoodooI2C/VoodooI2C | GPL-3.0（发布包内含许可证文件） |
+| RealtekRTL8111 3.0.0 | https://github.com/Mieze/RTL8111_driver_for_OS_X | GPL-2.0 |
+| SimpleHDA 1.0.3 | https://github.com/laobamac/SimpleHDA | 包含第三方 Apple/AppleALC/VoodooHDA/Lilu 组件；发布包内 `NOTICE.md` 与 `Licenses/` 保留原始许可 |
+| ECEnabler 1.0.6 | https://github.com/averycblack/ECEnabler | 发布包内保留原始许可 |
+| BrightnessKeys 1.0.3 | https://github.com/acidanthera/BrightnessKeys | BSD-3-Clause |
+| AirportMtkWlan 2.4.7（本地暂存） | https://github.com/Arxusion/AirportMtkWlan | 本地暂存 kext；上游官方资产哈希与当前文件不一致，待核验后再切换依赖；上游项目 GPL-3.0 |
+| OcBinaryData `c97da35b` | https://github.com/acidanthera/OcBinaryData | `ExFatDxe.efi` 及 OpenCanopy 主题/字体资源 |
+| espack 1.2 | https://github.com/ventoy/espack | GPL-2.0 |
+| Debian `firmware-amd-graphics 20261124-1` | https://deb.debian.org/debian/pool/non-free-firmware/f/firmware-nonfree/firmware-amd-graphics_20261124-1_all.deb | 9 个 AMD 启动固件 + `vcn_4_0_2.bin`；许可/版权说明随包提取为 `build/firmware/copyright.txt` |
+| nullarc（本地分支子模块） | https://github.com/asdf12303116/nullarc（`fix/v2-m2-15bf-target`） | 原始代码 MIT 或 GPL-2.0-only；NullMoth 派生组件为 PolyForm Noncommercial 1.0.0，详见子模块内 `LICENSE`、`LICENSES/`、`THIRD_PARTY_NOTICES.md`；包含本地维护的 NMTrust、PhxBringup、PhxCPPC、SMCPhxSensor、PhxAccel 等源码 |
+| WujieXhciIntx 1.0.0 | https://github.com/QiRanChenk/MECHREVO-WUJIE15XA-8745HS-Hackintosh（commit `1ad2513d…`） | MIT；源码位于 `src/kexts/WujieXhciIntx/` |
+| AppleMCEReporterDisabler 1.2 | 社区 codeless kext（XLNC） | Info.plist 参考公开配置；位于 `src/kexts/AppleMCEReporterDisabler.kext/` |
 
 ## 配置与补丁参考
 
@@ -29,6 +38,6 @@
 
 参考仓库的配置仅用于核对补丁和硬件行为；本仓库的 ACPI 补丁和 kext 集合均按本机 DSDT 与本阶段目标重新取舍，没有直接复制其 EFI。
 
-## 上游许可证文件
+## 许可证管理
 
-`LICENSES/` 下的文本来自对应上游仓库；若上游更新许可证，请在升级依赖时同步更新。
+仓库不再单独维护根目录 `LICENSES/` 副本；许可证文本随对应上游包保存在 `.cache/deps/`（构建缓存，不提交）。若升级依赖或实际分发构建产物，请一并保留对应上游包内的许可证/版权文件，并更新本说明。
