@@ -33,7 +33,7 @@
 ### 1.1 仓库整理与已安装文件来源（2026-12-26）
 
 - 根目录 `EFI/` 已迁移为 `templates/EFI/` 静态骨架；`config.plist`、`OC/ACPI`、`OC/Kexts` 不再提交在模板中，由 `build_efi.py` 生成到 `build/EFI`。
-- `src/kexts/nullarc/` 为 `https://github.com/asdf12303116/nullarc.git` 的 git submodule，固定在 `fix/display-hidpi-backlight-wake` 分支（当前 tip `af491831`；2026-12-26 历史压缩后的 tip 为 `f71f8238`，压缩前为 `89229c8d`，tree 完全一致）。四个 EFI 本地 kext（`NMTrust`、`PhxBringup`、`PhxCPPC`、`SMCPhxSensor`）由 `build_kexts.py` 调用子模块源码本地编译；`WujieXhciIntx` 由 `src/kexts/WujieXhciIntx` 编译。上游同步只跟踪正式 release tag（当前 `v0.14.0` / `7de0bfaf`），main 中间提交暂不处理。
+- `src/kexts/nullarc/` 为 `https://github.com/asdf12303116/nullarc.git` 的 git submodule，固定在 `fix/display-hidpi-backlight-wake` 分支（当前 tip `1f52559e`，5 个本地提交已 rebase 到 upstream release `v0.14.0` / `7de0bfaf`；2026-12-26 历史压缩后的 tip 为 `f71f8238`，压缩前为 `89229c8d`，tree 完全一致）。四个 EFI 本地 kext（`NMTrust`、`PhxBringup`、`PhxCPPC`、`SMCPhxSensor`）由 `build_kexts.py` 调用子模块源码本地编译；`WujieXhciIntx` 由 `src/kexts/WujieXhciIntx` 编译。上游同步只跟踪正式 release tag（当前 `v0.14.0` / `7de0bfaf`），main 中间提交暂不处理。同步后 `build/runtime/Nullarc/nullarc-boot-orchestrator.sh`、`phx_v2_startup.py`、`phx-m2-rearm.sh` 与 live 已安装版本字节一致（SHA256 `117bfbac…`、`9c4c3f61…`、`99288493…`），`PhxAccel` 候选 SHA256 仍为 `fa73783f…`；未运行 v0.14.0 安装器，未改动 live 系统。v0.14.0 installer 的 trust plan 仅覆盖 staged `PhxGPU`，不含 `Library/Video/Plug-Ins` 的 VCN 插件路径，后续执行安装器前需核对 `NMTrustList` CDHash（本机当前 9 个唯一 CDHash 含 VCN 插件）。
 - 依赖统一由 `versions.lock.json` 与 `fetch_deps.py` 管理：除已有 OpenCore/kext/espack/OcBinaryData 外，新增 `mackernelsdk`（固定 commit `3f750085caa17ec3a7880f11c11bf4f48cd6a164`）、`lilu_debug` 1.7.2、`virtualsmc_debug` 1.3.8、`amdgpu_firmware`（Debian `firmware-amd-graphics 20261124-1`）、`airportmtkwlan` 2.4.7（`Arxusion/AirportMtkWlan` 官方 Tahoe WiFi-only 资产）、`applemcereporterdisabler` 1.2（`acidanthera/bugtracker` 附件）。`AirportMtkWlan` 与 `AppleMCEReporterDisabler` 不再作为本地文件跟踪；此前 WiFi 由 pkg/本地副本安装，仓库构建统一改用上游锁定资产。本地编译所需 DEBUG SDK 不再依赖 `/tmp` 临时下载。
 - 本地专属源码：`src/tools/phx-vcnstage/phx-vcnstage.cpp`（selector-125 实现，编译到 `build/bin/phx-vcnstage`）；`src/startup/` 保存 `startup-config.{m2,trial}.json`、`pm-gate.conf` 及对子模块 `tools/phx_v2_startup.py` 的本机几何/控制台补丁（应用后复制到 `build/runtime/startup/`）。
 - 根目录 `LICENSES/` 已移除；第三方组件说明保留在 `THIRD_PARTY_NOTICES.md`，许可证随上游包保留在 `.cache/deps/`。
@@ -232,7 +232,7 @@ sudo /bin/rm /Users/Shared/gpu/phxdrr-off
 
 ### 背光淡出/休眠唤醒自动测试
 
-`tools/display/backlight_sleep_test.py` 在已登录图形桌面（本机或同用户 SSH）自动验证 `PhxAccel af491831`：
+`tools/display/backlight_sleep_test.py` 在已登录图形桌面（本机或同用户 SSH）自动验证 `PhxAccel`（二进制 SHA256 `fa73783f…`）：
 
 - 确认驱动二进制 SHA256 `fa73783f...`、UUID `C8E25CE7...` 已加载；
 - 用 `DisplayServicesSetBrightness` 设置 `640/1024`、`832/1024`，断言 `PhxFBBacklightDiag.user` 跟随且走线性亮度通道，最后恢复原亮度；

@@ -7,7 +7,7 @@
 - `versions.lock.json` 与 `fetch_deps.py` 新增 MacKernelSDK、Lilu/VirtualSMC DEBUG SDK、Debian AMD 固件包，并支持 `.deb` 提取。
 - 运行时脚本、启动配置、固件由 `build_efi.py` 重建到 `build/runtime/`、`build/firmware/`、`build/bin/`；`phx_v2_startup.py` 使用 `src/startup/phx_v2_startup.local.patch` 保留本机几何/控制台差异。
 - 上游及本地 kext 二进制不再被模板跟踪；移除根目录 `LICENSES/` 并更新 `THIRD_PARTY_NOTICES.md`；更新部署与安装来源记录，本地实验数据移至 `~/project/artifacts/hackintosh/`。
-- nullarc 子模块历史压缩为 4 个逻辑提交（当时 tip `f71f8238`，tree 与压缩前 `89229c8d` 完全一致）；随后分支更名为 `fix/display-hidpi-backlight-wake`，并新增背光淡出/休眠恢复与唤醒首帧防闪提交 `af491831`。上游同步策略改为只跟踪正式 release tag（当前 `v0.14.0` / `7de0bfaf`），main 中间提交暂不处理。
+- nullarc 子模块历史压缩为 4 个逻辑提交（当时 tip `f71f8238`，tree 与压缩前 `89229c8d` 完全一致）；随后分支更名为 `fix/display-hidpi-backlight-wake`，并新增背光淡出/休眠恢复与唤醒首帧防闪提交 `af491831`。上游同步策略为只跟踪正式 release tag，2026-12-26 已 fetch `v0.14.0`（`7de0bfaf`）并把 5 个本地提交 rebase 到该 release，当前 tip `1f52559e`；同时移除本地 `common.py` 中与 v0.14.0 trust plan 不兼容的 VCN optional trust 条目，upstream `test_onboarding_setup_oc_patch.py`、`test_installer_transaction.py`、`test_nullarc_ctl.py` 全部通过。生成的运行时脚本与 live 字节一致，未运行 v0.14.0 安装器、未改动 live 系统。
 - `AirportMtkWlan` 2.4.7 与 `AppleMCEReporterDisabler` 1.2 改为由 `versions.lock.json` 锁定的上游依赖；移除 `src/kexts/` 中对应本地副本，`fetch_deps.py` 过滤 zip 的 `__MACOSX` 元数据。
 - 新增 `tools/display/backlight_sleep_test.py`，自动验证 PhxAccel 亮度目标通道及休眠唤醒恢复；2026-12-26 在 SSH 下 26/26 通过，唤醒旧帧视觉检查留给本机慢动作观察。
 
