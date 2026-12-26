@@ -4,7 +4,7 @@
 
 ## 目录与依赖
 
-- `versions.lock.json` + `.cache/deps/`：上游 kext 发布包、OpenCore、espack、OcBinaryData、MacKernelSDK、Lilu/VirtualSMC DEBUG SDK、Debian AMD 固件包。运行 `python3 tools/fetch_deps.py` 下载、校验并解压；`fetch_deps.py` 支持 zip、单文件和 Debian `.deb`（`type: "deb"`，从 `data.tar.*` 提取固件并按符号链接目标解出普通文件）。
+- `versions.lock.json` + `.cache/deps/`：上游 kext 发布包（包括 `airportmtkwlan` 与 `applemcereporterdisabler`）、OpenCore、espack、OcBinaryData、MacKernelSDK、Lilu/VirtualSMC DEBUG SDK、Debian AMD 固件包。运行 `python3 tools/fetch_deps.py` 下载、校验并解压；`fetch_deps.py` 支持 zip、单文件和 Debian `.deb`（`type: "deb"`，从 `data.tar.*` 提取固件并按符号链接目标解出普通文件），解压 zip 时会跳过 `__MACOSX/` 与 `._*` AppleDouble 元数据。
 - `.cache/tools/`：本机临时下载的辅助工具（`iasl`、`acpiexec` 等），来源和用途见 `.cache/tools/SOURCES.md`。OpenCore 工具可从 `.cache/deps/opencore/Utilities/` 复制。
 - `src/kexts/nullarc/`：nullarc git submodule，固定在 `asdf12303116/nullarc` 的 `fix/v2-m2-15bf-target` 分支。使用前运行 `git submodule update --init --recursive`。
 - `build/`：所有生成物。
@@ -14,7 +14,7 @@
 | 脚本 | 作用 | 输出 |
 | --- | --- | --- |
 | `tools/fetch_deps.py` | 下载并校验 `versions.lock.json` 的全部依赖 | `.cache/deps/` |
-| `tools/build_kexts.py` | 编译 nullarc kext（NMTrust、PhxBringup、PhxCPPC、SMCPhxSensor）、WujieXhciIntx、`phx-vcnstage`、`phx_boot_bringup`；复制 codeless/暂存 kext | `build/kexts/`、`build/bin/`、`build/obj/` |
+| `tools/build_kexts.py` | 编译 nullarc kext（NMTrust、PhxBringup、PhxCPPC、SMCPhxSensor）、WujieXhciIntx、`phx-vcnstage`、`phx_boot_bringup` | `build/kexts/`、`build/bin/`、`build/obj/` |
 | `tools/build_acpi.py` | 用 `iasl` 编译 `src/acpi/*.dsl` | `build/EFI/OC/ACPI/*.aml` |
 | `tools/build_efi.py` | 从 `templates/EFI` 骨架、依赖、本地 kext 组装；生成 Nullarc 运行时脚本、startup 配置和固件 | `build/EFI/`、`build/runtime/`、`build/firmware/` |
 | `tools/personalize.py` | 在 `build/EFI` 注入唯一 SMBIOS，或生成 `build/EFI-recovery` | `build/EFI/`、`build/EFI-recovery/`、`SMBIOS*.txt` |
@@ -38,7 +38,7 @@
 - `build/runtime/Nullarc/`：来自 nullarc 子模块的 `phx-m2-rearm.sh`、`phx-zerocopy.sh`、`phx-power-tune.sh`、`phx-vcn.sh`，以及由 `lifecycle_ops.py` 生成的 `nullarc-boot-orchestrator.sh`。
 - `build/runtime/startup/`：从子模块复制并应用 `src/startup/phx_v2_startup.local.patch` 的 `phx_v2_startup.py`，以及 `src/startup/` 中的 `startup-config.m2.json`、`startup-config.trial.json`、`pm-gate.conf`。
 
-`AirportMtkWlan.kext` 目前保留在 `src/kexts/`；其上游 `Arxusion/AirportMtkWlan` v2.4.7 发布资产与本地暂存二进制 SHA256 不一致，需实机核验后再决定是否加入依赖锁定。
+`phx-vcnstage` 源码为本地实现（`src/tools/phx-vcnstage/`），nullarc 上游未跟踪该工具源码/二进制（上游 `tools/phxctl/vcnboot.cpp` 使用 debug selector 104/105，不是 selector 125 的等价替代）。
 
 ## Recovery 下载
 

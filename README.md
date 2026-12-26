@@ -30,8 +30,6 @@ src/                               # 可编辑源和本地构建输入
   oc/config.plist                  # OpenCore daily 配置源（脱敏）
   oc/config.recovery.plist         # OpenCore Recovery 配置源（脱敏）
   kexts/WujieXhciIntx/             # 仓库内本地 kext 源码
-  kexts/AppleMCEReporterDisabler.kext/
-  kexts/AirportMtkWlan.kext/       # 暂存的本地 Wi-Fi kext（待核验上游产物）
   kexts/nullarc/                   # nullarc git submodule（自己的 fix/v2-m2-15bf-target 分支）
   tools/phx-vcnstage/              # 本地 selector-125 staging 工具源码
   startup/                         # phx_v2_startup 本地补丁与启动配置模板
@@ -70,7 +68,7 @@ python3 tools/personalize.py --profile recovery    # Recovery → build/EFI-reco
 IASL=/usr/local/bin/iasl ./tools/validate.sh
 ```
 
-`fetch_deps.py` 会下载并校验上游 kext、MacKernelSDK、Lilu/VirtualSMC DEBUG SDK 以及 Debian AMD 固件到 `.cache/deps/`；`build_kexts.py` 编译 `NMTrust`、`PhxBringup`、`PhxCPPC`、`SMCPhxSensor`、`WujieXhciIntx`、`phx-vcnstage`、`phx_boot_bringup`；`build_efi.py` 从 `templates/EFI` 骨架、依赖和本地源组装 `build/EFI`，并生成 `build/runtime`、`build/firmware`、`build/bin`。
+`fetch_deps.py` 会下载并校验上游 kext（含 AirportMtkWlan、AppleMCEReporterDisabler、SimpleHDA、BrightnessKeys 等）、MacKernelSDK、Lilu/VirtualSMC DEBUG SDK 以及 Debian AMD 固件到 `.cache/deps/`；`build_kexts.py` 编译 `NMTrust`、`PhxBringup`、`PhxCPPC`、`SMCPhxSensor`、`WujieXhciIntx`、`phx-vcnstage`、`phx_boot_bringup`；`build_efi.py` 从 `templates/EFI` 骨架、依赖和本地构建结果组装 `build/EFI`，并生成 `build/runtime`、`build/firmware`、`build/bin`。
 
 `build/EFI`（daily）是写入内置 ESP 的日常目录；`build/EFI-recovery` 用于 Recovery/Ventoy 介质。**`build/` 和 `SMBIOS*.txt` 含个人机器标识，已被忽略，不要提交或公开分享。**
 

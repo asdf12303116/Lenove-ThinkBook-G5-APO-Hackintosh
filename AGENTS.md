@@ -6,7 +6,7 @@ This repository builds an OpenCore USB/Recovery environment for the Lenovo Think
 
 - `src/acpi/` contains editable SSDT DSL sources.
 - `src/oc/config.plist` and `src/oc/config.recovery.plist` are sanitized OpenCore configuration sources (daily and Recovery).
-- `src/kexts/` contains local kext sources/assets: `WujieXhciIntx/`, codeless `AppleMCEReporterDisabler.kext`, temporary local `AirportMtkWlan.kext`, and the `nullarc/` git submodule on our maintained branch.
+- `src/kexts/` contains local kext source and submodule only: `WujieXhciIntx/` and the `nullarc/` git submodule on our maintained branch. Upstream kexts (including `AirportMtkWlan` and codeless `AppleMCEReporterDisabler`) are fetched from `versions.lock.json` into `.cache/deps/`.
 - `src/tools/phx-vcnstage/` contains the local selector-125 staging tool source; `src/startup/` contains startup configs and the local `phx_v2_startup.py` patch.
 - `templates/EFI/` is the tracked, sanitized static EFI skeleton (BOOT/OpenCore/Drivers/Tools/Resources). It must not contain generated `config.plist`, `OC/ACPI/*.aml`, or kexts.
 - `hwinfo/` stores sanitized hardware summaries and original ACPI disassemblies.

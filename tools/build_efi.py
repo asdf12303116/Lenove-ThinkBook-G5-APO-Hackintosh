@@ -150,6 +150,9 @@ def main() -> int:
         (DEPS / "simplehda/SimpleHDA-Tahoe-v1.0.3-RELEASE/SimpleHDA.kext", "SimpleHDA.kext"),
         (DEPS / "ecenabler/ECEnabler.kext", "ECEnabler.kext"),
         (DEPS / "brightnesskeys/BrightnessKeys.kext", "BrightnessKeys.kext"),
+        (DEPS / "airportmtkwlan/AirportMtkWlan.kext", "AirportMtkWlan.kext"),
+        (DEPS / "applemcereporterdisabler/AppleMCEReporterDisabler.kext",
+         "AppleMCEReporterDisabler.kext"),
     ]
     for src, name in upstream:
         if not src.is_dir():
@@ -165,8 +168,6 @@ def main() -> int:
         ("PhxCPPC.kext", "PhxCPPC.kext"),
         ("SMCPhxSensor.kext", "SMCPhxSensor.kext"),
         ("WujieXhciIntx.kext", "WujieXhciIntx.kext"),
-        ("AppleMCEReporterDisabler.kext", "AppleMCEReporterDisabler.kext"),
-        ("AirportMtkWlan.kext", "AirportMtkWlan.kext"),
     ]
     for src_name, name in local:
         copy_kext(require(BUILD_KEXTS / src_name, "请先运行 python3 tools/build_kexts.py"), OC / "Kexts")

@@ -106,11 +106,6 @@ def build_local_kexts(sdk: Path, with_phxaccel: bool) -> None:
     copy_kext(ROOT / "src/kexts/WujieXhciIntx/build/WujieXhciIntx.kext", "WujieXhciIntx.kext")
     shutil.rmtree(ROOT / "src/kexts/WujieXhciIntx/build", ignore_errors=True)
 
-    # codeless kext 与暂存的本地 Wi-Fi kext 直接进入 build/kexts
-    copy_kext(ROOT / "src/kexts/AppleMCEReporterDisabler.kext",
-              "AppleMCEReporterDisabler.kext", verify_sig=False)
-    copy_kext(ROOT / "src/kexts/AirportMtkWlan.kext", "AirportMtkWlan.kext", verify_sig=False)
-
     if with_phxaccel:
         run(["sh", str(NULLARC / "src/phxaccel/build.sh"), str(sdk)])
         copy_kext(NULLARC / "src/phxaccel/build/PhxAccel.kext", "PhxAccel.kext")

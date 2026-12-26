@@ -110,6 +110,18 @@
       "sha256": "d1a13a4ad5564f97d4fa4cb584eaa63cb4fbe280c6997100133789dd4bdac200",
       "note": "仅提供 SMCPhxSensor 构建所需的 VirtualSMC DEBUG SDK 头文件"
     },
+    "airportmtkwlan": {
+      "version": "2.4.7",
+      "url": "https://github.com/Arxusion/AirportMtkWlan/releases/download/v2.4.7/AirportMtkWlan-Tahoe-WiFi-v2.4.7.zip",
+      "sha256": "95a365da637b50622d3b785b73d5fe1abd9a7e05956b9113a4b052169358b79e",
+      "note": "MediaTek MT7921 原生 Wi-Fi（Tahoe WiFi-only 资产；此前通过 pkg/本地副本安装，仓库构建统一改用官方 2.4.7 资产）"
+    },
+    "applemcereporterdisabler": {
+      "version": "1.2",
+      "url": "https://github.com/acidanthera/bugtracker/files/3703498/AppleMCEReporterDisabler.kext.zip",
+      "sha256": "470417c4958dd6ecb982182140a6b76cf85f847c15f1b0f6f59617d5abcc5f76",
+      "note": "XLNC 的 codeless AppleMCEReporterDisabler kext 原始 GitHub 附件；压缩包含 __MACOSX 元数据，由 fetch_deps 过滤"
+    },
     "amdgpu_firmware": {
       "version": "firmware-amd-graphics 20261124-1",
       "url": "https://deb.debian.org/debian/pool/non-free-firmware/f/firmware-nonfree/firmware-amd-graphics_20261124-1_all.deb",

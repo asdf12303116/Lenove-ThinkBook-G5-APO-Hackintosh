@@ -6,10 +6,10 @@
 
 ## 仓库构建与已安装文件来源（2026-12-26）
 
-- nullarc 源码作为 git submodule 放在 `src/kexts/nullarc/`，固定到自己的 fork `asdf12303116/nullarc` 的 `fix/v2-m2-15bf-target` 分支（当前 `89229c8d`）。EFI 使用的 `NMTrust`、`PhxBringup`、`PhxCPPC`、`SMCPhxSensor` 由 `tools/build_kexts.py` 从子模块源码本地编译；`PhxAccel` 可通过 `build_kexts.py --with-phxaccel` 额外编译。
-- 构建依赖统一锁定在 `versions.lock.json` 并下载到 `.cache/deps/`：新增 MacKernelSDK（commit `3f750085caa17ec3a7880f11c11bf4f48cd6a164`）、Lilu 1.7.2 DEBUG SDK、VirtualSMC 1.3.8 DEBUG SDK、Debian `firmware-amd-graphics 20261124-1` 固件包。`fetch_deps.py` 支持 zip、单文件和 Debian `.deb` 提取。
-- 运行时脚本由 nullarc 子模块复制并在构建时生成 `build/runtime/Nullarc/nullarc-boot-orchestrator.sh`；启动配置在 `src/startup/`，`phx_v2_startup.py` 复制后应用本机补丁 `src/startup/phx_v2_startup.local.patch`。`phx-vcnstage` 源码从 `~/gpu/build/vcnstage` 收入 `src/tools/phx-vcnstage/`。
-- 仓库根 `LICENSES/` 已移除，第三方组件说明集中在 `THIRD_PARTY_NOTICES.md`；本地现场数据移至 `~/project/artifacts/hackintosh/`。
+- nullarc 源码作为 git submodule 放在 `src/kexts/nullarc/`，固定到自己的 fork `asdf12303116/nullarc` 的 `fix/v2-m2-15bf-target` 分支（2026-12-26 压缩为 4 个逻辑提交后的 tip `f71f8238`；压缩前为 `89229c8d`，tree 完全一致）。EFI 使用的 `NMTrust`、`PhxBringup`、`PhxCPPC`、`SMCPhxSensor` 由 `tools/build_kexts.py` 从子模块源码本地编译；`PhxAccel` 可通过 `build_kexts.py --with-phxaccel` 额外编译。
+- 构建依赖统一锁定在 `versions.lock.json` 并下载到 `.cache/deps/`：新增 MacKernelSDK（commit `3f750085caa17ec3a7880f11c11bf4f48cd6a164`）、Lilu 1.7.2 DEBUG SDK、VirtualSMC 1.3.8 DEBUG SDK、Debian `firmware-amd-graphics 20261124-1` 固件包、AirportMtkWlan 2.4.7 官方 Tahoe WiFi-only 资产、AppleMCEReporterDisabler 1.2 上游附件。`fetch_deps.py` 支持 zip、单文件和 Debian `.deb` 提取，并过滤 zip 中的 `__MACOSX`/`._*` 元数据。`AirportMtkWlan` 此前通过 pkg/本地副本安装（本地二进制与官方资产不同），仓库构建现统一使用官方锁定资产；`AppleMCEReporterDisabler` 的 Info.plist 与上游附件一致。两者不再作为 `src/kexts/` 本地文件跟踪。
+- 本地专属源码：`src/tools/phx-vcnstage/phx-vcnstage.cpp`（selector-125 实现，编译到 `build/bin/phx-vcnstage`；nullarc 上游未跟踪该源码/二进制，`tools/phxctl/vcnboot.cpp` 使用 debug selector 104/105，不是等价替代）；`src/startup/` 保存 `startup-config.{m2,trial}.json`、`pm-gate.conf` 及对子模块 `tools/phx_v2_startup.py` 的本机几何/控制台补丁（应用后复制到 `build/runtime/startup/`）。
+- 根目录 `LICENSES/` 已移除，第三方组件说明集中在 `THIRD_PARTY_NOTICES.md`；本地现场数据移至 `~/project/artifacts/hackintosh/`。
 - 2026-12-26 逐文件 SHA256 核对结果：与 v0.13.0 发布包完全一致的主要是 `PhxGPU/nvmtl` 资源/库、`PhxVcnVideoDecoder.bundle`、`phx-vcn.sh` 以及模板中的 `NMTrust`/`PhxBringup`/`SMCPhxSensor` kext；`NVMTLDriver` 主二进制为本地 15bf 适配版，`PhxAccel` 为本地关屏/亮度修复版，`NMTrustList` 为本地生成；`phx-power-tune.sh`、`phx-zerocopy.sh`、`phx-m2-rearm.sh` 来自 nullarc 源码树，`phx-vcnstage` 与 `vcn_4_0_2.bin` 为本地实现/固件包。完整清单与 hash 见 [部署目录](09-deployment.md) 的“已安装文件来源”小节。
 
 内置 EFI 已通过重启验证。CPU 显示为 Ryzen 7 7840H，NMTrust、PhxBringup、PhxAccel 和 SMCPhxSensor 已加载，PhxBringup 报告 build 36 / stage V2，780M 显示为 4 GB。AirportMtkWlan 的默认路由走 `en1`。V2 claim 已完成，`phx-startup=31`、`phx-boot-state=2`，运行时 NMTrust 为 8 个唯一 CDHash，内屏分辨率为 2560×1600。

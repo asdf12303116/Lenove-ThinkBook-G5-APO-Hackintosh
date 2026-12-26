@@ -154,11 +154,15 @@ def download(name: str, item: dict) -> Path:
         extracted.mkdir(parents=True)
         with zipfile.ZipFile(archive) as z:
             for member in z.infolist():
+                if (member.filename.startswith("__MACOSX/")
+                        or "/__MACOSX/" in member.filename
+                        or Path(member.filename).name.startswith("._")):
+                    continue
                 # 防止压缩包内路径穿越
                 target = (extracted / member.filename).resolve()
                 if not str(target).startswith(str(extracted.resolve())):
                     raise SystemExit(f"压缩包包含非法路径: {member.filename}")
-            z.extractall(extracted)
+                z.extract(member, extracted)
         (extracted / ".complete").write_text("ok\n")
     return extracted
 

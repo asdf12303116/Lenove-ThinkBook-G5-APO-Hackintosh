@@ -7,6 +7,8 @@
 - `versions.lock.json` 与 `fetch_deps.py` 新增 MacKernelSDK、Lilu/VirtualSMC DEBUG SDK、Debian AMD 固件包，并支持 `.deb` 提取。
 - 运行时脚本、启动配置、固件由 `build_efi.py` 重建到 `build/runtime/`、`build/firmware/`、`build/bin/`；`phx_v2_startup.py` 使用 `src/startup/phx_v2_startup.local.patch` 保留本机几何/控制台差异。
 - 上游及本地 kext 二进制不再被模板跟踪；移除根目录 `LICENSES/` 并更新 `THIRD_PARTY_NOTICES.md`；更新部署与安装来源记录，本地实验数据移至 `~/project/artifacts/hackintosh/`。
+- nullarc 子模块 `fix/v2-m2-15bf-target` 历史压缩为 4 个逻辑提交（tip `f71f8238`，tree 与原 `89229c8d` 完全一致）并更新父仓库 gitlink。
+- `AirportMtkWlan` 2.4.7 与 `AppleMCEReporterDisabler` 1.2 改为由 `versions.lock.json` 锁定的上游依赖；移除 `src/kexts/` 中对应本地副本，`fetch_deps.py` 过滤 zip 的 `__MACOSX` 元数据。
 
 ## [Unreleased] - macOS 已安装并进入桌面
 
