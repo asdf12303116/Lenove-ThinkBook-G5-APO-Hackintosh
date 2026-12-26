@@ -12,6 +12,16 @@
 - 清理检查结果（非 root）：`runtime` 7 项 OK（含 `phx-vcnstage` UUID 等价）、`config` 5 项 OK、`phxaccel` 3 项 OK（主程序 + 2 个 bundle 文件 + AuxKC）、`nvmtl` 3 项 OK（主程序 + 10 个 bundle 文件 + 信任链 11 hashes）；`startup` 已降为 15 项目录 root-only，非 root 显示 `UNKNOWN`，需 `sudo ~/gpu/deploy/deploy.py check`。旧用户态亮度代理 `local.nullarc.brightness` 已停止并移出，备份在 `~/gpu/backups/pre-brightness-agent-20261226-232344/`；内置 `PhxAccel` 的 `phxfb-brightness` 负责跨重启亮度恢复。
 - 本次未触碰 ESP 配置、kext 或 `/System` 下现有文件；live `PhxAccel`、runtime、startup 配置均未改变。
 
+### 瞬态 GPU/M2 故障的自动恢复（2026-12-27）
+
+一次 GB7 OpenCL 触发的 GPU hang 暴露了旧逻辑过度持久化的问题：`phx-zerocopy.sh` watchdog 写入的 `phxzc-off` 会跨重启一直关闭 zero-copy，`m2_fail()` 也会直接删除 `phxboot-m2`，导致重启后停在固件桌面且必须手动清理标记和重写 NVRAM。
+
+新逻辑保留当前启动内的立即保护，同时让干净重启自动恢复一次：
+
+- **zero-copy**：首次 watchdog/guard/readback 故障仍立即关闭 zero-copy 并写 `phxzc-off`，同时写配对标记 `/Users/Shared/gpu/phxzc-auto`。下一次启动的 `nullarc-boot-orchestrator.sh` 在 phase 1 前自动清除这个瞬态 `phxzc-off`，让本次启动重新尝试 zero-copy；连续稳定运行 60 秒后 `phx-zerocopy.sh` 清除 `phxzc-auto`。若重试启动再次故障，则删除 `phxzc-auto` 并保留 `phxzc-off`，升级为持久停用。手动创建的 `phxzc-off`（无 `phxzc-auto`）仍永久有效。
+- **M2**：`m2_fail()` 首次失败不再删除 `phxboot-m2`，而是写 `/Users/Shared/gpu/phxboot-m2.retry`，清除 `phxfb-boot` 后回退固件桌面。固件桌面启动完成后，orchestrator 自动为该标记写一次 `phxfb-boot=1` + `IONVRAM-FORCESYNCNOW-PROPERTY=phxfb`，下一次重启即自动重试 M2。重试成功后 `phx-m2-rearm.sh` 在 `M2 REARM OK` 后清除 `phxboot-m2.retry`；若重试再次失败，则删除 `phxboot-m2` 和 retry 标记并真正 disarm，避免循环。
+- 当前 live 已手动恢复为 M2 + zero-copy 正常运行，以上新脚本需要执行 `python3 tools/deploy.py stage` 后通过 `sudo ~/gpu/deploy/deploy.py apply runtime --apply` 安装，下一次重启生效。
+
 ## 1. 目录映射
 
 | 资产 | 仓库/源 | 目标机位置 | 说明 |

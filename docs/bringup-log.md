@@ -307,3 +307,9 @@ NoI2C 实测照片里没有 VoodooI2C、VoodooGPIO 或 SYNA2BA6 初始化，PS/2
 
 - 重启后 `SMCPhxSensor 1.3.0` 已加载：`debug.phx_smc_fan_source=2`、`debug.phx_smc_ite_chip_id=21873 (0x5571)`、`debug.phx_smc_fan_count=2`，加载初期双风扇 `fan0=3327 RPM / count 648`、`fan1=2652 RPM / count 813`，`fan_errors=0`；随后空闲时两路正常回落到 `0 RPM / count 0`。CPU/GPU 温度与功耗读数正常，`SMC errors=0`；亮度由 `PhxAccel` 内置机制恢复为 768/1024，旧亮度代理已移除。
 - 新增只读 TUI `tools/sensors_tui.py`（curses，仅调用 `sysctl debug.phx_smc_*`）：显示 CPU/GPU 温度功耗、两路风扇 RPM/count、backend/chip、错误计数、load、峰值与 sparkline；按键 `q` 退出、`p` 暂停、`r` 清空历史；支持 `--ascii`、`--interval`、`--history`、`--once`。`tests/test_sensors_tui.py` 7 项全部通过；伪终端交互运行可正常刷新并退出，`python3 tools/sensors_tui.py --once` 实测显示 `FNum 2 / backend ITE IT5571 / chip 0x5571`。
+
+## 2026-12-27 00:15 瞬态 GPU/M2 故障自动恢复逻辑
+
+- 问题复盘：23:51 GB7 OpenCL 触发 GPU hang（`debug.phx_hang_kills 0->3`），`phx-zerocopy.sh` watchdog 写 `phxzc-off`；23:55 首次 M2 重试因 `m2-scanout-stalled` 失败，`m2_fail()` 删除 `phxboot-m2` 并回退固件桌面，导致必须手动清理 `phxzc-off`、重建 `phxboot-m2`、写 `phxfb-boot=1` 才能恢复 M2 + zero-copy。
+- nullarc `b6c0b85` 增加一次自动重试：zero-copy 首次故障写 `phxzc-auto` + `phxzc-off`，orchestrator 会在下一次启动 phase 1 前清除瞬态 `phxzc-off`（手动 `phxzc-off` 无 `phxzc-auto` 仍保持持久），`phx-zerocopy.sh` 稳定 60 秒后清除 `phxzc-auto`，重试期间再次故障则删除 `phxzc-auto` 并保留持久 `phxzc-off`；M2 首次失败保留 `phxboot-m2` 并写 `phxboot-m2.retry`，固件桌面启动完成后 orchestrator 自动写入下一次 `phxfb-boot=1`，`phx-m2-rearm.sh` 在 `M2 REARM OK` 后清除 `phxboot-m2.retry`，二次失败才 disarm。
+- 测试：`tests/test_nullarc_ctl.py` 19 项通过；新增 `tests/test_zerocopy_recovery.py` 3 项（首次故障瞬态、二次故障升级持久、手动 kill switch 持久、稳定后清除 auto）通过；`phx-zerocopy.sh`、`phx-m2-rearm.sh`、生成的 orchestrator `bash -n` 通过。父仓库子模块更新到 `b6c0b85`，`build/runtime` 已重建，`validate.sh` 与 `tests/test_deploy.py` 通过；live 系统文件未修改，待 root `sudo ~/gpu/deploy/deploy.py apply runtime --apply` 安装后下次启动生效。
