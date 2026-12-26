@@ -6,7 +6,7 @@
 
 - `versions.lock.json` + `.cache/deps/`：上游 kext 发布包（包括 `airportmtkwlan` 与 `applemcereporterdisabler`）、OpenCore、espack、OcBinaryData、MacKernelSDK、Lilu/VirtualSMC DEBUG SDK、Debian AMD 固件包、`vulkan_headers`（NVMTLDriver 编译头文件）以及 `nullarc_release_v0130`（本地 NVMTLDriver.bundle 组装基准）。运行 `python3 tools/fetch_deps.py` 下载、校验并解压；`fetch_deps.py` 支持 zip、tar.gz、单文件和 Debian `.deb`（`type: "deb"`，从 `data.tar.*` 提取固件并按符号链接目标解出普通文件），解压 zip 时会跳过 `__MACOSX/` 与 `._*` AppleDouble 元数据。
 - `.cache/tools/`：本机临时下载的辅助工具（`iasl`、`acpiexec` 等），来源和用途见 `.cache/tools/SOURCES.md`。OpenCore 工具可从 `.cache/deps/opencore/Utilities/` 复制。
-- `src/kexts/nullarc/`：nullarc git submodule，固定在 `asdf12303116/nullarc` 的 `fix/display-hidpi-backlight-wake` 分支（基于 release `v0.14.0`，tip `d6b515a5`，包含 15bf NVMTL profile 匹配提交）。使用前运行 `git submodule update --init --recursive`。
+- `src/kexts/nullarc/`：nullarc git submodule，固定在 `asdf12303116/nullarc` 的 `fix/display-hidpi-backlight-wake` 分支（基于 release `v0.14.0`，tip `163b9723`，包含 15bf NVMTL profile 匹配提交与 SMCPhxSensor 1.3.0 ITE IT5571 只读风扇回退）。使用前运行 `git submodule update --init --recursive`。
 - `src/deploy/`：本机 NullArc 部署配置模板（LaunchDaemon plist、Preferences 配置、`nvmtl-allow.txt`）与 `~/gpu/README.md` 模板。
 - `build/`：所有生成物。
 
