@@ -8,6 +8,7 @@
 - `SMCPhxSensor.kext` 升级到 1.3.0（tip `163b9723`）：21J2 上 `GZFD.WMAE` 缺失时回退到只读 ITE IT5571 内部 tachometer（SIO `0x4E/0x4F` + I2EC XRAM `0x181E..0x1821`，`RPM = 2156250 / count`，先校验芯片 ID `0x5571`），保留原 `GZFD.WMAE` 首路径与 fail-closed；不写 EC/PWM。离线测试、重建 `build/kexts/SMCPhxSensor.kext` 与 `build/EFI` 通过，live ESP 尚未同步，待重启实机验证风扇读数。
 - `versions.lock.json` / `tools/fetch_deps.py` 新增 `vulkan_headers` 固定 zip 与 `nullarc_release_v0130` 官方 tarball，支持 `type: "tar"` 解压与校验；`MacKernelSDK` 等继续由项目 `.cache/deps` 管理，不再依赖 `~/gpu` 内副本。
 - 新增 `tools/deploy.py`、`src/deploy/` 配置模板、`src/deploy/GPU-README.md` 与 `tests/test_deploy.py`：`stage` 从仓库构建准备 `~/gpu/payload`、安装副本 `~/gpu/deploy/deploy.py` 和最新版 `~/gpu/tools/nullarc/`；`status`/`check` 只读比较，`apply --apply`/`rollback --apply` 带备份事务与部分失败自动回滚；组件为 `runtime`、`startup`、`config`、`phxaccel`、`nvmtl`，另保留 `m2 trial/accept/restore`。ESP/EFI 明确不纳入该工具。
+- 修复 `deploy.py` 的 `phx_boot_bringup` 目标路径：改为与 `phx_v2_startup.py::install_paths()` 一致的 `/Users/Shared/phx-v2/gpu/phxctl/phx_boot_bringup`（原缺 `gpu/` 导致 `check` 误报 MISSING）；新增目标路径回归测试并同步部署文档。
 - `nvmtl` 组件调用最新版 `nullarc-ctl swap --allow-unlisted-cdhash` 与 `trust-sync --extra-binary <VCN 插件>`，保留 9 个唯一 CDHash，不运行官方 v0.14 `setup`/`install` 安装器；`phx-vcnstage` 使用忽略 Mach-O `LC_UUID` 的比较规则。
 - 清理并重构 `~/gpu`：旧目录完整归档到 `~/project/artifacts/hackintosh/gpu-preconsolidation-20261226/`；新 `~/gpu` 仅保留 `deploy/`、`payload/`、`tools/nullarc/`、`backups/`、`state/`、`logs/` 与 `README.md`。本次只读检查 runtime/config/phxaccel 一致，startup 因 root-only 在非 root 下待 sudo 检查，nvmtl 显示待应用的新构建；未触碰 ESP 或 live 系统文件。
 

@@ -36,6 +36,13 @@ class DeployTests(unittest.TestCase):
         c[-20] ^= 0x01
         self.assertNotEqual(deploy.macho_without_uuid(a), deploy.macho_without_uuid(bytes(c)))
 
+    def test_startup_bringup_target_matches_startup_script(self) -> None:
+        # phx_v2_startup.py install_paths(): root + "/gpu/phxctl/phx_boot_bringup".
+        self.assertEqual(
+            str(deploy.LIVE_BOOT_BRINGUP_REL),
+            "Users/Shared/phx-v2/gpu/phxctl/phx_boot_bringup",
+        )
+
     def test_file_compare_and_apply_rollback(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)

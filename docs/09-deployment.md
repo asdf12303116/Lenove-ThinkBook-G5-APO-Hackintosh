@@ -71,7 +71,7 @@
 - `PhxCPPC.kext` 1.0.4、`SMCPhxSensor.kext` 本地源码构建产物；
 - `/Library/Application Support/Nullarc/{phx-power-tune.sh,phx-zerocopy.sh,phx-m2-rearm.sh,nullarc-boot-orchestrator.sh}`：来自 nullarc 源码树/生成器，不属于 v0.13.0 发布包；其中前三个与当前子模块源码一致，orchestrator 由 `lifecycle_ops.py` 生成；
 - `phx-vcnstage`：本地 selector-125 实现编译；`vcn_4_0_2.bin`：来自 Debian firmware 包；
-- `/Users/Shared/phx-v2/startup/phx_v2_startup.py` 及 `startup-config.{m2,trial}.json`、`pm-gate.conf`：本地构建/配置（当前部署版 `phx_v2_startup.py` SHA256 `9c4c3f61…`，由子模块源码应用 `src/startup/phx_v2_startup.local.patch` 得到）；`/Users/Shared/phx-v2/phxctl/phx_boot_bringup` 因该目录 root-only，live 文件需 `sudo` 才能逐项校验，staging 副本与发布包一致。
+- `/Users/Shared/phx-v2/startup/phx_v2_startup.py` 及 `startup-config.{m2,trial}.json`、`pm-gate.conf`：本地构建/配置（当前部署版 `phx_v2_startup.py` SHA256 `9c4c3f61…`，由子模块源码应用 `src/startup/phx_v2_startup.local.patch` 得到）；`/Users/Shared/phx-v2/gpu/phxctl/phx_boot_bringup` 因该目录 root-only，live 文件需 `sudo` 才能逐项校验；`tools/deploy.py` 按 `phx_v2_startup.py::install_paths()` 的 `root + "/gpu/phxctl/phx_boot_bringup"` 映射校验。
 
 ## 2. 两份 EFI profile
 

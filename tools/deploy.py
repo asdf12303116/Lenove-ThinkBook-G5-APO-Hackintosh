@@ -43,6 +43,7 @@ LIVE_REL = {
     "nmtrust_kext": Path("Library/Extensions/NMTrustList.kext"),
     "vcn_plugin": Path("Library/GPUBundles/nvmtl/PhxVcnVideoDecoder.bundle/Contents/MacOS/PhxVcnVideoDecoder"),
 }
+LIVE_BOOT_BRINGUP_REL = LIVE_REL["shared"] / "gpu" / "phxctl" / "phx_boot_bringup"
 TOOL_ENV = {"PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "LC_ALL": "C"}
 
 
@@ -291,7 +292,7 @@ def stage(args: argparse.Namespace) -> int:
                                 f"startup/startup/{name}",
                                 str(LIVE_REL["shared"] / "startup" / name), (mode, False)))
     startup_mapping.append((build / "bin" / "phx_boot_bringup", "startup/phx_boot_bringup",
-                            str(LIVE_REL["shared"] / "phxctl" / "phx_boot_bringup"), (0o755, False)))
+                            str(LIVE_BOOT_BRINGUP_REL), (0o755, False)))
     for src in sorted((build / "firmware").iterdir()):
         if src.is_file():
             startup_mapping.append((src, f"startup/fw/{src.name}",
