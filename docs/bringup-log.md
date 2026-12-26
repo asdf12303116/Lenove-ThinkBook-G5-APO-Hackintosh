@@ -207,13 +207,13 @@ NoI2C 实测照片里没有 VoodooI2C、VoodooGPIO 或 SYNA2BA6 初始化，PS/2
 - 待实机验证：重启后等 45 秒，检查 `WujieXhciIntx loaded (boot-arg 1)` 与四个控制器 `mode 1 on 4 controllers`；`sysctl debug.wujiexhci` 为 1、`debug.wujiexhci_storms=0`；C 口 10Gbps 固态和 A 口 USB 2.0 固态均能秒认并挂载且无 reset；`adb push` 正常；Photo Booth 摄像头预览正常。失败时用 `sysctl debug.wujiexhci=0` 或移除 kext/boot-arg 回退。
 - 22:31 已写入内置 ESP：`/Volumes/ESP/EFI/OC/Kexts/WujieXhciIntx.kext`、ESP `config.plist` 的 `Kernel → Add` 与 `boot-args`（`wujiexhci=1`）已更新；ESP `PlatformInfo`/SMBIOS 未变；`plutil -lint` 与 `ocvalidate` 通过；`~/gpu/config/config.daily.plist` 已同步。备份：`~/gpu/backups/pre-wujie-20261225-223143/ESP/`。待重启验证。
 
-## 2026-12-25 22:49 M2 启动黑屏恢复与防复发
+## 2026-12-25 22:49 M2 黑屏与旧恢复方案（截至 23:29）
 
-- 22:34 重启后黑屏（读完苹果进度条后），非睡眠唤醒：`pmset` 显示开机后 Sleep/Wakes=0、`debug.phx_pm_willsleep=0`。根因是 WindowServer 在 `phx_v2_startup` 完成 M2 arming 前约 2 秒创建 offline 虚拟主显示（`Setting offline display 0x00000000 main`），之后反复 `Invalid display 0x5b81c5c0`，`CGGetOnlineDisplayList` 为 0；PhxAMDFB/display0/背光本身正常。
+- 22:34 读完苹果进度条后黑屏。`pmset` 显示 Sleep/Wakes 为 0，`debug.phx_pm_willsleep=0`。背光亮，CoreGraphics 在线显示数为 0。四次启动的时序复核见 12 月 26 日记录。
 - 手动 `sudo launchctl kickstart -k system/com.apple.WindowServer` 后恢复：`online_count=1`、`1440x900 @120Hz`、WindowServer PID 2738；`phxfb_zc_faults=0`。
-- 已加固：`phx-m2-rearm.sh` 增加在线显示数与 `debug.phxfb_zc_flips>0` 校验（不满足不写 `phxfb-boot=1`）；`nullarc-boot-orchestrator.sh` phase 1b 在 v2 启动后检测到 online=0 自动 kickstart WindowServer，最多等 20 秒，仍失败且 PhxAMDFB 存在时清除 `phxfb-boot`。均通过 `bash -n`；rearm dry-run 通过（online=1 zc_flips=1）；备份 `~/gpu/backups/pre-display-recovery-20261225-224858/`。待下次重启验证。
+- 当时的实现中，`phx-m2-rearm.sh` 增加在线显示数与 `debug.phxfb_zc_flips>0` 校验（不满足不写 `phxfb-boot=1`）；`nullarc-boot-orchestrator.sh` phase 1b 在 v2 启动后检测到 online=0 自动 kickstart WindowServer，最多等 20 秒，仍失败且 PhxAMDFB 存在时清除 `phxfb-boot`。均通过 `bash -n`；rearm dry-run 通过（online=1 zc_flips=1）；备份 `~/gpu/backups/pre-display-recovery-20261225-224858/`。
 - 22:51 重启后复核：`online_count=1`、`1440x900@120Hz`，orchestrator `display: online displays=1`，未再黑屏；但静止桌面在 15s 内 `zc_flips=0`，rearm 误报 `zc_flips=0->0` 而未写 `phxfb-boot=1`。22:55 修正 rearm：仅要求 `online>=1`，`zc_flips` 只做信息记录；三处副本同步，备份 `~/gpu/backups/pre-rearm-online-only-20261225-225532/`；实机 root 运行 rearm 输出 `M2 REARM OK: phxfb-boot=1 committed (... zc_flips=0 online=1)`，`nvram phxfb-boot=1` 已恢复。
-- 23:20 去掉 `-v keepsyms=1 debug=0x100` 后黑屏复现：WindowServer 23:20:16 创建 offline 显示（`Setting offline display 0x00000000 main`），M2 startup 23:20:18 完成，`online=0`；但 orchestrator/rearm 在瞬间拿到 `online=1` 误判通过。手动 kickstart 后登录恢复 `online=1`。23:29 加固：`online_displays()` 要求 `main!=0 && asleep==0`；新增 `ws_offline_log()` 检查当前 WindowServer PID 自本次启动以来的 `Setting offline display` 日志；orchestrator 命中时自动 kickstart 并验证新 session 无 offline 日志，否则清 `phxfb-boot`；rearm 命中则跳过续期。备份 `~/gpu/backups/pre-ws-logguard-20261225-232942/`，已同步四处副本。待重启验证。
+- 23:20 再次黑屏。编排器和续期脚本曾短暂采到 `online=1`，随后显示离线。手动重启 WindowServer 后恢复。23:29 部署了 `ws_offline_log()`，根据历史日志自动重启 WindowServer，并阻止续期。备份保存在 `~/gpu/backups/pre-ws-logguard-20261225-232942/`。
 
 ## 2026-12-25 23:17 关闭日常启动日志/调试开销并启用 Cmd+V 临时 verbose
 
@@ -221,3 +221,50 @@ NoI2C 实测照片里没有 VoodooI2C、VoodooGPIO 或 SYNA2BA6 初始化，PS/2
 - 四份 daily 配置（`src/oc/config.plist`、`EFI/OC/config.plist`、`~/gpu/config/config.daily.plist`、ESP `/Volumes/ESP/EFI/OC/config.plist`）统一修改：`Misc → Boot → PollAppleHotKeys=true`、`TakeoffDelay=10000`、`Timeout=2`；`Misc → Debug → Target=0`、`AppleDebug=false`、`SysReport=false`（保留 `ApplePanic=true`、`DisableWatchDog=true`）；daily boot-args 去掉 `-v keepsyms=1 debug=0x100`，保留 `wujiexhci=1` 和全部功能参数。
 - Recovery 模板与 ESP SMBIOS 未改动；备份：`~/gpu/backups/pre-bootlog-cleanup-20261225-231727/`（整份 ESP 与 `config.daily.plist`）。四份配置均通过 `plutil -lint` 与 `ocvalidate`；`docs/03-boot.md`、`docs/05-testing.md`、`docs/09-deployment.md` 已同步。
 - 待重启验证：`nvram boot-args` 无 `-v keepsyms=1 debug=0x100`；Picker 约 2s 后进入默认启动项；在 Picker 选择 macOS 前点按/按住 `Cmd+V` 可临时进入 verbose；系统启动到登录界面及应用正常。
+
+## 2026-12-26 M2 交接时序复核与候选修复
+
+- 12 月 25 日 22:34、22:51、23:20、23:31 四次启动，释放前均为 `hold=1 opened=False`，释放后均为 `hold=0 opened=True`。head 0 计数分别增加 6、4、6、3 帧。四次均在释放后出现离线日志，正常的 22:51 也记录过 `Invalid display`。
+- 23:31:47.402 释放，47.724 出现离线日志，48.276 原 WindowServer 识别到 AMD Phoenix，49.199 SkyLight 激活 Metal 合成器。53 秒时编排器因历史日志自动重启 WindowServer。新进程再次激活合成器，随后仍黑屏，CoreGraphics 的在线数和主显示 ID 均为 0。
+- 候选已移除自动重启 WindowServer 的路径。离线测试覆盖分段等待、面板提前打开、持续离线、进程更换、单次回退、续期中断与 2D 栈采样。安装器已在临时目录验证安装、还原与中途失败回滚。
+- 记录时系统仍运行 23:29 版脚本，`phxfb-boot` 已清除，`phxboot-m2` 标记仍在。待管理员安装、固件桌面复核及单次 M2 验收。[部署与验收步骤](09-deployment.md#部署与验收)
+
+## 2026-12-26 00:43 补丁安装后首次固件启动
+
+- 00:43:28 编排器报告 `firmware desktop`，00:43:48 完成，00:46:29 续期脚本确认 M2 未激活并跳过续期。两个系统 Shell 脚本与部署副本的摘要一致。启动记录中 HiDPI 合约为 `explicit`，GPU 队列、PM 和 claim 均完成。
+- `IONDRVFramebuffer` 接管内屏，`debug.nmxaccel_headless=1`，`debug.nvaccelfb=0`，`debug.nvaccel_iop=0`，head 0 帧计数为 0。CoreGraphics 包含隐藏分辨率的枚举只返回一个模式，逻辑和渲染尺寸均为 2560×1600。
+- `phxfbhires` 和 `phxfbhidpitrial=1` 均在实际启动参数中。`phxfb-boot` 缺失，`phxboot-m2` 仍在。续期标记仅对已通过验收的 M2 启动生效。下一步为[单次试启与验收](09-deployment.md#部署与验收)。
+
+## 2026-12-26 00:53 单次 M2 试启黑屏
+
+- 00:53:30 WindowServer 激活 Metal。00:53:38.066 切至模式 `0x100`，驱动报告 `source 2880x1800 is not the scanout's 2560x1600`。00:53:51 开启 DRR，00:53:57 才启用零拷贝。`phx_hidpi_present.h` 中首帧期限 `kFirstFrameBudgetNs` 为 2 秒。
+- 启动检查判为成功，实际 head 0 停在 113，单色帧也为 113。后续 `nvaccel_iop_fail` 从 12103 增至 66225，`phxfb_zc_scaled_handed=0`，`PhxFBHiDpiFramesLatched=0`，`phxfb_zc_scaled_last_adm=4` 对应 `kAdmissionNoFrame`。原 WindowServer 仍在，CoreGraphics 在线数和主显示均为零。
+- `phxfb-boot` 已消耗，`phxboot-m2.trial` 在，续期已暂停。下一次启动预期回到固件桌面。新候选已通过离线复现、安装还原和故障回滚测试。待管理员安装和实机确认。
+
+## 2026-12-26 01:09 修订版安装后回到固件桌面
+
+- 两个系统启动脚本在 01:08:48 更新，摘要与修订版一致。01:09:12 内核记录 `NVRAM phxfb-boot not set: leaving the firmware framebuffer this boot`。01:09:16 编排器确认固件桌面，01:09:30 完成启动。
+- 内屏由 `IONDRVFramebuffer` 驱动，`headless=1`，head 0 帧数为 0。CoreGraphics 仅提供 2560×1600 原生 1× 模式。`phxfbhires`、`phxfbhidpitrial=1` 均在，WindowServer 的 armed-only 规则通过检查。
+- `phxboot-m2.trial` 仍在，续期已暂停。此次确认了固件回退可以登录。修订版 M2 缩放路径待单次试启验证，`--trial` 会在设置启动变量前核对三个在用文件的摘要。[试启与验收](09-deployment.md#部署与验收)
+
+## 2026-12-26 01:14 单次 M2 接管与登录后窗口恢复
+
+- 释放后先启用同步零拷贝，原 WindowServer 激活 AMD Metal，head 0 到 436 帧，其中单色帧 4 帧。缩放帧交付 327 次，锁存标志为 1。内屏 1440×900 逻辑尺寸、2880×1800 渲染、120 Hz，鼠标正常。01:15:33 启用异步零拷贝。
+- 01:15:23 起 WindowManager 持续报告桌面空间找不到显示器。终端、系统设置和 LocalSend 可切换到前台，窗口位于主屏范围内却未上屏。01:23:12 手动重载当前用户的 WindowManager 代理，三个原窗口均变为可见，用户确认恢复。原 WindowServer 和应用保留。至 01:29 未再出现同类错误。触发映射异常的具体时序待复核。[窗口恢复步骤](09-deployment.md#菜单栏切换但应用窗口没有出现)
+- 异步阶段 `nvaccel_iop_ok_h0` 固定为 589，`nvaccel_iop_async_flips` 增至 14940，`phxfb_zc_scaled_handed` 增至 15420，提交失败、异步拒绝、缩放拒绝及零拷贝故障均为 0。验收候选已覆盖此计数路径和主屏可见窗口检查。108 项启动测试、3 项编排与续期测试及临时目录安装还原通过。
+- `phxfb-boot` 已消耗，`phxboot-m2.trial` 仍在。待管理员安装验收修订并在当前桌面拖动窗口采样，跨启动稳定性待验证。[部署与验收](09-deployment.md#部署与验收)
+
+## 2026-12-26 01:32 M2 续期后登录调暗
+
+- 01:32:24 续期成功，01:32:57 再次开机。内屏在 01:33:21 进入 1440×900 HiDPI，原生与当前刷新率均为 120 Hz。01:34:09 再次记录 `M2 REARM OK`。
+- 01:33:39.842 编排器启用 DRR 后驱动发出模式表刷新通知。39.851 背光重新绑定时恢复了 255/1024。40.960 CoreDisplay 记录 `Display removed`，40.972 将背光目标设为 0.498047，40.999 WindowManager 开始报告 `No display for space`。44.315 背光目标降至 0.249023。46.857 起有用户亮度写入，48.332 达到 0.933903。此后驱动 `user=956 active=956 dim=0`，`linear-brightness=956`，另两个亮度字段仍为 255。
+- 前次 01:15:22.782 同样刷新了模式表，22.787 恢复 255/1024，23.893 出现空间映射错误。本次窗口管理代理持续运行，用户观察到调暗。怀疑登录附近的模式表重枚举同时影响背光恢复和空间映射。更早的初始模式设置也出现过 255，写入来源待查。
+- 01:44:18 屏幕休眠。01:49:43 唤醒重设模式也记录到 255/1024，随后驱动读数回到 956/1024，DRR 通知计数仍为 1。此次唤醒异步零拷贝自动退回同步，01:49:55 记录一次缩放源和原生尺寸不匹配。提交失败计数稳定在 1，缩放帧持续增加，零拷贝故障为 0。
+- 01:50 已核验 `/Users/Shared/gpu/phxdrr-off` 空标记、`phxboot-m2` 和 `phxfb-boot=1`。用已安装脚本及实际标记试跑，确认跳过 `debug.phxfb_drr=1`，仍安排 M2、缩放输出和零拷贝。标记在下次启动起生效，移除后恢复 60 Hz 选项。
+- 离线 DRR 测试已按当前分支的 3 个基础模式更新，覆盖关闭 DRR 后仍可选择 1440×900 HiDPI，背光状态机 6477 项检查通过。[登录后亮度与窗口对照步骤](09-deployment.md#登录后背光变暗与桌面空间异常的对照)
+
+## 2026-12-26 14:19 跳过 DRR 模式表刷新后的首次启动
+
+- 14:19:42 开机，14:19:56.016 初始化原生模式时驱动记录背光 255/1024，14:19:56.411 恢复至 1024/1024。14:20:00.951 切换到 2880×1800 缩放模式，14:20:09 用户桌面启动。14:19:56.988 至 14:20:26.269，WindowServer 的 249 条背光写入均为 1.0。14:26 复核时，驱动目标、活动值和系统三个亮度参数均为 1024/1024。用户未察觉登录后调暗，其他功能正常。
+- `phxdrr-off` 生效，`debug.phxfb_drr=0`，DRR 通知计数为 0。桌面启动后仍有 `Invalid display` 和亮度探测不支持的日志，显示离线、移除及 WindowManager 空间映射错误均为 0。此次启动未复现上次登录后的重新绑定与渐暗。观察期间未经历屏幕休眠唤醒。[对照与回退步骤](09-deployment.md#登录后背光变暗与桌面空间异常的对照)
+- M2 Metal 已就绪，1440×900 HiDPI、120 Hz，异步零拷贝持续出帧。异步降级、提交失败和零拷贝故障计数均为 0。14:20:52 记录 `M2 REARM OK`，读回 `phxfb-boot=1`。

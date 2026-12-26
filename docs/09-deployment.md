@@ -1,6 +1,8 @@
 # 目标机部署目录与清理记录
 
-本文件记录 **Lenovo ThinkBook 16 G5+ APO（Ryzen 7 7840H / Radeon 780M `1002:15bf`）** 上 OpenCore EFI 与 nullarc 部署目录的对应关系、2026-12-25 的清理结果以及待 root 执行的步骤。只记录脱敏信息，不包含 SMBIOS 序列号/MLB/UUID/ROM。
+本文件记录 **Lenovo ThinkBook 16 G5+ APO（Ryzen 7 7840H / Radeon 780M `1002:15bf`）** 的 OpenCore EFI 与 NullArc 部署目录、启动验收和回退步骤。
+
+**2026-12-26 实测配置**　M2 通过 PhxAMDFB 接管内屏，WindowServer 使用 Metal 合成。桌面为 1440×900 HiDPI，渲染尺寸 2880×1800，面板输出 2560×1600、120 Hz。当前保留 `/Users/Shared/gpu/phxdrr-off`，跳过登录时追加 60 Hz 模式的步骤。首次对照启动中亮度和应用窗口正常，自动续期成功。[亮度对照与恢复 60 Hz 的步骤](#登录后背光变暗与桌面空间异常的对照)
 
 ## 1. 目录映射
 
@@ -52,15 +54,15 @@
 - **验证**：修改前、写入临时文件后、替换后均经 OpenCore 1.0.8 `ocvalidate`（`No issues found`）与 `plutil -lint` 通过；修改后的脱敏审计见 `~/gpu/state/efi-config-audit-after.json`。
 - **生效**：需重启后由 OpenCore 的 `NVRAM → Delete/Add` 将 `csr-active-config` 写入 0x803；重启前 `nvram csr-active-config` 仍是旧值。
 
-## 4. 当前待执行（root/sudo）与已完成项
+## 4. 2026-12-25 18:45 固件桌面与 3D 验证
 
 已完成（2026-12-25）：`~/gpu/staging/` 已同步到 `/Users/Shared/phx-v2`（旧目录备份 `/Users/Shared/phx-v2.backup-20261225-180142`）；`local.nullarc.conf` 的 `ZEROCOPY_ENABLE`、`HWCURSOR_ENABLE`、`POWER_TUNE_ENABLE`、`VCN_ENABLE` 已置 0，18:09 重启日志确认 phase 2/3/4 disabled 并 `completed`；`nvram csr-active-config` 已为 `03080000`；`doctor` 为 HEALTHY（9 PASS / 3 WARN / 0 FAIL，WARN 来自无 sudo 的 seal 检查、VCN 未启用与 fault sysctl）。`/Library/Application Support/Nullarc/` 仍只有 orchestrator；需要 phase 2–4 时再安装 `phx-zerocopy.sh`、`phx-power-tune.sh`、`phx-vcn.sh`、`phx-vcnstage`、`vcn_4_0_2.bin` 与 `/Library/Video/Plug-Ins/PhxVcnVideoDecoder.bundle` 后把对应 ENABLE 改回 1。
 
 已完成（2026-12-25）：15bf 兼容版 `NVMTLDriver` 已安装（CDHash `dc2e7535b29dae3c6535857c98d2c3f71592e335`，swap 备份 `~/gpu/backups/swap-15bf-20261225-182426`）。Metal 3D 已验证：默认设备 `AMD Phoenix captured profile (RADV PHOENIX)`、`all=1`，compute 与离屏三角形渲染读回均正确。
 
-当前 2D 桌面为软件/固件回退：`debug.nmxaccel_headless=1` 时 `WindowServer` 被 NVMTL 拒绝（日志 `headless GPU: no device for WindowServer`），显示走 `IONDRVFramebuffer`。曾因 allow-list 顺序为 `*` / `!WindowServer`（首匹配使 `!WindowServer` 失效），WindowServer 启动早期（headless 仍为 0）拿到 NVMTL 设备，于 18:29:16 在 CoreAnimation `CA::OGL::Context::push_surface` 触发 SIGABRT（崩溃报告 `WindowServer-2026-12-25-182931.ips`），重登后留下白屏/software 回退。2026-12-25 18:45 已将 `/Library/GPUBundles/nvmtl-allow.txt` 改为 `!WindowServer` 在前、`*` 在后（备份 `~/gpu/config/nvmtl-allow.txt.bak.20261225-184448`），等待重启验证。
+当时 2D 桌面使用固件显示。`debug.nmxaccel_headless=1` 时 `WindowServer` 被 NVMTL 拒绝（日志 `headless GPU: no device for WindowServer`），显示走 `IONDRVFramebuffer`。曾因 allow-list 顺序为 `*` / `!WindowServer`（首匹配使 `!WindowServer` 失效），WindowServer 启动早期（headless 仍为 0）拿到 NVMTL 设备，于 18:29:16 在 CoreAnimation `CA::OGL::Context::push_surface` 触发 SIGABRT（崩溃报告 `WindowServer-2026-12-25-182931.ips`），重登后留下白屏/software 回退。2026-12-25 18:45 已将 `/Library/GPUBundles/nvmtl-allow.txt` 改为 `!WindowServer` 在前、`*` 在后（备份 `~/gpu/config/nvmtl-allow.txt.bak.20261225-184448`）。
 
-待执行：重启验证不再登录闪退/白屏；2D 保持固件 framebuffer 稳定（非加速），3D 仍 `all=1`。若需要 **2D 桌面 GPU 加速**，需单独实现 M2/PhxAMDFB 的 WindowServer 接管；当前 v2 固件启动路径不提供。
+后续 M2 启动已验证 WindowServer 的 Metal 合成与 HiDPI 输出。固件桌面仍用于启动失败后的恢复。[部署与验收](#部署与验收)
 
 ## 5. 回滚
 
@@ -110,13 +112,84 @@
 - 已将 `EFI/OC/Kexts/WujieXhciIntx.kext` 复制到 `/Volumes/ESP/EFI/OC/Kexts/`，并在 ESP `config.plist` 的 `Kernel → Add` 末尾加入 Wujie 条目、`boot-args` 追加 `wujiexhci=1`；仅这两处变化，ESP `PlatformInfo`（真实 SMBIOS/ROM）保持不变。同步 `~/gpu/config/config.daily.plist`。`plutil -lint` 与 `ocvalidate` 均通过。备份整个 ESP：`~/gpu/backups/pre-wujie-20261225-223143/ESP/`。
 - **待重启验证**：约 45 秒后查 `WujieXhciIntx loaded (boot-arg 1)` / `mode 1 on 4 controllers`、`debug.wujiexhci=1`、`debug.wujiexhci_storms=0`，再验证 C 口 10Gbps UAS、A 口 USB 2.0 BOT、ADB 与摄像头。回退：`sysctl -w debug.wujiexhci=0`，或从备份恢复 ESP config/Kexts 后重启。
 
-## 11. 2026-12-25 22:49 M2 启动黑屏恢复与防复发
+## 11. 2026-12-25 22:49 M2 黑屏与旧恢复方案（截至 23:29）
 
-- **现象**：2026-12-25 22:34 重启后读完苹果进度条黑屏；`pmset` 显示开机后无 Sleep/Wake（`willsleep=0`），不是唤醒问题。`PhxAMDFB`/`display0`/背光正常，但 `WindowServer` 在 `phx_v2_startup` 完成 M2 arming 前约 2 秒创建了离线虚拟主显示（`setup_virtual_framebuffers` / `Setting offline display 0x00000000 main`），之后反复 `Invalid display 0x5b81c5c0`；`CGGetOnlineDisplayList` 为 0。
-- **手动恢复**：执行 `sudo launchctl kickstart -k system/com.apple.WindowServer` 后 WindowServer 重新枚举 PhxAMDFB，`online_count=1`、`1440x900 @120Hz`、WindowServer PID 2738、`debug.phxfb_zc_faults=0`。
-- **防复发修改**：
-  1. `/Library/Application Support/Nullarc/phx-m2-rearm.sh`：增加 `online_displays()`（CoreGraphics `CGGetOnlineDisplayList`）与 `debug.phxfb_zc_flips` 非零校验；稳定窗口内在线显示数为 0 或 `zc_flips<=0` 时不提交 `phxfb-boot=1`。同步 `~/gpu/tools/launchd/phx-m2-rearm.sh` 与 nullarc `tools/launchd/phx-m2-rearm.sh`。
-  2. `/Library/Application Support/Nullarc/nullarc-boot-orchestrator.sh`：phase 1 后新增 phase 1b；若 v2 启动后在线显示数为 0 且 WindowServer 存在，自动 `launchctl kickstart -k system/com.apple.WindowServer`，等待最多 20 秒；仍失败且 PhxAMDFB 存在时清除 `phxfb-boot` 避免下次重复黑屏。副本保存于 `~/gpu/deploy/nullarc-boot-orchestrator.sh`。
-- **验证**：`bash -n` 通过；root JXA `CGGetOnlineDisplayList` 返回 1；改后 `phx-m2-rearm.sh` 以 `PHX_REARM_DRY_RUN=1` 试运行通过（`online=1 zc_flips=1`，仅输出 DRY_RUN 未写 NVRAM）。备份：`~/gpu/backups/pre-display-recovery-20261225-224858/`。**待下次重启验证**自动恢复链路与 rearm 守卫。
-- **22:52 首次重启验证与误判修正**：重启后 `online_count=1`、`1440x900 @ 120Hz`，orchestrator 记录 `display: online displays=1`；但静止桌面在 15 秒稳定窗口内 `zc_flips=0`，rearm 误判 `zc_flips=0->0` 跳过续期，导致 `nvram phxfb-boot` 未设置。22:55 已修正 `phx-m2-rearm.sh`：以 `online>=1` 为硬条件，`zc_flips` 仅记录不再作为失败条件；live/`~/gpu/tools/launchd`/nullarc 三处同步，备份 `~/gpu/backups/pre-rearm-online-only-20261225-225532/`。已在本机以 root 实际运行 rearm：`M2 REARM OK: phxfb-boot=1 committed (... zc_flips=0 online=1)`，确认 `nvram phxfb-boot=1`。待下次重启复核。
-- **23:20 去掉 -v 后黑屏复现与日志判据修正**：去掉 `-v keepsyms=1 debug=0x100` 后启动时序变化，23:20:16 WindowServer 在 M2 arming（23:20:18）前创建 offline 显示，`online=0`；但在 23:20:18/23:20:58 瞬间 `CGGetOnlineDisplayList` 返回 1，导致 phase 1b 与 rearm 均误判通过。手动 kickstart 后登录恢复 `online=1`。23:29 已加固：`online_displays()` 额外要求 `main!=0` 且 `asleep==0`；orchestrator 与 rearm 新增 `ws_offline_log()`，检查当前 WindowServer PID 自本次启动以来是否记录 `Setting offline display`；命中时 orchestrator 自动 kickstart 并验证新 WindowServer 无 offline 日志且在线，失败则清 `phxfb-boot`；rearm 命中 offline 日志则不续期。备份 `~/gpu/backups/pre-ws-logguard-20261225-232942/`；live/`~/gpu/tools/launchd`/nullarc/`~/gpu/deploy` 已同步。干跑当前 session（WindowServer PID 2033 有历史 offline 日志）确认 rearm 跳过续期。待重启验证。
+22:34 和 23:20 两次黑屏时，背光亮，CoreGraphics 在线显示数为 0。手动重启 WindowServer 后恢复。旧编排器曾在检测到显示离线时自动重启 WindowServer，23:29 又将历史离线日志加入触发条件。23:31 实测发现此条件会命中已经激活 Metal 的会话。当前编排器已移除自动重启 WindowServer 的逻辑。
+
+22:51 正常启动时，静止桌面的 `zc_flips` 持续为 0，旧脚本因此跳过续期。现行续期条件见第 12 节。历史操作和备份位置见[黑屏排查记录](bringup-log.md#2026-12-25-2249-m2-黑屏与旧恢复方案截至-2329)。
+
+## 12. 2026-12-26 M2 启动交接和 2D 验收
+
+复核 22:34、22:51、23:20、23:31 四次启动，释放前面板都仍关闭，释放后均打开。正常的 22:51 也有离线和无效显示日志。23:31:49 原 WindowServer 已激活 Metal 合成器，23:31:53 编排器在在线数为 1 时依据历史日志重启了它。23:32 仍进入 DRR、PM、VCN 和零拷贝阶段。黑屏的最初诱因仍待实机定位。
+
+00:53 的试启暴露了固定等待 20 秒再开启零拷贝的问题。WindowServer 在 00:53:38 就选择了 2880×1800 缩放模式。原生拷贝只能处理与 2560×1600 面板尺寸一致的帧，驱动给缩放首帧的时间只有 2 秒。旧版直到 00:53:57 才准备好零拷贝，错过了首帧期限。
+
+当前启动脚本沿用 v2 设备和队列检查。在 `nvaccelfb=1`、`nvaccelfb=3`、`phxagdc=1` 后各等 1 秒，释放前复查面板。启用 HiDPI 试验和零拷贝时，先用原生拷贝验证首帧，再准备同步零拷贝。持续观察至少 20 秒，要求原 WindowServer 激活 AMD Metal、主显示在线、head 0 出现非单色帧。缩放模式还要求实际交付并锁存缩放帧。同一画面停滞且连续三次检测到提交失败计数增加时进入回退。01:14 单次试启完成接管，登录后另遇到窗口管理异常。
+
+启动失败时停止后续阶段。只有本次启动新确认的 M2 故障才返回 76。编排器复核 PhxAMDFB 和登录前状态，撤销续期标记，关闭零拷贝、翻转和 AGDC，清除并核验 `phxfb-boot`，再请求重启一次。日志不足或探测结果不确定时跳过续期。独立续期脚本还要求显示与原 PID 连续稳定 15 秒，允许静止桌面零翻转。
+
+### 部署与验收
+
+以下命令使用目标机 `~/gpu/deploy/` 下的本地安装器和配套脚本。已完成验收且日志显示本次启动 `M2 REARM OK` 的机器可直接核对[亮度和窗口状态](#登录后背光变暗与桌面空间异常的对照)。
+
+1. 在本机终端安装匹配的三个用户态脚本。安装器检查在用版和候选版摘要，打印备份目录，逐个原子替换，失败时还原。
+
+   ```bash
+   sudo /usr/bin/python3 -I -B ~/gpu/deploy/install-m2-handoff.py --apply
+   ```
+
+2. 安装后先从固件桌面启动，确认可以登录、内屏和指针正常。2026-12-26 00:43 已观察到 `firmware desktop`，系统仅提供 2560×1600 原生 1× 模式。`phxfbhires`、`phxfbhidpitrial=1` 均已传入，PhxAMDFB 在启动时还会检查一次性变量 `phxfb-boot`。
+3. 在固件桌面进入单次 M2 试验。`--trial` 会核对三个脚本的版本和本次启动状态，暂停续期，把 `phxboot-m2` 改名为 `phxboot-m2.trial` 或沿用已暂停的标记，写入并核验 `phxfb-boot=1`。看到 `M2 TRIAL READY` 后手动重启。
+
+   ```bash
+   sudo /usr/bin/python3 -I -B ~/gpu/deploy/install-m2-handoff.py --trial
+   ```
+
+4. M2 登录后确认内屏、鼠标和窗口响应正常。在系统设置的“显示器”中确认 HiDPI 缩放，必要时选回此前的 1440×900。在这次试启会话中执行下面的命令，看到采样提示时连续拖动普通窗口 3 秒。
+
+   ```bash
+   sudo /usr/bin/python3 -I -B ~/gpu/deploy/install-m2-handoff.py --accept
+   ```
+
+5. `--accept` 在采样前后检查 HiDPI 和主屏上可见的普通窗口。`--verify-2d` 核对 Metal 合成调用栈和新增帧。异步缩放时，只有两次读数都仅发布 head 0，才使用异步完成计数。缩放锁存计数也必须增加。`INCONCLUSIVE` 表示证据不足，可在桌面有活动时重新采样。通过后由已安装的续期脚本连续观察 15 秒，核验 NVRAM 写入成功后恢复 `phxboot-m2` 并打印 `M2 ACCEPTED`。
+6. 单次变量由驱动在启动时消耗，验收前自动续期处于暂停状态。单次启动黑屏时，若系统未自动回退，重新开机预期回到固件桌面。需要恢复安装前的脚本时，执行 `sudo /usr/bin/python3 -I -B ~/gpu/deploy/install-m2-handoff.py --restore 备份目录`。
+
+### 菜单栏切换但应用窗口没有出现
+
+01:14 试启时主屏在线、鼠标正常，多个应用的窗口位于屏幕内，CoreGraphics 却将其标为未上屏。若再次遇到同样现象，先在当前用户会话检查近 10 秒日志。
+
+```bash
+/usr/bin/log show --last 10s --style compact --predicate 'process == "WindowManager" AND (eventMessage BEGINSWITH "Failed to find display for space" OR eventMessage BEGINSWITH "No display for space")' | tail -10
+```
+
+如果窗口仍不可见且日志持续出现上述错误，可手动让系统重载当前用户的 WindowManager 代理一次。恢复后切换并拖动窗口，复查错误是否停止。此次操作保留了 WindowServer 和应用会话。
+
+```bash
+/bin/launchctl kill TERM "gui/$(id -u)/com.apple.WindowManager.agent"
+```
+
+### 登录后背光变暗与桌面空间异常的对照
+
+在这块原生 120 Hz 内屏上，`DRR_ENABLE=1` 会在 M2 交接后追加 60 Hz 模式。01:14 和 01:32 两次启动都在模式表刷新后重新绑定内屏并恢复了 255/1024 的背光值，约一秒后出现空间映射错误。[调暗时的实机时间线](bringup-log.md#2026-12-26-0132-m2-续期后登录调暗)
+
+14:19 启动时保留 `phxdrr-off`，DRR 通知计数为 0。初始化时背光曾短暂降至 255/1024，395 毫秒后恢复至 1024/1024，此时用户桌面尚未启动。登录后至 14:26，背光保持满值，显示器移除和 WindowManager 空间映射错误均为 0。此次结果支持模式表重枚举与两种症状有关，仍需复测多次启动及休眠唤醒。[首次对照结果](bringup-log.md#2026-12-26-1419-跳过-drr-模式表刷新后的首次启动)
+
+在已完成 M2 续期的 120 Hz 桌面，创建以下标记可跳过追加 60 Hz 模式。标记从下次启动起持续生效。
+
+```bash
+sudo /usr/bin/touch /Users/Shared/gpu/phxdrr-off
+```
+
+先记下滑块位置。下次登录后保持亮度滑块不动，观察一分钟并打开两个窗口。核对亮度、窗口显示、1440×900 HiDPI 和 120 Hz。预期 `debug.phxfb_drr=0`，DRR 通知计数为零，活动刷新率为 120000 mHz，续期日志有本次启动的 `M2 REARM OK`。若仍调暗，在移动滑块前采集一次背光读数，手动调节后再采集一次。
+
+```bash
+/usr/sbin/sysctl debug.phxfb_drr debug.phxfb_zerocopy debug.phxfb_zc_async debug.phxfb_zc_scaled_handed
+/usr/sbin/ioreg -r -c PhxAMDFB -d1 -l -w0 | grep -E '"PhxFB(BacklightDiag|DrrNotifyCount|RefreshMilliHz)"'
+/usr/bin/tail -5 /var/log/phx-m2-rearm.log
+```
+
+若要恢复配置文件中 `DRR_ENABLE=1` 提供的 60 Hz 选项，移除此标记后重启。
+
+```bash
+sudo /bin/rm /Users/Shared/gpu/phxdrr-off
+```
