@@ -17,6 +17,7 @@
 | `tools/fetch_deps.py` | 下载并校验 `versions.lock.json` 的全部依赖 | `.cache/deps/` |
 | `tools/build_kexts.py` | 编译 nullarc kext（NMTrust、PhxBringup、PhxCPPC、SMCPhxSensor）、WujieXhciIntx、`phx-vcnstage`、`phx_boot_bringup`；`--with-phxaccel` / `--with-nvmtl` 额外编译 `PhxAccel.kext` / 15bf `NVMTLDriver.bundle` | `build/kexts/`、`build/bin/`、`build/obj/`、`build/nvmtl/` |
 | `tools/deploy.py` | 暂存系统侧部署快照到 `~/gpu/payload`，安装最新 `nullarc-ctl` 到 `~/gpu/tools/nullarc`，统一 `status`/`check`/`apply`/`rollback`/`m2`；`check` 覆盖 bundle 附带文件、AuxKC、NMTrustList/VCN 信任链；`copyright.txt` 不部署；不管理 ESP/EFI | `~/gpu/payload/`、`~/gpu/deploy/`、`~/gpu/tools/nullarc/`、`~/gpu/backups/` |
+| `tools/sensors_tui.py` | 只读终端 TUI（Python 标准库 `curses`）：显示 CPU/GPU 温度与功耗、两路 ITE IT5571 风扇 RPM/count、错误计数、负载、柱状条和 sparkline；`--once` 输出一帧，`--ascii` 使用 ASCII 字符 | 终端界面（`python3 tools/sensors_tui.py`） |
 | `tools/build_acpi.py` | 用 `iasl` 编译 `src/acpi/*.dsl` | `build/EFI/OC/ACPI/*.aml` |
 | `tools/build_efi.py` | 从 `templates/EFI` 骨架、依赖、本地 kext 组装；生成 Nullarc 运行时脚本、startup 配置和固件 | `build/EFI/`、`build/runtime/`、`build/firmware/` |
 | `tools/personalize.py` | 在 `build/EFI` 注入唯一 SMBIOS，或生成 `build/EFI-recovery` | `build/EFI/`、`build/EFI-recovery/`、`SMBIOS*.txt` |
@@ -36,6 +37,14 @@
 ## 系统侧部署 `~/gpu`
 
 `tools/deploy.py stage` 准备 `~/gpu/payload`、`~/gpu/deploy/deploy.py`、`~/gpu/tools/nullarc/`（来自子模块的最新一代 `nullarc-ctl` 及其 `security/`、`src/nmtrust/` 依赖）。运行入口是 `~/gpu/deploy/deploy.py`，ESP/EFI 不在其范围内。`check` 只读比较，`apply --apply`/`rollback --apply` 需要 root 且带备份事务；`m2 trial`/`m2 accept` 复用 M2 验收逻辑。细节见 `docs/09-deployment.md`。
+
+传感器实时界面（只读 `debug.phx_smc_*`，无需 root）：
+
+```bash
+python3 tools/sensors_tui.py                 # curses TUI，q 退出 / p 暂停 / r 清空历史
+python3 tools/sensors_tui.py --once          # 非 TTY 输出一帧
+python3 tools/sensors_tui.py --ascii         # ASCII 柱状条/sparkline
+```
 
 ## 固件与运行时
 
