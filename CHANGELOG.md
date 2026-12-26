@@ -3,11 +3,11 @@
 ## [Unreleased] - 2026-12-26 仓库目录与依赖整理
 
 - 根目录 `EFI/` 迁移为 `templates/EFI/` 脱敏静态骨架；生成的 ACPI、`config.plist` 与 kext 统一输出到 `build/EFI`。
-- `src/kexts/nullarc/` 以 git submodule 引入自己的 fork 分支 `fix/v2-m2-15bf-target`；新增 `tools/build_kexts.py` 本地编译 nullarc kext、WujieXhciIntx、`phx-vcnstage`、`phx_boot_bringup`。
+- `src/kexts/nullarc/` 以 git submodule 引入自己的 fork 分支 `fix/display-hidpi-backlight-wake`；新增 `tools/build_kexts.py` 本地编译 nullarc kext、WujieXhciIntx、`phx-vcnstage`、`phx_boot_bringup`。
 - `versions.lock.json` 与 `fetch_deps.py` 新增 MacKernelSDK、Lilu/VirtualSMC DEBUG SDK、Debian AMD 固件包，并支持 `.deb` 提取。
 - 运行时脚本、启动配置、固件由 `build_efi.py` 重建到 `build/runtime/`、`build/firmware/`、`build/bin/`；`phx_v2_startup.py` 使用 `src/startup/phx_v2_startup.local.patch` 保留本机几何/控制台差异。
 - 上游及本地 kext 二进制不再被模板跟踪；移除根目录 `LICENSES/` 并更新 `THIRD_PARTY_NOTICES.md`；更新部署与安装来源记录，本地实验数据移至 `~/project/artifacts/hackintosh/`。
-- nullarc 子模块 `fix/v2-m2-15bf-target` 历史压缩为 4 个逻辑提交（tip `f71f8238`，tree 与原 `89229c8d` 完全一致）并更新父仓库 gitlink。
+- nullarc 子模块历史压缩为 4 个逻辑提交（当时 tip `f71f8238`，tree 与压缩前 `89229c8d` 完全一致）；随后分支更名为 `fix/display-hidpi-backlight-wake`，并新增背光淡出/休眠恢复与唤醒首帧防闪提交 `af491831`。上游同步策略改为只跟踪正式 release tag（当前 `v0.14.0` / `7de0bfaf`），main 中间提交暂不处理。
 - `AirportMtkWlan` 2.4.7 与 `AppleMCEReporterDisabler` 1.2 改为由 `versions.lock.json` 锁定的上游依赖；移除 `src/kexts/` 中对应本地副本，`fetch_deps.py` 过滤 zip 的 `__MACOSX` 元数据。
 
 ## [Unreleased] - macOS 已安装并进入桌面

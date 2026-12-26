@@ -6,7 +6,7 @@
 
 - `versions.lock.json` + `.cache/deps/`：上游 kext 发布包（包括 `airportmtkwlan` 与 `applemcereporterdisabler`）、OpenCore、espack、OcBinaryData、MacKernelSDK、Lilu/VirtualSMC DEBUG SDK、Debian AMD 固件包。运行 `python3 tools/fetch_deps.py` 下载、校验并解压；`fetch_deps.py` 支持 zip、单文件和 Debian `.deb`（`type: "deb"`，从 `data.tar.*` 提取固件并按符号链接目标解出普通文件），解压 zip 时会跳过 `__MACOSX/` 与 `._*` AppleDouble 元数据。
 - `.cache/tools/`：本机临时下载的辅助工具（`iasl`、`acpiexec` 等），来源和用途见 `.cache/tools/SOURCES.md`。OpenCore 工具可从 `.cache/deps/opencore/Utilities/` 复制。
-- `src/kexts/nullarc/`：nullarc git submodule，固定在 `asdf12303116/nullarc` 的 `fix/v2-m2-15bf-target` 分支。使用前运行 `git submodule update --init --recursive`。
+- `src/kexts/nullarc/`：nullarc git submodule，固定在 `asdf12303116/nullarc` 的 `fix/display-hidpi-backlight-wake` 分支。使用前运行 `git submodule update --init --recursive`。
 - `build/`：所有生成物。
 
 ## 脚本职责

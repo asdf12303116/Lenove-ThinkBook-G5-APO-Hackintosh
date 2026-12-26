@@ -2,7 +2,7 @@
 
 ## 升级上游版本
 
-1. 修改 `versions.lock.json` 中的版本号、URL 和 SHA256；升级 nullarc 时先在其子模块切换到自己的 `fix/v2-m2-15bf-target` 分支新提交并推送，再在父仓库更新 `src/kexts/nullarc` 的 gitlink；
+1. 修改 `versions.lock.json` 中的版本号、URL 和 SHA256；升级 nullarc 时先在其子模块切换到自己的 `fix/display-hidpi-backlight-wake` 分支新提交并推送，再在父仓库更新 `src/kexts/nullarc` 的 gitlink；
 2. 运行 `python3 tools/fetch_deps.py`，确认哈希校验通过；
 3. 重新运行 `git submodule update --init --recursive`，然后运行 `python3 tools/build_kexts.py` 重编本地 kext 与工具到 `build/kexts`、`build/bin`；
 4. 运行 `IASL=/usr/local/bin/iasl python3 tools/build_efi.py` 重新组装 `build/EFI`（从 `templates/EFI` 骨架 + 依赖 + 本地 kext + `src/` 生成）；

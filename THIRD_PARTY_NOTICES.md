@@ -23,7 +23,7 @@
 | OcBinaryData `c97da35b` | https://github.com/acidanthera/OcBinaryData | `ExFatDxe.efi` 及 OpenCanopy 主题/字体资源 |
 | espack 1.2 | https://github.com/ventoy/espack | GPL-2.0 |
 | Debian `firmware-amd-graphics 20261124-1` | https://deb.debian.org/debian/pool/non-free-firmware/f/firmware-nonfree/firmware-amd-graphics_20261124-1_all.deb | 9 个 AMD 启动固件 + `vcn_4_0_2.bin`；许可/版权说明随包提取为 `build/firmware/copyright.txt` |
-| nullarc（本地分支子模块） | https://github.com/asdf12303116/nullarc（`fix/v2-m2-15bf-target`） | 原始代码 MIT 或 GPL-2.0-only；NullMoth 派生组件为 PolyForm Noncommercial 1.0.0，详见子模块内 `LICENSE`、`LICENSES/`、`THIRD_PARTY_NOTICES.md`；包含本地维护的 NMTrust、PhxBringup、PhxCPPC、SMCPhxSensor、PhxAccel 等源码 |
+| nullarc（本地分支子模块） | https://github.com/asdf12303116/nullarc（`fix/display-hidpi-backlight-wake`） | 原始代码 MIT 或 GPL-2.0-only；NullMoth 派生组件为 PolyForm Noncommercial 1.0.0，详见子模块内 `LICENSE`、`LICENSES/`、`THIRD_PARTY_NOTICES.md`；包含本地维护的 NMTrust、PhxBringup、PhxCPPC、SMCPhxSensor、PhxAccel 等源码 |
 | WujieXhciIntx 1.0.0 | https://github.com/QiRanChenk/MECHREVO-WUJIE15XA-8745HS-Hackintosh（commit `1ad2513d…`） | MIT；源码位于 `src/kexts/WujieXhciIntx/` |
 | AppleMCEReporterDisabler 1.2 | https://github.com/acidanthera/bugtracker/issues/424（附件 `https://github.com/acidanthera/bugtracker/files/3703498/AppleMCEReporterDisabler.kext.zip`，XLNC） | codeless kext；由 `fetch_deps.py` 下载并过滤 `__MACOSX` 元数据到 `.cache/deps/applemcereporterdisabler/` |
 | phx-vcnstage（本地实现） | 本地同步 selector-125 工具；源码在 `src/tools/phx-vcnstage/` | nullarc 上游未跟踪源码/二进制（`tools/phxctl/vcnboot.cpp` 不是等价替代），按项目本地代码维护 |

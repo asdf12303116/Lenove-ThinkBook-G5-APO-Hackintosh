@@ -17,7 +17,7 @@
 | 本地 kext | `src/kexts/WujieXhciIntx` 与 `src/kexts/nullarc` submodule → `build_kexts.py` → `build/kexts` | `build/EFI/OC/Kexts/` | 本地编译；不放在模板目录 |
 | 本地工具与运行时 | `src/tools/phx-vcnstage`、`src/startup`、nullarc submodule `tools/` → `build_efi.py`/`build_kexts.py` | `build/bin/`、`build/runtime/` | 生成物可重建，不依赖 `~/gpu/staging` |
 | 个人化构建产物 | `build/EFI`、`build/EFI-recovery`、`build/SMBIOS*.txt` | — | 已被 `.gitignore` 忽略，不提交 |
-| nullarc 源码 | `src/kexts/nullarc`（`asdf12303116/nullarc` 的 `fix/v2-m2-15bf-target`） | — | git submodule；本地维护分支 |
+| nullarc 源码 | `src/kexts/nullarc`（`asdf12303116/nullarc` 的 `fix/display-hidpi-backlight-wake`） | — | git submodule；本地维护分支 |
 | nullarc 运维工具 | 固定副本（v0.13.0 source 本地补丁） | `~/gpu/tools/`（`nullarc-ctl`、`nullarc_ctl/`、`security/gen-cdhash-manifest.py`、`phxctl/phx_boot_bringup`） | 不再是指向源树的符号链接 |
 | 官方发布物 | 官方 release tarball/清单 | `~/gpu/release/` | 只保留官方 `nullarc-v0.13.0-macos26-x86_64.tar.gz`、`SHA256SUMS.txt`、`MANIFEST.txt`、`RELEASE_NOTES.md` |
 | 运行时 staging | — | `~/gpu/staging/` → `/Users/Shared/phx-v2/` | `startup/`、`gpu/phxctl/phx_boot_bringup`、`gpu/fw/` |
@@ -33,7 +33,7 @@
 ### 1.1 仓库整理与已安装文件来源（2026-12-26）
 
 - 根目录 `EFI/` 已迁移为 `templates/EFI/` 静态骨架；`config.plist`、`OC/ACPI`、`OC/Kexts` 不再提交在模板中，由 `build_efi.py` 生成到 `build/EFI`。
-- `src/kexts/nullarc/` 为 `https://github.com/asdf12303116/nullarc.git` 的 git submodule，固定在 `fix/v2-m2-15bf-target` 分支（2026-12-26 压缩后的 tip `f71f8238`；压缩前为 `89229c8d`，tree 完全一致）。四个 EFI 本地 kext（`NMTrust`、`PhxBringup`、`PhxCPPC`、`SMCPhxSensor`）由 `build_kexts.py` 调用子模块源码本地编译；`WujieXhciIntx` 由 `src/kexts/WujieXhciIntx` 编译。
+- `src/kexts/nullarc/` 为 `https://github.com/asdf12303116/nullarc.git` 的 git submodule，固定在 `fix/display-hidpi-backlight-wake` 分支（当前 tip `af491831`；2026-12-26 历史压缩后的 tip 为 `f71f8238`，压缩前为 `89229c8d`，tree 完全一致）。四个 EFI 本地 kext（`NMTrust`、`PhxBringup`、`PhxCPPC`、`SMCPhxSensor`）由 `build_kexts.py` 调用子模块源码本地编译；`WujieXhciIntx` 由 `src/kexts/WujieXhciIntx` 编译。上游同步只跟踪正式 release tag（当前 `v0.14.0` / `7de0bfaf`），main 中间提交暂不处理。
 - 依赖统一由 `versions.lock.json` 与 `fetch_deps.py` 管理：除已有 OpenCore/kext/espack/OcBinaryData 外，新增 `mackernelsdk`（固定 commit `3f750085caa17ec3a7880f11c11bf4f48cd6a164`）、`lilu_debug` 1.7.2、`virtualsmc_debug` 1.3.8、`amdgpu_firmware`（Debian `firmware-amd-graphics 20261124-1`）、`airportmtkwlan` 2.4.7（`Arxusion/AirportMtkWlan` 官方 Tahoe WiFi-only 资产）、`applemcereporterdisabler` 1.2（`acidanthera/bugtracker` 附件）。`AirportMtkWlan` 与 `AppleMCEReporterDisabler` 不再作为本地文件跟踪；此前 WiFi 由 pkg/本地副本安装，仓库构建统一改用上游锁定资产。本地编译所需 DEBUG SDK 不再依赖 `/tmp` 临时下载。
 - 本地专属源码：`src/tools/phx-vcnstage/phx-vcnstage.cpp`（selector-125 实现，编译到 `build/bin/phx-vcnstage`）；`src/startup/` 保存 `startup-config.{m2,trial}.json`、`pm-gate.conf` 及对子模块 `tools/phx_v2_startup.py` 的本机几何/控制台补丁（应用后复制到 `build/runtime/startup/`）。
 - 根目录 `LICENSES/` 已移除；第三方组件说明保留在 `THIRD_PARTY_NOTICES.md`，许可证随上游包保留在 `.cache/deps/`。

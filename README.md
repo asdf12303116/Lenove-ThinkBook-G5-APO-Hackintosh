@@ -30,7 +30,7 @@ src/                               # 可编辑源和本地构建输入
   oc/config.plist                  # OpenCore daily 配置源（脱敏）
   oc/config.recovery.plist         # OpenCore Recovery 配置源（脱敏）
   kexts/WujieXhciIntx/             # 仓库内本地 kext 源码
-  kexts/nullarc/                   # nullarc git submodule（自己的 fix/v2-m2-15bf-target 分支）
+  kexts/nullarc/                   # nullarc git submodule（自己的 fix/display-hidpi-backlight-wake 分支）
   tools/phx-vcnstage/              # 本地 selector-125 staging 工具源码
   startup/                         # phx_v2_startup 本地补丁与启动配置模板
 templates/EFI/                     # 脱敏静态模板骨架（BOOT、OpenCore、Drivers、Tools、Resources）
