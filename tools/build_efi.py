@@ -26,6 +26,7 @@ PRESERVED_KEXTS = (
     "SMCBatteryManager.kext",
     "ECEnabler.kext",
     "AirportMtkWlan.kext",
+    "BrightnessKeys.kext",
 )
 
 

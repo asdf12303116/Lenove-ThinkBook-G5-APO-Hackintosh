@@ -85,6 +85,12 @@
       "url": "https://github.com/averycblack/ECEnabler/releases/download/1.0.6/ECEnabler-1.0.6-RELEASE.zip",
       "sha256": "e21149519856308c6c4c06e0917aef9e3423ff3e23b6ea77989099f4f2cf0f0a",
       "note": "允许 macOS 读取跨字节 EC 字段，用于 ThinkBook EC0 16 位电池字段"
+    },
+    "brightnesskeys": {
+      "version": "1.0.3",
+      "url": "https://github.com/acidanthera/BrightnessKeys/releases/download/1.0.3/BrightnessKeys-1.0.3-RELEASE.zip",
+      "sha256": "c9a80f6275e39c18886087a70ba0fe615ce45f83b7afa254b74335f7a92b8544",
+      "note": "把 ACPI Video 亮度通知（0x86/0x87）转换为 ADB 亮度键事件，复用 macOS 原生亮度 OSD 与 PhxAMDFB 背光"
     }
   }
 }

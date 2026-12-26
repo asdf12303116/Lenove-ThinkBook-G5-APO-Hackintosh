@@ -14,6 +14,8 @@ Recovery 中已确认键盘和触摸板可用。首次进入初始化向导时�
 ## 键盘
 
 - 内置键盘：`VoodooPS2Controller.kext` + `VoodooPS2Keyboard.kext`；
+- 音量/静音键：经 PS/2 进入 VoodooPS2Keyboard，使用 macOS 原生音量 OSD；
+- 亮度键：`BrightnessKeys.kext` 1.0.3（依赖 Lilu，Kernel → Add 位于 `VoodooPS2Keyboard.kext` 之后）把 DSDT `_Q8E/_Q8F` 的 ACPI Video `Notify(LCD, 0x86/0x87)` 转换为 ADB 亮度键事件，触发 macOS 原生亮度 OSD，并交给现有 `PhxAMDFB` 背光通路执行。其他 Fn+WMI/VPC 热键暂未接入；
 - **不加载** `VoodooPS2Mouse.kext`、`VoodooPS2Trackpad.kext`，也不加载 VoodooPS2 自带的 `VoodooInput.kext`，避免与 I2C 触摸板的 `VoodooInput` 冲突；
 - Picker 使用 `KeySupport=true`，不加载 `OpenUsbKbDxe.efi`（`ocvalidate` 明确禁止它与 KeySupport 共用，也禁止与 `Ps2KeyboardDxe.efi` 共存）；
 - 若 Picker 中内置键盘无反应，先用 USB 键盘完成启动，再检查 `Ps2KeyboardDxe.efi` 和固件 USB/PS2 模拟设置。
