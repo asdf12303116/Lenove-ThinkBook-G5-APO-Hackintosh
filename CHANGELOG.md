@@ -2,8 +2,9 @@
 
 ## [Unreleased] - 2026-12-26 NullArc 部署整合与 NVMTL 入库
 
+- Git 配置与历史身份修正：恢复全局 `user.name=Chen`、`user.email=a675750333@gmail.com`；重写主仓库 `d34257e..26bb5a7` 与 nullarc `7de0bfaf..7aad3e24` 范围内的错误作者/提交者身份（保留原始提交时间和内容），强推后 nullarc 新 tip 为 `d6b515a5`，主仓库随后提交子模块指针更新；旧 tip 保留本地 `backup/pre-identity-fix-20261226` 标签。清理子模块残留 `fix/v2-m2-15bf-target` 分支/配置和 nullarc 重复本地分支。
 - `NVMTLDriver.bundle` 纳入当前仓库构建：`tools/build_kexts.py --with-nvmtl` 使用子模块 `src/nmplugin`、`vulkan_headers`（commit `b32b336a…`）和 `nullarc_release_v0130` 的伴生资源编译/签名到 `build/nvmtl/NVMTLDriver.bundle` 与 `build/nvmtl/manifest.json`；本次产物主二进制 `ebe1db59…`、CDHash `46bbdbba…`。
-- nullarc 子模块追加 `7aad3e24 fix(nmplugin): match NVMTL devices by supported GPU profile`（基于 `v0.14.0` / `7de0bfaf`），并推送到 `asdf12303116/nullarc` 的 `fix/display-hidpi-backlight-wake` 分支。
+- nullarc 子模块追加 `d6b515a5 fix(nmplugin): match NVMTL devices by supported GPU profile`（基于 `v0.14.0` / `7de0bfaf`），并推送到 `asdf12303116/nullarc` 的 `fix/display-hidpi-backlight-wake` 分支。
 - `versions.lock.json` / `tools/fetch_deps.py` 新增 `vulkan_headers` 固定 zip 与 `nullarc_release_v0130` 官方 tarball，支持 `type: "tar"` 解压与校验；`MacKernelSDK` 等继续由项目 `.cache/deps` 管理，不再依赖 `~/gpu` 内副本。
 - 新增 `tools/deploy.py`、`src/deploy/` 配置模板、`src/deploy/GPU-README.md` 与 `tests/test_deploy.py`：`stage` 从仓库构建准备 `~/gpu/payload`、安装副本 `~/gpu/deploy/deploy.py` 和最新版 `~/gpu/tools/nullarc/`；`status`/`check` 只读比较，`apply --apply`/`rollback --apply` 带备份事务与部分失败自动回滚；组件为 `runtime`、`startup`、`config`、`phxaccel`、`nvmtl`，另保留 `m2 trial/accept/restore`。ESP/EFI 明确不纳入该工具。
 - `nvmtl` 组件调用最新版 `nullarc-ctl swap --allow-unlisted-cdhash` 与 `trust-sync --extra-binary <VCN 插件>`，保留 9 个唯一 CDHash，不运行官方 v0.14 `setup`/`install` 安装器；`phx-vcnstage` 使用忽略 Mach-O `LC_UUID` 的比较规则。
@@ -16,7 +17,7 @@
 - `versions.lock.json` 与 `fetch_deps.py` 新增 MacKernelSDK、Lilu/VirtualSMC DEBUG SDK、Debian AMD 固件包，并支持 `.deb` 提取。
 - 运行时脚本、启动配置、固件由 `build_efi.py` 重建到 `build/runtime/`、`build/firmware/`、`build/bin/`；`phx_v2_startup.py` 使用 `src/startup/phx_v2_startup.local.patch` 保留本机几何/控制台差异。
 - 上游及本地 kext 二进制不再被模板跟踪；移除根目录 `LICENSES/` 并更新 `THIRD_PARTY_NOTICES.md`；更新部署与安装来源记录，本地实验数据移至 `~/project/artifacts/hackintosh/`。
-- nullarc 子模块历史压缩为 4 个逻辑提交（当时 tip `f71f8238`，tree 与压缩前 `89229c8d` 完全一致）；随后分支更名为 `fix/display-hidpi-backlight-wake`，并新增背光淡出/休眠恢复与唤醒首帧防闪提交 `af491831`。上游同步策略为只跟踪正式 release tag，2026-12-26 已 fetch `v0.14.0`（`7de0bfaf`）并把 5 个本地提交 rebase 到该 release，当前 tip `1f52559e`；同时移除本地 `common.py` 中与 v0.14.0 trust plan 不兼容的 VCN optional trust 条目，upstream `test_onboarding_setup_oc_patch.py`、`test_installer_transaction.py`、`test_nullarc_ctl.py` 全部通过。生成的运行时脚本与 live 字节一致，未运行 v0.14.0 安装器、未改动 live 系统。
+- nullarc 子模块历史压缩为 4 个逻辑提交（当时 tip `f71f8238`，tree 与压缩前 `89229c8d` 完全一致）；随后分支更名为 `fix/display-hidpi-backlight-wake`，并新增背光淡出/休眠恢复与唤醒首帧防闪提交 `af491831`。上游同步策略为只跟踪正式 release tag，2026-12-26 已 fetch `v0.14.0`（`7de0bfaf`）并把 5 个本地提交 rebase 到该 release，当前 tip `f70d7497`；同时移除本地 `common.py` 中与 v0.14.0 trust plan 不兼容的 VCN optional trust 条目，upstream `test_onboarding_setup_oc_patch.py`、`test_installer_transaction.py`、`test_nullarc_ctl.py` 全部通过。生成的运行时脚本与 live 字节一致，未运行 v0.14.0 安装器、未改动 live 系统。
 - `AirportMtkWlan` 2.4.7 与 `AppleMCEReporterDisabler` 1.2 改为由 `versions.lock.json` 锁定的上游依赖；移除 `src/kexts/` 中对应本地副本，`fetch_deps.py` 过滤 zip 的 `__MACOSX` 元数据。
 - 新增 `tools/display/backlight_sleep_test.py`，自动验证 PhxAccel 亮度目标通道及休眠唤醒恢复；2026-12-26 在 SSH 下 26/26 通过，唤醒旧帧视觉检查留给本机慢动作观察。
 
