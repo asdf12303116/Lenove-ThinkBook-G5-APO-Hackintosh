@@ -43,6 +43,63 @@ class DeployTests(unittest.TestCase):
             "Users/Shared/phx-v2/gpu/phxctl/phx_boot_bringup",
         )
 
+    def test_copyright_not_deployed(self) -> None:
+        self.assertIn("copyright.txt", deploy.NON_DEPLOY_FIRMWARE)
+        self.assertNotIn("vcn_4_0_2.bin", deploy.NON_DEPLOY_FIRMWARE)
+        self.assertNotIn("gc_11_0_1_rlc.bin", deploy.NON_DEPLOY_FIRMWARE)
+
+    def test_normalized_entry_uses_normalized_digest(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            live = Path(td) / "live"
+            target = live / "Library/Application Support/Nullarc/phx-vcnstage"
+            target.parent.mkdir(parents=True)
+            a = make_macho_with_uuid(bytes.fromhex("00112233445566778899aabbccddeeff"))
+            b = make_macho_with_uuid(bytes.fromhex("ffeeddccbbaa99887766554433221100"))
+            target.write_bytes(b)
+            entry = {
+                "target": "Library/Application Support/Nullarc/phx-vcnstage",
+                "normalize_uuid": True,
+                "sha256": hashlib.sha256(a).hexdigest(),
+                "normalized_sha256": hashlib.sha256(deploy.macho_without_uuid(a)).hexdigest(),
+            }
+            self.assertEqual(deploy.expected_entry_digest(entry), entry["normalized_sha256"])
+            state, detail = deploy.compare_entry(live, entry)
+            self.assertEqual(state, "OK", detail)
+            target.write_bytes(a)
+            self.assertEqual(deploy.compare_entry(live, entry)[0], "OK")
+
+    def test_bundle_files_status_and_trust_hashes(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            live = Path(td) / "live"
+            bundle = live / "Library/Extensions/PhxAccel.kext"
+            (bundle / "Contents/MacOS").mkdir(parents=True)
+            exe = bundle / "Contents/MacOS/PhxAccel"
+            info = bundle / "Contents/Info.plist"
+            exe.write_bytes(b"exe")
+            info.write_bytes(b"info")
+            comp = {
+                "target": "Library/Extensions/PhxAccel.kext",
+                "executable": "Contents/MacOS/PhxAccel",
+                "files": {
+                    "Contents/MacOS/PhxAccel": hashlib.sha256(b"exe").hexdigest(),
+                    "Contents/Info.plist": hashlib.sha256(b"info").hexdigest(),
+                },
+            }
+            self.assertEqual(deploy.bundle_files_status(live, comp)[0], "OK")
+            info.write_bytes(b"changed")
+            self.assertEqual(deploy.bundle_files_status(live, comp)[0], "DIFF")
+            info.unlink()
+            self.assertEqual(deploy.bundle_files_status(live, comp)[0], "DIFF")
+
+            import plistlib
+            trust = live / "Library/Extensions/NMTrustList.kext/Contents"
+            trust.mkdir(parents=True)
+            cdhash = bytes.fromhex("ab" * 20)
+            (trust / "Info.plist").write_bytes(plistlib.dumps({
+                "IOKitPersonalities": {"NMTrustList": {"NMTrustCDHashes": [cdhash]}}
+            }))
+            self.assertEqual(deploy.trust_list_hashes(trust.parent), {cdhash.hex()})
+
     def test_file_compare_and_apply_rollback(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
@@ -63,7 +120,6 @@ class DeployTests(unittest.TestCase):
                             "mode": 0o755,
                             "normalize_uuid": False,
                             "sha256": digest,
-                            "raw_sha256": digest,
                         }],
                     }
                 },

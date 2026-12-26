@@ -44,6 +44,7 @@ LIVE_REL = {
     "vcn_plugin": Path("Library/GPUBundles/nvmtl/PhxVcnVideoDecoder.bundle/Contents/MacOS/PhxVcnVideoDecoder"),
 }
 LIVE_BOOT_BRINGUP_REL = LIVE_REL["shared"] / "gpu" / "phxctl" / "phx_boot_bringup"
+NON_DEPLOY_FIRMWARE = frozenset({"copyright.txt"})
 TOOL_ENV = {"PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "LC_ALL": "C"}
 
 
@@ -94,8 +95,12 @@ def normalized_sha256(path: Path) -> str:
     return sha256_bytes(filtered if filtered is not None else data)
 
 
-def entry_sha(path: Path, normalize_uuid: bool = False) -> str:
-    return normalized_sha256(path) if normalize_uuid else sha256_file(path)
+def expected_entry_digest(entry: dict) -> str:
+    return entry["normalized_sha256"] if entry.get("normalize_uuid") else entry["sha256"]
+
+
+def entry_sha(path: Path, entry: dict) -> str:
+    return normalized_sha256(path) if entry.get("normalize_uuid") else sha256_file(path)
 
 
 def run(cmd: list[str], *, check: bool = True, input_data: bytes | None = None,
@@ -118,6 +123,23 @@ def root_path(live_root: Path, rel: str | Path) -> Path:
 def require_root(live_root: Path) -> None:
     if live_root.resolve() == Path("/").resolve() and os.geteuid() != 0:
         raise SystemExit("This operation requires root (use sudo).")
+
+
+def code_sign_cdhash(path: Path) -> str:
+    proc = run(["/usr/bin/codesign", "-dv", "--verbose=4", str(path)], check=False)
+    text = (proc.stderr or proc.stdout).decode("utf-8", "replace")
+    for line in text.splitlines():
+        if line.startswith("CDHash="):
+            return line.split("=", 1)[1].strip()
+    return ""
+
+
+def trust_list_hashes(trust_bundle: Path) -> set[str]:
+    plist = trust_bundle / "Contents/Info.plist"
+    data = plistlib.loads(plist.read_bytes())
+    raw = (data.get("IOKitPersonalities", {}).get("NMTrustList", {})
+           .get("NMTrustCDHashes", []))
+    return {x.hex() for x in raw if isinstance(x, bytes)}
 
 
 def load_manifest(gpu: Path) -> dict:
@@ -225,7 +247,8 @@ def stage(args: argparse.Namespace) -> int:
         manifest["submodule_commit"] = ""
 
     def add_files(component: str, mapping: list[tuple[Path, str, str, int | bool]]) -> None:
-        comp = manifest["components"].setdefault(component, {"kind": "files", "entries": []})
+        comp = manifest["components"].setdefault(
+            component, {"name": component, "kind": "files", "entries": []})
         for src, rel_dest, target_rel, settings in mapping:
             if isinstance(settings, tuple):
                 mode, normalize_uuid = settings
@@ -233,16 +256,16 @@ def stage(args: argparse.Namespace) -> int:
                 mode, normalize_uuid = 0o644, bool(settings)
             dst = payload / rel_dest
             copy_file(src, dst, mode)
-            raw_digest = sha256_file(dst)
-            expected_digest = normalized_sha256(dst) if normalize_uuid else raw_digest
-            comp["entries"].append({
+            entry = {
                 "path": rel_dest,
                 "target": target_rel,
                 "mode": mode,
                 "normalize_uuid": normalize_uuid,
-                "sha256": expected_digest,
-                "raw_sha256": raw_digest,
-            })
+                "sha256": sha256_file(dst),
+            }
+            if normalize_uuid:
+                entry["normalized_sha256"] = normalized_sha256(dst)
+            comp["entries"].append(entry)
 
     # phxaccel bundle
     def add_bundle(component: str, src: Path, rel_dir: str, target_rel: str,
@@ -255,12 +278,15 @@ def stage(args: argparse.Namespace) -> int:
         if not exe.is_file():
             raise SystemExit(f"bundle 缺少 executable: {exe}")
         manifest["components"][component] = {
+            "name": component,
             "kind": "bundle",
             "path": rel_dir,
             "target": target_rel,
             "executable": executable,
             "executable_sha256": sha256_file(exe),
             "normalized_executable_sha256": normalized_sha256(exe),
+            "executable_uuid": uuid_of(exe),
+            "executable_cdhash": code_sign_cdhash(dst),
             "files": tree_hashes(dst),
         }
 
@@ -294,7 +320,7 @@ def stage(args: argparse.Namespace) -> int:
     startup_mapping.append((build / "bin" / "phx_boot_bringup", "startup/phx_boot_bringup",
                             str(LIVE_BOOT_BRINGUP_REL), (0o755, False)))
     for src in sorted((build / "firmware").iterdir()):
-        if src.is_file():
+        if src.is_file() and src.name not in NON_DEPLOY_FIRMWARE:
             startup_mapping.append((src, f"startup/fw/{src.name}",
                                     str(LIVE_REL["shared"] / "gpu" / "fw" / src.name),
                                     (0o644, False)))
@@ -344,9 +370,8 @@ def stage(args: argparse.Namespace) -> int:
     return 0
 
 
-def compare_entry(live_root: Path, manifest: dict, component: str, entry: dict) -> tuple[str, str]:
-    expected = entry["sha256"]
-    name = Path(entry["target"]).name
+def compare_entry(live_root: Path, entry: dict) -> tuple[str, str]:
+    expected = expected_entry_digest(entry)
     target = root_path(live_root, entry["target"])
     try:
         target.stat()
@@ -355,7 +380,7 @@ def compare_entry(live_root: Path, manifest: dict, component: str, entry: dict) 
     except PermissionError:
         return "UNKNOWN", "need-root"
     try:
-        actual = entry_sha(target, bool(entry.get("normalize_uuid")) and name == "phx-vcnstage")
+        actual = entry_sha(target, entry)
     except PermissionError:
         return "UNKNOWN", "need-root"
     if actual == expected:
@@ -363,11 +388,102 @@ def compare_entry(live_root: Path, manifest: dict, component: str, entry: dict) 
     return "DIFF", f"{actual[:12]} != {expected[:12]}"
 
 
+def bundle_files_status(live_root: Path, comp: dict) -> tuple[str, str]:
+    expected_files = comp.get("files", {})
+    executable = comp["executable"]
+    root = root_path(live_root, comp["target"])
+    others = [rel for rel in sorted(expected_files) if rel != executable]
+    missing: list[str] = []
+    changed: list[str] = []
+    unreadable = False
+    for rel in others:
+        path = root / rel
+        try:
+            path.stat()
+        except FileNotFoundError:
+            missing.append(rel)
+            continue
+        except PermissionError:
+            unreadable = True
+            continue
+        try:
+            actual = sha256_file(path)
+        except PermissionError:
+            unreadable = True
+            continue
+        if actual != expected_files[rel]:
+            changed.append(rel)
+    if missing or changed:
+        parts: list[str] = []
+        if missing:
+            parts.append("missing=" + ",".join(missing))
+        if changed:
+            parts.append("changed=" + ",".join(changed))
+        if unreadable:
+            parts.append("unreadable=some")
+        return "DIFF", " ".join(parts)
+    if unreadable:
+        return "UNKNOWN", "need-root"
+    return "OK", f"{len(others)} files"
+
+
+def auxkc_status(live_root: Path, comp: dict) -> tuple[str, str]:
+    aux = root_path(live_root, str(LIVE_REL["auxkc"]))
+    live_bundle = root_path(live_root, comp["target"])
+    live_exe = live_bundle / comp["executable"]
+    if not live_exe.is_file():
+        return "MISSING", "PhxAccel executable"
+    try:
+        rows = kmutil_inventory(aux)
+    except Exception as exc:
+        return "UNKNOWN", (str(exc).splitlines() or [repr(exc)])[0][:90]
+    wanted = (comp.get("executable_uuid") or uuid_of(live_exe)).upper()
+    entry = rows.get("com.luuumi.PhxAccel")
+    if entry is None:
+        return "DIFF", "AuxKC missing PhxAccel"
+    _, bundle_path, actual_uuid = entry
+    if Path(bundle_path) != live_bundle:
+        return "DIFF", f"path {bundle_path}"
+    if actual_uuid.upper() != wanted:
+        return "DIFF", f"uuid {actual_uuid[:8]} != {wanted[:8]}"
+    return "OK", f"{actual_uuid[:8]} {live_bundle.name}"
+
+
+def nvmtl_trust_status(live_root: Path, comp: dict) -> tuple[str, str]:
+    trust_bundle = root_path(live_root, str(LIVE_REL["nmtrust_kext"]))
+    plugin = root_path(live_root, str(LIVE_REL["vcn_plugin"]))
+    try:
+        hashes = trust_list_hashes(trust_bundle)
+    except FileNotFoundError:
+        return "MISSING", "NMTrustList Info.plist"
+    except PermissionError:
+        return "UNKNOWN", "need-root"
+    except Exception as exc:
+        return "DIFF", (str(exc).splitlines() or [repr(exc)])[0][:90]
+    wanted = comp.get("executable_cdhash") or ""
+    if not wanted:
+        return "UNKNOWN", "manifest missing CDHash"
+    if wanted not in hashes:
+        return "DIFF", f"NVMTL {wanted[:12]} missing"
+    detail = f"NVMTL {wanted[:10]}"
+    if plugin.is_file():
+        try:
+            plugin_cd = code_sign_cdhash(plugin)
+        except Exception as exc:
+            return "UNKNOWN", (str(exc).splitlines() or [repr(exc)])[0][:90]
+        if not plugin_cd:
+            return "DIFF", "VCN plugin CDHash unreadable"
+        if plugin_cd not in hashes:
+            return "DIFF", f"VCN {plugin_cd[:12]} missing"
+        detail += f" + VCN {plugin_cd[:10]}"
+    return "OK", f"{detail} ({len(hashes)} hashes)"
+
+
 def compare_component(live_root: Path, gpu: Path, comp: dict) -> list[tuple[str, str]]:
     rows = []
     if comp["kind"] == "files":
         for entry in comp.get("entries", []):
-            state, detail = compare_entry(live_root, {}, "", entry)
+            state, detail = compare_entry(live_root, entry)
             rows.append((str(entry["target"]), f"{state:7} {detail}"))
     else:
         target = root_path(live_root, comp["target"]) / comp["executable"]
@@ -392,6 +508,16 @@ def compare_component(live_root: Path, gpu: Path, comp: dict) -> list[tuple[str,
             rows.append((label, f"OK?     {actual[:12]} (UUID-only diff)"))
         else:
             rows.append((label, f"DIFF    {actual[:12]} != {comp['executable_sha256'][:12]}"))
+
+        state, detail = bundle_files_status(live_root, comp)
+        rows.append((f"{comp['target']} (files)", f"{state:7} {detail}"))
+        name = comp.get("name", "")
+        if name == "phxaccel":
+            state, detail = auxkc_status(live_root, comp)
+            rows.append((str(LIVE_REL["auxkc"]), f"{state:7} {detail} (PhxAccel)"))
+        elif name == "nvmtl":
+            state, detail = nvmtl_trust_status(live_root, comp)
+            rows.append((str(LIVE_REL["nmtrust_kext"]), f"{state:7} {detail}"))
     return rows
 
 
@@ -548,8 +674,11 @@ def apply_phxaccel(live_root: Path, payload: Path, backup_dir: Path, comp: dict)
     live_exe = live_bundle / comp["executable"]
     payload_bundle = payload / comp["path"]
     if live_exe.is_file() and sha256_file(live_exe) == comp["executable_sha256"]:
-        print("  phxaccel: already current")
-        return []
+        aux_state, aux_detail = auxkc_status(live_root, comp)
+        if aux_state.startswith("OK"):
+            print("  phxaccel: already current")
+            return []
+        print(f"  phxaccel: binary current, rebuilding AuxKC ({aux_state} {aux_detail})")
     aux = root_path(live_root, str(LIVE_REL["auxkc"]))
     actions = []
     bundle_backup = backup_path(backup_dir, live_bundle, "phxaccel/PhxAccel.kext")
@@ -602,15 +731,22 @@ def apply_phxaccel(live_root: Path, payload: Path, backup_dir: Path, comp: dict)
     return actions
 
 
+def sync_nvmtl_trust(tool: Path, live_root: Path) -> None:
+    plugin = root_path(live_root, str(LIVE_REL["vcn_plugin"]))
+    trust_cmd = [str(tool), "trust-sync", "--apply"]
+    if plugin.is_file():
+        trust_cmd += ["--extra-binary", str(plugin)]
+    run(trust_cmd)
+
+
 def apply_nvmtl(live_root: Path, gpu: Path, payload: Path, backup_dir: Path,
                 comp: dict) -> list[dict]:
     live_bundle = root_path(live_root, comp["target"])
     live_exe = live_bundle / comp["executable"]
+    bundle_current = False
     if live_exe.is_file():
         try:
-            if sha256_file(live_exe) == comp["executable_sha256"]:
-                print("  nvmtl: already current")
-                return []
+            bundle_current = sha256_file(live_exe) == comp["executable_sha256"]
         except PermissionError:
             pass
     if live_root.resolve() != Path("/").resolve():
@@ -620,35 +756,51 @@ def apply_nvmtl(live_root: Path, gpu: Path, payload: Path, backup_dir: Path,
         raise RuntimeError(f"缺少最新版 nullarc-ctl: {tool}")
     payload_bundle = payload / comp["path"]
     run(["/usr/bin/codesign", "--verify", "--deep", "--strict", str(payload_bundle)])
-    swap_backup = backup_dir / "nvmtl-swap"
     trust_bundle = root_path(live_root, str(LIVE_REL["nmtrust_kext"]))
     trust_backup = backup_path(backup_dir, trust_bundle, "nvmtl/NMTrustList.kext")
     aux_backup = backup_path(backup_dir, root_path(live_root, str(LIVE_REL["auxkc"])),
                              "nvmtl/AuxiliaryKernelExtensions.kc")
+
+    if bundle_current:
+        state, detail = nvmtl_trust_status(live_root, comp)
+        if state.startswith("OK"):
+            print("  nvmtl: already current")
+            return []
+        print(f"  nvmtl: binary current, repairing trust ({state} {detail})")
+        actions = [{"type": "nvmtl", "swap_backup": None,
+                    "trust_backup": trust_backup, "aux_backup": aux_backup,
+                    "bundle_target": comp["target"]}]
+        try:
+            sync_nvmtl_trust(tool, live_root)
+            state, detail = nvmtl_trust_status(live_root, comp)
+            if not state.startswith("OK"):
+                raise RuntimeError(f"NMTrustList 校验失败: {state} {detail}")
+            if sha256_file(live_exe) != comp["executable_sha256"]:
+                raise RuntimeError("NVMTLDriver live hash 与 payload 不符")
+        except BaseException:
+            try:
+                if trust_backup:
+                    restore_backed_up(backup_dir, trust_bundle, trust_backup)
+                if aux_backup:
+                    restore_backed_up(backup_dir, root_path(live_root, str(LIVE_REL["auxkc"])),
+                                      aux_backup)
+            finally:
+                raise
+        return actions
+
+    swap_backup = backup_dir / "nvmtl-swap"
     actions = [{"type": "nvmtl", "swap_backup": str(swap_backup.relative_to(backup_dir)),
                 "trust_backup": trust_backup, "aux_backup": aux_backup,
                 "bundle_target": comp["target"]}]
     try:
         run([str(tool), "swap", "--bundle", str(payload_bundle),
              "--backup-dir", str(swap_backup), "--apply", "--allow-unlisted-cdhash"])
-        trust_cmd = [str(tool), "trust-sync", "--apply"]
-        plugin = root_path(live_root, str(LIVE_REL["vcn_plugin"]))
-        if plugin.is_file():
-            trust_cmd += ["--extra-binary", str(plugin)]
-        run(trust_cmd)
+        sync_nvmtl_trust(tool, live_root)
         if sha256_file(live_exe) != comp["executable_sha256"]:
             raise RuntimeError("NVMTLDriver live hash 与 payload 不符")
-        if plugin.is_file():
-            trust_plist = trust_bundle / "Contents/Info.plist"
-            data = plistlib.loads(trust_plist.read_bytes())
-            raw = (data.get("IOKitPersonalities", {}).get("NMTrustList", {})
-                   .get("NMTrustCDHashes", []))
-            hashes = {x.hex() for x in raw if isinstance(x, bytes)}
-            plugin_cd = run(["/usr/bin/codesign", "-dv", "--verbose=4", str(plugin)]).stderr.decode()
-            cdhash = next((line.split("=", 1)[1].strip() for line in plugin_cd.splitlines()
-                           if line.startswith("CDHash=")), "")
-            if not cdhash or cdhash not in hashes:
-                raise RuntimeError("NMTrustList 缺少 VCN 插件 CDHash")
+        state, detail = nvmtl_trust_status(live_root, comp)
+        if not state.startswith("OK"):
+            raise RuntimeError(f"NMTrustList 校验失败: {state} {detail}")
     except BaseException:
         try:
             if (swap_backup / "swap-manifest.json").exists():
@@ -684,10 +836,12 @@ def rollback_actions(backup_dir: Path, live_root: Path, gpu: Path, actions: list
             if action.get("aux_backup"):
                 restore_backed_up(backup_dir, aux, action["aux_backup"])
         elif typ == "nvmtl":
-            swap_backup = backup_dir / action["swap_backup"]
-            tool = gpu / "tools" / "nullarc" / "tools" / "nullarc-ctl"
-            if tool.is_file() and (swap_backup / "swap-manifest.json").exists():
-                run([str(tool), "rollback", "--backup-dir", str(swap_backup), "--apply"], check=False)
+            swap_rel = action.get("swap_backup")
+            if swap_rel:
+                swap_backup = backup_dir / swap_rel
+                tool = gpu / "tools" / "nullarc" / "tools" / "nullarc-ctl"
+                if tool.is_file() and (swap_backup / "swap-manifest.json").exists():
+                    run([str(tool), "rollback", "--backup-dir", str(swap_backup), "--apply"], check=False)
             if action.get("trust_backup"):
                 restore_backed_up(backup_dir, root_path(live_root, str(LIVE_REL["nmtrust_kext"])),
                                   action["trust_backup"])
@@ -714,7 +868,7 @@ def cmd_apply(args: argparse.Namespace) -> int:
                 p = payload / entry["path"]
                 if not p.is_file():
                     raise SystemExit(f"payload 缺少文件: {p}")
-                if sha256_file(p) != entry.get("raw_sha256", entry["sha256"]):
+                if sha256_file(p) != entry["sha256"]:
                     raise SystemExit(f"payload 校验失败: {p}")
         else:
             root = payload / comp["path"]
@@ -750,7 +904,7 @@ def cmd_apply(args: argparse.Namespace) -> int:
                 for entry in comp["entries"]:
                     entry = dict(entry)
                     entry["_payload_path"] = str(payload / entry["path"])
-                    state, _ = compare_entry(args.live_root, {}, "", entry)
+                    state, _ = compare_entry(args.live_root, entry)
                     if state == "OK":
                         continue
                     if state == "UNKNOWN":
@@ -762,10 +916,8 @@ def cmd_apply(args: argparse.Namespace) -> int:
                                     "mode": entry["mode"]})
                     save_json(backup_dir / "manifest.json", manifest_backup)
                     atomic_write(target, Path(entry["_payload_path"]).read_bytes(), entry["mode"])
-                    verify = (normalized_sha256(target)
-                              if entry.get("normalize_uuid") and Path(entry["target"]).name == "phx-vcnstage"
-                              else sha256_file(target))
-                    if verify != entry["sha256"]:
+                    actual = entry_sha(target, entry)
+                    if actual != expected_entry_digest(entry):
                         raise RuntimeError(f"readback mismatch: {target}")
             elif name == "phxaccel":
                 new_actions = apply_phxaccel(args.live_root, payload, backup_dir, comp)

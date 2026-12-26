@@ -37,3 +37,5 @@ sudo ~/gpu/deploy/deploy.py m2 restore ~/gpu/backups/deploy-<时间>
 `check` 是只读 dry-run；`apply`/`rollback` 需要 root 且必须显式传入 `--apply`。`apply` 在修改前完成整个选中组件的预检，失败时按备份清单逆向回滚。
 
 `phx-vcnstage` 是本地无签名工具，比较时忽略 Mach-O `LC_UUID`，已验证 live 与 build 只有 16 字节 UUID 差异。`nvmtl` 组件使用最新版 `nullarc-ctl swap --allow-unlisted-cdhash` 和 `trust-sync --extra-binary <VCN 插件>`，保留 9 个唯一 CDHash，不运行官方 v0.14 全量 `setup`/`install` 安装器。
+
+`check` 同时核对 bundle 内非主程序文件、`PhxAccel` 的 AuxKC UUID/路径，以及 `NMTrustList.kext` 中的 NVMTL 与 VCN 插件 CDHash。`build/firmware/copyright.txt` 仅保留在构建目录，不进入 payload，也不作为 startup 检查项。

@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | `tools/fetch_deps.py` | 下载并校验 `versions.lock.json` 的全部依赖 | `.cache/deps/` |
 | `tools/build_kexts.py` | 编译 nullarc kext（NMTrust、PhxBringup、PhxCPPC、SMCPhxSensor）、WujieXhciIntx、`phx-vcnstage`、`phx_boot_bringup`；`--with-phxaccel` / `--with-nvmtl` 额外编译 `PhxAccel.kext` / 15bf `NVMTLDriver.bundle` | `build/kexts/`、`build/bin/`、`build/obj/`、`build/nvmtl/` |
-| `tools/deploy.py` | 暂存系统侧部署快照到 `~/gpu/payload`，安装最新 `nullarc-ctl` 到 `~/gpu/tools/nullarc`，统一 `status`/`check`/`apply`/`rollback`/`m2`；不管理 ESP/EFI | `~/gpu/payload/`、`~/gpu/deploy/`、`~/gpu/tools/nullarc/`、`~/gpu/backups/` |
+| `tools/deploy.py` | 暂存系统侧部署快照到 `~/gpu/payload`，安装最新 `nullarc-ctl` 到 `~/gpu/tools/nullarc`，统一 `status`/`check`/`apply`/`rollback`/`m2`；`check` 覆盖 bundle 附带文件、AuxKC、NMTrustList/VCN 信任链；`copyright.txt` 不部署；不管理 ESP/EFI | `~/gpu/payload/`、`~/gpu/deploy/`、`~/gpu/tools/nullarc/`、`~/gpu/backups/` |
 | `tools/build_acpi.py` | 用 `iasl` 编译 `src/acpi/*.dsl` | `build/EFI/OC/ACPI/*.aml` |
 | `tools/build_efi.py` | 从 `templates/EFI` 骨架、依赖、本地 kext 组装；生成 Nullarc 运行时脚本、startup 配置和固件 | `build/EFI/`、`build/runtime/`、`build/firmware/` |
 | `tools/personalize.py` | 在 `build/EFI` 注入唯一 SMBIOS，或生成 `build/EFI-recovery` | `build/EFI/`、`build/EFI-recovery/`、`SMBIOS*.txt` |
@@ -39,7 +39,7 @@
 
 ## 固件与运行时
 
-- `build/firmware/`：9 个 AMD 启动固件、`vcn_4_0_2.bin` 与 Debian 包 `copyright.txt`，来源见 `versions.lock.json` 的 `amdgpu_firmware`。
+- `build/firmware/`：9 个 AMD 启动固件、`vcn_4_0_2.bin` 与 Debian 包 `copyright.txt`，来源见 `versions.lock.json` 的 `amdgpu_firmware`。`copyright.txt` 仅作为构建目录许可证说明保留，`tools/deploy.py stage` 不把它放入 payload，也不纳入 `startup` 检查。
 - `build/bin/`：`phx-vcnstage`（本地 `src/tools/phx-vcnstage/phx-vcnstage.cpp` 编译）与 `phx_boot_bringup`（nullarc `tools/phxctl/phx_boot_bringup.c` 编译）。
 - `build/runtime/Nullarc/`：来自 nullarc 子模块的 `phx-m2-rearm.sh`、`phx-zerocopy.sh`、`phx-power-tune.sh`、`phx-vcn.sh`，以及由 `lifecycle_ops.py` 生成的 `nullarc-boot-orchestrator.sh`。
 - `build/runtime/startup/`：从子模块复制并应用 `src/startup/phx_v2_startup.local.patch` 的 `phx_v2_startup.py`，以及 `src/startup/` 中的 `startup-config.m2.json`、`startup-config.trial.json`、`pm-gate.conf`。
