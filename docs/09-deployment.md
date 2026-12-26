@@ -229,3 +229,19 @@ sudo /usr/bin/touch /Users/Shared/gpu/phxdrr-off
 ```bash
 sudo /bin/rm /Users/Shared/gpu/phxdrr-off
 ```
+
+### 背光淡出/休眠唤醒自动测试
+
+`tools/display/backlight_sleep_test.py` 在已登录图形桌面（本机或同用户 SSH）自动验证 `PhxAccel af491831`：
+
+- 确认驱动二进制 SHA256 `fa73783f...`、UUID `C8E25CE7...` 已加载；
+- 用 `DisplayServicesSetBrightness` 设置 `640/1024`、`832/1024`，断言 `PhxFBBacklightDiag.user` 跟随且走线性亮度通道，最后恢复原亮度；
+- 用 `pmset displaysleepnow` + `caffeinate -u -t 1` 扫描多组延迟，断言每次唤醒后 `user` 不变、`active == user`、`dim=0`、`pwr=1`、`PhxDark=No`，完整休眠轮次 `restores` 增加；
+- 检查 `debug.phxfb_zerocopy=1`、`debug.phxfb_zc_faults=0`；
+- 原始事件、`pmset` 日志和 summary 写入 `~/gpu/test-results/backlight-sleep-<timestamp>/`。
+
+```bash
+python3 tools/display/backlight_sleep_test.py
+```
+
+2026-12-26 21:37 在 SSH 会话下 26/26 项通过（7 轮休眠唤醒，`restores` 5→12）。`pmset displaysleepnow` 会直接进入 `pwr=0`，不覆盖 AppleBacklightDisplay 在空闲休眠前的淡出通道；淡出状态机由离线单测覆盖，唤醒旧帧的视觉检查留待本机慢动作观察。
