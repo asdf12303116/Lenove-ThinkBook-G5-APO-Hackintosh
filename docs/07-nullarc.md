@@ -2,15 +2,15 @@
 
 三张 SSDT 的 EFI 已安装到内置 ESP，并成功从内置硬盘进入桌面。沿用现有 SMBIOS 和 BIOS 默认 4 GB UMA，保留 Ventoy 镜像作为回退。
 
-2026-12-25 已清理 `~/gpu` 与内置 ESP：`~/gpu/tools/` 是固定工具副本，`release/` 只留官方发布物，`staging/` 是运行时唯一来源，旧源树/手工包归档到 `archive/`；ESP 的 daily 配置移除了 AMFIPass/BT MTK kext、修正 `csr-active-config=03080000`，Recovery 配置单独保存在 `src/oc/config.recovery.plist`。完整目录映射、备份路径和仍需 sudo 的步骤见 [部署目录](09-deployment.md) 与 `~/gpu/state/deployment.json`。
+2026-12-26 已整合 NullArc 部署并清理 `~/gpu`：实际部署管理目录为 `~/gpu/`，包含 `deploy/deploy.py`、`payload/`、最新 `tools/nullarc/`、`backups/`、`state/` 与 `README.md`；旧目录（固定 v0.13 `tools/`、`release/`、`staging/`、`build/`、`archive/`、旧 deploy 脚本与历史备份）完整归档到 `~/project/artifacts/hackintosh/gpu-preconsolidation-20261226/`。完整目录映射、备份路径和仍需 sudo 的步骤见 [部署目录](09-deployment.md) 与 `~/gpu/state/staged.json`。
 
 ## 仓库构建与已安装文件来源（2026-12-26）
 
-- nullarc 源码作为 git submodule 放在 `src/kexts/nullarc/`，固定到自己的 fork `asdf12303116/nullarc` 的 `fix/display-hidpi-backlight-wake` 分支（当前 tip `1f52559e`：5 个本地提交已 rebase 到 upstream release `v0.14.0` / `7de0bfaf`，包含 M2/HiDPI 启动守卫、背光休眠/恢复与唤醒首帧防闪；原历史压缩 tip 为 `f71f8238`，tree 与原 `89229c8d` 一致，更名后新增背光提交 `af491831`，此次重放后二进制哈希不变）。EFI 使用的 `NMTrust`、`PhxBringup`、`PhxCPPC`、`SMCPhxSensor` 由 `tools/build_kexts.py` 从子模块源码本地编译；`PhxAccel` 可通过 `build_kexts.py --with-phxaccel` 额外编译。上游同步策略为只跟踪正式 release tag（当前基准 `v0.14.0`，对应 `7de0bfaf`），main 上中间提交暂不处理。v0.14.0 源码同步未运行安装器，live 系统与已安装运行时未变；v0.14.0 installer 的 trust plan 仅基于 staged `PhxGPU`，不含 `Library/Video/Plug-Ins` 的 VCN 插件路径，后续若运行安装器需单独核对 `NMTrustList` 的 CDHash（本机 live 当前 9 个唯一 CDHash 含 VCN 插件）。
-- 构建依赖统一锁定在 `versions.lock.json` 并下载到 `.cache/deps/`：新增 MacKernelSDK（commit `3f750085caa17ec3a7880f11c11bf4f48cd6a164`）、Lilu 1.7.2 DEBUG SDK、VirtualSMC 1.3.8 DEBUG SDK、Debian `firmware-amd-graphics 20261124-1` 固件包、AirportMtkWlan 2.4.7 官方 Tahoe WiFi-only 资产、AppleMCEReporterDisabler 1.2 上游附件。`fetch_deps.py` 支持 zip、单文件和 Debian `.deb` 提取，并过滤 zip 中的 `__MACOSX`/`._*` 元数据。`AirportMtkWlan` 此前通过 pkg/本地副本安装（本地二进制与官方资产不同），仓库构建现统一使用官方锁定资产；`AppleMCEReporterDisabler` 的 Info.plist 与上游附件一致。两者不再作为 `src/kexts/` 本地文件跟踪。
-- 本地专属源码：`src/tools/phx-vcnstage/phx-vcnstage.cpp`（selector-125 实现，编译到 `build/bin/phx-vcnstage`；nullarc 上游未跟踪该源码/二进制，`tools/phxctl/vcnboot.cpp` 使用 debug selector 104/105，不是等价替代）；`src/startup/` 保存 `startup-config.{m2,trial}.json`、`pm-gate.conf` 及对子模块 `tools/phx_v2_startup.py` 的本机几何/控制台补丁（应用后复制到 `build/runtime/startup/`）。
+- nullarc 源码作为 git submodule 放在 `src/kexts/nullarc/`，固定到自己的 fork `asdf12303116/nullarc` 的 `fix/display-hidpi-backlight-wake` 分支（当前 tip `7aad3e24`：在 release `v0.14.0` / `7de0bfaf` 基础上含 6 个本地提交，包括 M2/HiDPI 启动守卫、背光休眠/恢复、唤醒首帧防闪，以及 `fix(nmplugin): match NVMTL devices by supported GPU profile`；原 5 个显示/启动提交 tip 曾为 `1f52559e`，历史压缩 tip 曾为 `f71f8238`）。EFI 使用的 `NMTrust`、`PhxBringup`、`PhxCPPC`、`SMCPhxSensor` 由 `tools/build_kexts.py` 从子模块源码本地编译；`PhxAccel` 可通过 `build_kexts.py --with-phxaccel` 额外编译；`NVMTLDriver.bundle` 由 `build_kexts.py --with-nvmtl` 编译到 `build/nvmtl/`。上游同步策略为只跟踪正式 release tag（当前基准 `v0.14.0`，对应 `7de0bfaf`），main 上中间提交暂不处理。v0.14.0 源码同步未运行安装器，live 系统与已安装运行时未变；v0.14.0 installer 的 trust plan 仅基于 staged `PhxGPU`，不含 `Library/Video/Plug-Ins` 的 VCN 插件路径，统一部署工具通过最新版 `nullarc-ctl trust-sync --extra-binary <VCN 插件>` 保留 live 9 个唯一 CDHash。
+- 构建依赖统一锁定在 `versions.lock.json` 并下载到 `.cache/deps/`：新增 MacKernelSDK（commit `3f750085caa17ec3a7880f11c11bf4f48cd6a164`）、Lilu 1.7.2 DEBUG SDK、VirtualSMC 1.3.8 DEBUG SDK、Debian `firmware-amd-graphics 20261124-1` 固件包、AirportMtkWlan 2.4.7 官方 Tahoe WiFi-only 资产、AppleMCEReporterDisabler 1.2 上游附件、`vulkan_headers`（commit `b32b336a4e540ca06c830c48deee337b6f5bca20`）与官方 `nullarc_release_v0130` tarball（SHA256 `2edd2c41…`）。`fetch_deps.py` 支持 zip、tar.gz、单文件和 Debian `.deb` 提取，并过滤 zip 中的 `__MACOSX`/`._*` 元数据。`AirportMtkWlan` 此前通过 pkg/本地副本安装（本地二进制与官方资产不同），仓库构建现统一使用官方锁定资产；`AppleMCEReporterDisabler` 的 Info.plist 与上游附件一致。两者不再作为 `src/kexts/` 本地文件跟踪；Vulkan-Headers 与 release tarball 也不再从 `~/gpu` 读取。
+- 本地专属源码：`src/tools/phx-vcnstage/phx-vcnstage.cpp`（selector-125 实现，编译到 `build/bin/phx-vcnstage`；nullarc 上游未跟踪该源码/二进制，`tools/phxctl/vcnboot.cpp` 使用 debug selector 104/105，不是等价替代）；`src/startup/` 保存 `startup-config.{m2,trial}.json`、`pm-gate.conf` 及对子模块 `tools/phx_v2_startup.py` 的本机几何/控制台补丁（应用后复制到 `build/runtime/startup/`）；`src/deploy/` 保存部署配置模板（LaunchDaemon plist、Preferences 配置、`nvmtl-allow.txt`）与 `~/gpu/README.md` 模板。
 - 根目录 `LICENSES/` 已移除，第三方组件说明集中在 `THIRD_PARTY_NOTICES.md`；本地现场数据移至 `~/project/artifacts/hackintosh/`。
-- 2026-12-26 逐文件 SHA256 核对结果：与 v0.13.0 发布包完全一致的主要是 `PhxGPU/nvmtl` 资源/库、`PhxVcnVideoDecoder.bundle`、`phx-vcn.sh` 以及模板中的 `NMTrust`/`PhxBringup`/`SMCPhxSensor` kext；`NVMTLDriver` 主二进制为本地 15bf 适配版，`PhxAccel` 为本地关屏/亮度修复版，`NMTrustList` 为本地生成；`phx-power-tune.sh`、`phx-zerocopy.sh`、`phx-m2-rearm.sh` 来自 nullarc 源码树，`phx-vcnstage` 与 `vcn_4_0_2.bin` 为本地实现/固件包。完整清单与 hash 见 [部署目录](09-deployment.md) 的“已安装文件来源”小节。
+- 2026-12-26 逐文件 SHA256 核对结果：与 v0.13.0 发布包完全一致的主要是 `PhxGPU/nvmtl` 资源/库、`PhxVcnVideoDecoder.bundle`、`phx-vcn.sh` 以及模板中的 `NMTrust`/`PhxBringup`/`SMCPhxSensor` kext；`NVMTLDriver` 主二进制为本地 15bf 适配版（当前仓库从 v0.14.0 子模块重新编译到 `build/nvmtl/NVMTLDriver.bundle`，主二进制 `ebe1db59…`、CDHash `46bbdbba…`；live 仍为旧本地构建 `3c302076…`），`PhxAccel` 为本地关屏/亮度修复版，`NMTrustList` 为本地生成；`phx-power-tune.sh`、`phx-zerocopy.sh`、`phx-m2-rearm.sh` 来自 nullarc 源码树，`phx-vcnstage` 与 `vcn_4_0_2.bin` 为本地实现/固件包。完整清单与 hash 见 [部署目录](09-deployment.md) 的“已安装文件来源”小节。
 
 内置 EFI 已通过重启验证。CPU 显示为 Ryzen 7 7840H，NMTrust、PhxBringup、PhxAccel 和 SMCPhxSensor 已加载，PhxBringup 报告 build 36 / stage V2，780M 显示为 4 GB。AirportMtkWlan 的默认路由走 `en1`。V2 claim 已完成，`phx-startup=31`、`phx-boot-state=2`，运行时 NMTrust 为 8 个唯一 CDHash，内屏分辨率为 2560×1600。
 
@@ -32,12 +32,15 @@ kmutil showloaded | grep -Ei 'Lilu|AMFIPass|NMTrust|PhxBringup|PhxAccel|VoodooPS
 
 已核对发布资产 `nullarc-v0.13.0-macos26-x86_64.tar.gz`，SHA256 为 `2edd2c41a21f4ede7ccfa0ce12e14f735661c5622ff5ccec719d6e200b56b60f`。包内 `PhxBringup.kext` 和 `PhxAccel.kext` 的 `IOPCIMatch` 均包含 `0x15bf1002`，匹配本机 Radeon 780M。系统重启后尚无 PhxAccel attach 或 Metal 加速证据。[发布页](https://github.com/AgnoyZ/nullarc/releases/tag/v0.13.0)
 
-目标机统一从 `~/gpu` 运行 `tools/nullarc-ctl`。`tools/` 是从 v0.13.0 source 副本固定下来的工具目录（不再是符号链接），`release/` 只保留原包、官方清单与发布说明，`backups/` 保存安装前备份及本次清理前全量备份；本机制作的兼容包与源码副本已归档到 `~/gpu/archive/20261225-175302/`，不再作为部署入口。此前使用的 `tools/nullarc-ctl.sh` 是另一套组件安装器，其 `audit` 检查范围与 `doctor` 不同。[CLI 入口](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/tools/nullarc-ctl) · [安装实现](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/tools/nullarc_ctl/lifecycle_ops.py)
+目标机统一从 `~/gpu/tools/nullarc/tools/nullarc-ctl` 运行最新版 nullarc 工具；该目录由 `tools/deploy.py stage` 从项目子模块复制（保留 `tools/` 与 `src/nmtrust/` 相对布局）。`~/gpu/payload/` 保存待部署快照，实际部署/回滚通过 `~/gpu/deploy/deploy.py`。旧 `~/gpu` 的固定 v0.13 工具、发布包、staging 与历史备份已归档到 `~/project/artifacts/hackintosh/gpu-preconsolidation-20261226/`，不再作为部署入口。
 
 ```sh
-cd ~/gpu
-./tools/nullarc-ctl doctor
+~/gpu/deploy/deploy.py status
+sudo ~/gpu/deploy/deploy.py check
+sudo ~/gpu/tools/nullarc/tools/nullarc-ctl doctor
 ```
+
+最新版 `nullarc-ctl` 仍只执行 `swap`/`trust-sync`/`rollback`/`doctor` 等原子操作；不运行 `setup`/`install` 全量安装器。`trust-sync` 必须通过 `--extra-binary /Library/GPUBundles/nvmtl/PhxVcnVideoDecoder.bundle/Contents/MacOS/PhxVcnVideoDecoder` 显式保留 VCN 插件 CDHash，`tools/deploy.py nvmtl` 已内置该参数。
 
 原包提供多列 `MANIFEST.txt`，CLI 读取 `MANIFEST.json`、`MANIFEST` 或 `SHA256SUMS`。本机先按官方 `SHA256SUMS.txt` 校验原包、清单和发布说明，再按 `MANIFEST.txt` 核对 56 项，包括两个 Vulkan 链接及其目标。旧兼容副本曾将 `Library/Extensions/PhxAccel.kext` 移到 `Extensions/PhxAccel.kext` 并生成 `MANIFEST.json`，现已归档；后续按 `07-nullarc`/`09-deployment` 的 staging 与 `nullarc-ctl` 流程重新生成校验发布树，不再使用手工兼容 tarball。官方校验值适用于原包。
 
@@ -56,14 +59,14 @@ cd ~/gpu
 此次失败发生在信任清单写入后。用以下命令从同步步骤继续，重启后再用 `sysctl debug.nmtrust_hashes` 核对运行时计数。
 
 ```sh
-cd ~/gpu
-sudo ./tools/nullarc-ctl trust-sync --apply
-./tools/nullarc-ctl doctor
+sudo ~/gpu/tools/nullarc/tools/nullarc-ctl trust-sync --apply \
+  --extra-binary /Library/GPUBundles/nvmtl/PhxVcnVideoDecoder.bundle/Contents/MacOS/PhxVcnVideoDecoder
+~/gpu/tools/nullarc/tools/nullarc-ctl doctor
 ```
 
 ## V2 启动检查
 
-`~/gpu/staging/gpu/fw` 已备齐 Debian `firmware-amd-graphics` 20261124-1 的 9 个启动固件和 `vcn_4_0_2.bin`。启动固件通过 v0.13.0 尺寸检查，VCN 通过上游脚本的 SHA256 检查。`sudo ~/gpu/staging/gpu/phxctl/phx_boot_bringup layout` 可只读核对本机内存布局。[V2 固件表](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/INKERNEL-MESBOOT-NO-PHXDEBUG.md) · [Debian 固件](https://deb.debian.org/debian/pool/non-free-firmware/f/firmware-nonfree/)
+`~/gpu/payload/startup/fw/` 已备齐 Debian `firmware-amd-graphics` 20261124-1 的 9 个启动固件和 `vcn_4_0_2.bin`。启动固件通过 v0.13.0 尺寸检查，VCN 通过上游脚本的 SHA256 检查。当前 payload 中的 `phx_boot_bringup` 可在安装后运行 `layout` 只读核对本机内存布局；旧 `~/gpu/staging` 路径已归档。[V2 固件表](https://github.com/AgnoyZ/nullarc/blob/v0.13.0/docs/INKERNEL-MESBOOT-NO-PHXDEBUG.md) · [Debian 固件](https://deb.debian.org/debian/pool/non-free-firmware/f/firmware-nonfree/)
 
 实机 `layout` 返回 `geometry_valid=1`、`hello_build=36`、`hello_abi=0xc0001`。本机 `fb_phys=0x7a0000000`，而 v0.13.0 的 `phx_v2_startup.py` 固定检查 `0x780000000`。部署前需核对并适配本机的基址、页表、默认页和 TMR 地址。
 

@@ -141,6 +141,19 @@
         "vcn_4_0_2.bin"
       ],
       "note": "Debian firmware-amd-graphics 中的 9 个启动固件与 VCN 4.0.2 固件；符号链接按目标文件内容解出为普通文件"
+    },
+    "vulkan_headers": {
+      "version": "b32b336a4e540ca06c830c48deee337b6f5bca20",
+      "url": "https://github.com/KhronosGroup/Vulkan-Headers/archive/b32b336a4e540ca06c830c48deee337b6f5bca20.zip",
+      "sha256": "e8eea26a3f7aae42f4fb4a01be03b9d3140f9c51acfb03ad9732800ebc69133b",
+      "note": "本地编译 NVMTLDriver.bundle 主二进制所需的 Vulkan-Headers"
+    },
+    "nullarc_release_v0130": {
+      "version": "v0.13.0",
+      "url": "https://github.com/AgnoyZ/nullarc/releases/download/v0.13.0/nullarc-v0.13.0-macos26-x86_64.tar.gz",
+      "sha256": "2edd2c41a21f4ede7ccfa0ce12e14f735661c5622ff5ccec719d6e200b56b60f",
+      "type": "tar",
+      "note": "组装本地 15bf NVMTLDriver.bundle 时的伴随库、Info.plist、air-runtime 与签名基准；只替换主二进制，不运行官方安装器"
     }
   }
 }

@@ -23,14 +23,15 @@ On macOS with Xcode Command Line Tools, Python 3, `unzip`, `patch`, and `iasl`:
 ```bash
 git submodule update --init --recursive
 python3 tools/fetch_deps.py
-python3 tools/build_kexts.py
+python3 tools/build_kexts.py --with-phxaccel --with-nvmtl
 IASL=/usr/local/bin/iasl python3 tools/build_efi.py
 python3 tools/personalize.py
 python3 tools/personalize.py --profile recovery
 IASL=/usr/local/bin/iasl ./tools/validate.sh
+python3 tools/deploy.py stage
 ```
 
-`fetch_deps.py` downloads and verifies locked dependencies into `.cache/deps/`. `build_kexts.py` builds the nullarc kexts, WujieXhciIntx, and userland tools into `build/kexts`/`build/bin`; it requires macOS Command Line Tools, the pinned MacKernelSDK, and the Lilu/VirtualSMC DEBUG SDKs. `build_efi.py` compiles ACPI sources into `build/EFI/OC/ACPI`, copies upstream/local kexts, and stages runtime scripts and firmware. `personalize.py` injects a machine-specific SMBIOS into `build/EFI` or `build/EFI-recovery`. Run `validate.sh` after ACPI, kext, driver, or config changes. Use `python3 tools/make_ventoy_img.py` when creating the Ventoy image.
+`fetch_deps.py` downloads and verifies locked dependencies into `.cache/deps/` (including `vulkan_headers` and the official `nullarc_release_v0130` tarball for the local 15bf `NVMTLDriver.bundle`). `build_kexts.py` builds the nullarc kexts, WujieXhciIntx, and userland tools into `build/kexts`/`build/bin`; with `--with-phxaccel` and `--with-nvmtl` it also builds system-side `PhxAccel.kext` into `build/kexts/` and `NVMTLDriver.bundle` into `build/nvmtl/` (requires macOS Command Line Tools, the pinned MacKernelSDK, and the Lilu/VirtualSMC DEBUG SDKs). `build_efi.py` compiles ACPI sources into `build/EFI/OC/ACPI`, copies upstream/local kexts, and stages runtime scripts and firmware. `personalize.py` injects a machine-specific SMBIOS into `build/EFI` or `build/EFI-recovery`. `tools/deploy.py stage` prepares `~/gpu/payload`, `~/gpu/deploy/deploy.py`, and the latest `nullarc-ctl` in `~/gpu/tools/nullarc/`; see `docs/09-deployment.md` for the NullArc system deployment workflow. Run `validate.sh` after ACPI, kext, driver, or config changes. Use `python3 tools/make_ventoy_img.py` when creating the Ventoy image.
 
 ## Coding Style & Naming Conventions
 

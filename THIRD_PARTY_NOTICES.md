@@ -27,6 +27,7 @@
 | WujieXhciIntx 1.0.0 | https://github.com/QiRanChenk/MECHREVO-WUJIE15XA-8745HS-Hackintosh（commit `1ad2513d…`） | MIT；源码位于 `src/kexts/WujieXhciIntx/` |
 | AppleMCEReporterDisabler 1.2 | https://github.com/acidanthera/bugtracker/issues/424（附件 `https://github.com/acidanthera/bugtracker/files/3703498/AppleMCEReporterDisabler.kext.zip`，XLNC） | codeless kext；由 `fetch_deps.py` 下载并过滤 `__MACOSX` 元数据到 `.cache/deps/applemcereporterdisabler/` |
 | phx-vcnstage（本地实现） | 本地同步 selector-125 工具；源码在 `src/tools/phx-vcnstage/` | nullarc 上游未跟踪源码/二进制（`tools/phxctl/vcnboot.cpp` 不是等价替代），按项目本地代码维护 |
+| Vulkan-Headers (`b32b336a…`) | https://github.com/KhronosGroup/Vulkan-Headers | Apache-2.0；本地编译 `NVMTLDriver` 主二进制所需头文件，由 `fetch_deps.py` 校验到 `.cache/deps/vulkan_headers/` |
 
 ## 配置与补丁参考
 

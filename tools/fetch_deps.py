@@ -142,6 +142,22 @@ def download(name: str, item: dict) -> Path:
         extract_deb(name, item, extracted)
         return extracted
 
+    if kind == "tar":
+        archive = CACHE / f"{name}.tar.gz"
+        ensure_archive(archive, name, name, item)
+        if not (extracted / ".complete").exists():
+            if extracted.exists():
+                shutil.rmtree(extracted)
+            extracted.mkdir(parents=True)
+            with tarfile.open(archive, "r:*") as tf:
+                for member in tf.getmembers():
+                    target = (extracted / member.name).resolve()
+                    if not str(target).startswith(str(extracted.resolve())):
+                        raise SystemExit(f"压缩包包含非法路径: {member.name}")
+                tf.extractall(extracted)
+            (extracted / ".complete").write_text("ok\n")
+        return extracted
+
     if kind != "zip":
         raise SystemExit(f"{name}: 不支持的依赖类型 {kind!r}")
 

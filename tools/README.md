@@ -4,9 +4,10 @@
 
 ## 目录与依赖
 
-- `versions.lock.json` + `.cache/deps/`：上游 kext 发布包（包括 `airportmtkwlan` 与 `applemcereporterdisabler`）、OpenCore、espack、OcBinaryData、MacKernelSDK、Lilu/VirtualSMC DEBUG SDK、Debian AMD 固件包。运行 `python3 tools/fetch_deps.py` 下载、校验并解压；`fetch_deps.py` 支持 zip、单文件和 Debian `.deb`（`type: "deb"`，从 `data.tar.*` 提取固件并按符号链接目标解出普通文件），解压 zip 时会跳过 `__MACOSX/` 与 `._*` AppleDouble 元数据。
+- `versions.lock.json` + `.cache/deps/`：上游 kext 发布包（包括 `airportmtkwlan` 与 `applemcereporterdisabler`）、OpenCore、espack、OcBinaryData、MacKernelSDK、Lilu/VirtualSMC DEBUG SDK、Debian AMD 固件包、`vulkan_headers`（NVMTLDriver 编译头文件）以及 `nullarc_release_v0130`（本地 NVMTLDriver.bundle 组装基准）。运行 `python3 tools/fetch_deps.py` 下载、校验并解压；`fetch_deps.py` 支持 zip、tar.gz、单文件和 Debian `.deb`（`type: "deb"`，从 `data.tar.*` 提取固件并按符号链接目标解出普通文件），解压 zip 时会跳过 `__MACOSX/` 与 `._*` AppleDouble 元数据。
 - `.cache/tools/`：本机临时下载的辅助工具（`iasl`、`acpiexec` 等），来源和用途见 `.cache/tools/SOURCES.md`。OpenCore 工具可从 `.cache/deps/opencore/Utilities/` 复制。
-- `src/kexts/nullarc/`：nullarc git submodule，固定在 `asdf12303116/nullarc` 的 `fix/display-hidpi-backlight-wake` 分支。使用前运行 `git submodule update --init --recursive`。
+- `src/kexts/nullarc/`：nullarc git submodule，固定在 `asdf12303116/nullarc` 的 `fix/display-hidpi-backlight-wake` 分支（基于 release `v0.14.0`，tip `7aad3e24`，包含 15bf NVMTL profile 匹配提交）。使用前运行 `git submodule update --init --recursive`。
+- `src/deploy/`：本机 NullArc 部署配置模板（LaunchDaemon plist、Preferences 配置、`nvmtl-allow.txt`）与 `~/gpu/README.md` 模板。
 - `build/`：所有生成物。
 
 ## 脚本职责
@@ -14,7 +15,8 @@
 | 脚本 | 作用 | 输出 |
 | --- | --- | --- |
 | `tools/fetch_deps.py` | 下载并校验 `versions.lock.json` 的全部依赖 | `.cache/deps/` |
-| `tools/build_kexts.py` | 编译 nullarc kext（NMTrust、PhxBringup、PhxCPPC、SMCPhxSensor）、WujieXhciIntx、`phx-vcnstage`、`phx_boot_bringup` | `build/kexts/`、`build/bin/`、`build/obj/` |
+| `tools/build_kexts.py` | 编译 nullarc kext（NMTrust、PhxBringup、PhxCPPC、SMCPhxSensor）、WujieXhciIntx、`phx-vcnstage`、`phx_boot_bringup`；`--with-phxaccel` / `--with-nvmtl` 额外编译 `PhxAccel.kext` / 15bf `NVMTLDriver.bundle` | `build/kexts/`、`build/bin/`、`build/obj/`、`build/nvmtl/` |
+| `tools/deploy.py` | 暂存系统侧部署快照到 `~/gpu/payload`，安装最新 `nullarc-ctl` 到 `~/gpu/tools/nullarc`，统一 `status`/`check`/`apply`/`rollback`/`m2`；不管理 ESP/EFI | `~/gpu/payload/`、`~/gpu/deploy/`、`~/gpu/tools/nullarc/`、`~/gpu/backups/` |
 | `tools/build_acpi.py` | 用 `iasl` 编译 `src/acpi/*.dsl` | `build/EFI/OC/ACPI/*.aml` |
 | `tools/build_efi.py` | 从 `templates/EFI` 骨架、依赖、本地 kext 组装；生成 Nullarc 运行时脚本、startup 配置和固件 | `build/EFI/`、`build/runtime/`、`build/firmware/` |
 | `tools/personalize.py` | 在 `build/EFI` 注入唯一 SMBIOS，或生成 `build/EFI-recovery` | `build/EFI/`、`build/EFI-recovery/`、`SMBIOS*.txt` |
@@ -29,7 +31,11 @@
 - `.cache/deps/virtualsmc_debug/`（VirtualSMC 1.3.8 DEBUG，供 VirtualSMCSDK 头文件）
 - `/System/Library/KernelCollections/BootKernelExtensions.kc`（符号校验目标，随当前系统提供）
 
-`build_kexts.py --with-phxaccel` 可额外编译系统侧 `PhxAccel.kext` 到 `build/kexts/`；它不进入 EFI。`NVMTLDriver.bundle` 重建需要 Vulkan-Headers/Mesa 构建树，不在默认流程内。
+`build_kexts.py --with-phxaccel` 可额外编译系统侧 `PhxAccel.kext` 到 `build/kexts/`；`--with-nvmtl` 会以子模块 `src/nmplugin` 为源码、`.cache/deps/vulkan_headers` 为 Vulkan 头文件、`.cache/deps/nullarc_release_v0130` 的原始 bundle 为伴随资源，重新编译并签名 `NVMTLDriver.bundle` 到 `build/nvmtl/NVMTLDriver.bundle`，并写 `build/nvmtl/manifest.json`。两者都不进入 EFI。
+
+## 系统侧部署 `~/gpu`
+
+`tools/deploy.py stage` 准备 `~/gpu/payload`、`~/gpu/deploy/deploy.py`、`~/gpu/tools/nullarc/`（来自子模块的最新一代 `nullarc-ctl` 及其 `security/`、`src/nmtrust/` 依赖）。运行入口是 `~/gpu/deploy/deploy.py`，ESP/EFI 不在其范围内。`check` 只读比较，`apply --apply`/`rollback --apply` 需要 root 且带备份事务；`m2 trial`/`m2 accept` 复用 M2 验收逻辑。细节见 `docs/09-deployment.md`。
 
 ## 固件与运行时
 

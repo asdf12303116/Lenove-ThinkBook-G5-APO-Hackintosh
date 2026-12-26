@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased] - 2026-12-26 NullArc 部署整合与 NVMTL 入库
+
+- `NVMTLDriver.bundle` 纳入当前仓库构建：`tools/build_kexts.py --with-nvmtl` 使用子模块 `src/nmplugin`、`vulkan_headers`（commit `b32b336a…`）和 `nullarc_release_v0130` 的伴生资源编译/签名到 `build/nvmtl/NVMTLDriver.bundle` 与 `build/nvmtl/manifest.json`；本次产物主二进制 `ebe1db59…`、CDHash `46bbdbba…`。
+- nullarc 子模块追加 `7aad3e24 fix(nmplugin): match NVMTL devices by supported GPU profile`（基于 `v0.14.0` / `7de0bfaf`），并推送到 `asdf12303116/nullarc` 的 `fix/display-hidpi-backlight-wake` 分支。
+- `versions.lock.json` / `tools/fetch_deps.py` 新增 `vulkan_headers` 固定 zip 与 `nullarc_release_v0130` 官方 tarball，支持 `type: "tar"` 解压与校验；`MacKernelSDK` 等继续由项目 `.cache/deps` 管理，不再依赖 `~/gpu` 内副本。
+- 新增 `tools/deploy.py`、`src/deploy/` 配置模板、`src/deploy/GPU-README.md` 与 `tests/test_deploy.py`：`stage` 从仓库构建准备 `~/gpu/payload`、安装副本 `~/gpu/deploy/deploy.py` 和最新版 `~/gpu/tools/nullarc/`；`status`/`check` 只读比较，`apply --apply`/`rollback --apply` 带备份事务与部分失败自动回滚；组件为 `runtime`、`startup`、`config`、`phxaccel`、`nvmtl`，另保留 `m2 trial/accept/restore`。ESP/EFI 明确不纳入该工具。
+- `nvmtl` 组件调用最新版 `nullarc-ctl swap --allow-unlisted-cdhash` 与 `trust-sync --extra-binary <VCN 插件>`，保留 9 个唯一 CDHash，不运行官方 v0.14 `setup`/`install` 安装器；`phx-vcnstage` 使用忽略 Mach-O `LC_UUID` 的比较规则。
+- 清理并重构 `~/gpu`：旧目录完整归档到 `~/project/artifacts/hackintosh/gpu-preconsolidation-20261226/`；新 `~/gpu` 仅保留 `deploy/`、`payload/`、`tools/nullarc/`、`backups/`、`state/`、`logs/` 与 `README.md`。本次只读检查 runtime/config/phxaccel 一致，startup 因 root-only 在非 root 下待 sudo 检查，nvmtl 显示待应用的新构建；未触碰 ESP 或 live 系统文件。
+
 ## [Unreleased] - 2026-12-26 仓库目录与依赖整理
 
 - 根目录 `EFI/` 迁移为 `templates/EFI/` 脱敏静态骨架；生成的 ACPI、`config.plist` 与 kext 统一输出到 `build/EFI`。

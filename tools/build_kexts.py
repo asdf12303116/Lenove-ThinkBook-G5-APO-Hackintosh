@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
+import os
 import shutil
 import subprocess
 import sys
@@ -61,7 +63,7 @@ def copy_kext(src: Path, name: str, verify_sig: bool = True) -> None:
 
 
 def clean_outputs() -> None:
-    for path in (KEXT_OUT, BIN_OUT, OBJ_OUT):
+    for path in (KEXT_OUT, BIN_OUT, OBJ_OUT, BUILD / "nvmtl"):
         if path.exists():
             shutil.rmtree(path)
         path.mkdir(parents=True, exist_ok=True)
@@ -112,6 +114,87 @@ def build_local_kexts(sdk: Path, with_phxaccel: bool) -> None:
         shutil.rmtree(NULLARC / "src/phxaccel/build", ignore_errors=True)
 
 
+def find_vulkan_include() -> Path:
+    matches = sorted((DEPS / "vulkan_headers").glob("Vulkan-Headers-*"))
+    for path in matches:
+        include = path / "include"
+        if (include / "vulkan" / "vulkan.h").is_file():
+            return include
+    raise SystemExit("缺少 Vulkan-Headers，请先运行: python3 tools/fetch_deps.py")
+
+
+def find_release_bundle() -> Path:
+    matches = sorted((DEPS / "nullarc_release_v0130").glob("nullarc-*/PhxGPU/NVMTLDriver.bundle"))
+    for path in matches:
+        if (path / "Contents/MacOS/NVMTLDriver").is_file():
+            return path
+    raise SystemExit("缺少 nullarc v0.13.0 发布包解压结果，请先运行: python3 tools/fetch_deps.py")
+
+
+def build_nvmtl() -> None:
+    source = require_file(NULLARC / "src/nmplugin/NVMTLDevice.m",
+                          "请运行 git submodule update --init --recursive")
+    if not (NULLARC / "src/common/phx_hw_profiles.c").is_file():
+        raise SystemExit("nullarc 子模块缺少 phx_hw_profiles.c")
+    vulkan = find_vulkan_include()
+    release_bundle = find_release_bundle()
+    out = BUILD / "nvmtl"
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    bundle = out / "NVMTLDriver.bundle"
+    shutil.copytree(release_bundle, bundle, symlinks=True)
+    obj = OBJ_OUT / "nvmtl"
+    if obj.exists():
+        shutil.rmtree(obj)
+    obj.mkdir(parents=True)
+    driver_new = out / "NVMTLDriver.new"
+    env = os.environ.copy()
+    env["OUT"] = str(obj)
+    env["DRIVER_OUT"] = str(driver_new)
+    print("[run] sh src/nmplugin/build.sh", vulkan)
+    subprocess.run(["sh", str(NULLARC / "src/nmplugin/build.sh"), str(vulkan)],
+                   env=env, check=True)
+    shutil.copy2(driver_new, bundle / "Contents/MacOS/NVMTLDriver")
+    (bundle / "Contents/MacOS/NVMTLDriver").chmod(0o755)
+    run(["codesign", "--force", "--deep", "--sign", "-", str(bundle)])
+    run(["codesign", "--verify", "--deep", "--strict", str(bundle)])
+    info = subprocess.check_output(["plutil", "-extract", "CFBundleIdentifier",
+                                    "raw", "-o", "-", str(bundle / "Contents/Info.plist")],
+                                   text=True).strip()
+    if info != "com.nullmoth.NVMTLDriver":
+        raise SystemExit(f"NVMTLDriver Info.plist identifier unexpected: {info}")
+    exe = bundle / "Contents/MacOS/NVMTLDriver"
+    cs = subprocess.check_output(["codesign", "-dv", "--verbose=4", str(bundle)],
+                                 stderr=subprocess.STDOUT, text=True)
+    cdhash = next((line.split("=", 1)[1].strip() for line in cs.splitlines()
+                   if line.startswith("CDHash=")), "")
+    files = {}
+    for path in sorted(bundle.rglob("*")):
+        if path.is_file():
+            files[str(path.relative_to(bundle))] = sha256(path)
+    try:
+        commit = subprocess.check_output(
+            ["git", "-C", str(NULLARC), "rev-parse", "HEAD"], text=True).strip()
+    except subprocess.CalledProcessError:
+        commit = ""
+    manifest = {
+        "schema": "nullarc-nvmtl/1",
+        "bundle": "NVMTLDriver.bundle",
+        "executable": "Contents/MacOS/NVMTLDriver",
+        "executable_sha256": sha256(exe),
+        "cdhash": cdhash,
+        "identifier": info,
+        "source_commit": commit,
+        "vulkan_headers": vulkan.parent.name,
+        "release_base": release_bundle.parents[2].name,
+        "files": files,
+    }
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+    print(f"[ok] NVMTLDriver.bundle sha256={sha256(exe)} cdhash={cdhash}")
+    print(f"[ok] NVMTL manifest -> {(out / 'manifest.json').relative_to(ROOT)}")
+
+
 def build_tools() -> None:
     cxx = shutil.which("clang++") or "/usr/bin/clang++"
     cc = shutil.which("clang") or "/usr/bin/clang"
@@ -136,6 +219,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--with-phxaccel", action="store_true",
                     help="同时构建系统侧 PhxAccel.kext 到 build/kexts/（不放进 EFI）")
+    ap.add_argument("--with-nvmtl", action="store_true",
+                    help="同时构建系统侧 15bf NVMTLDriver.bundle 到 build/nvmtl/")
     args = ap.parse_args()
 
     if not (DEPS / "opencore" / ".complete").exists():
@@ -146,6 +231,8 @@ def main() -> int:
     build_nullarc_kexts(sdk)
     build_local_kexts(sdk, args.with_phxaccel)
     build_tools()
+    if args.with_nvmtl:
+        build_nvmtl()
     print(f"完成：kext 已输出到 {KEXT_OUT.relative_to(ROOT)}，工具已输出到 {BIN_OUT.relative_to(ROOT)}")
     return 0
 

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>ExitTimeOut</key>
+	<integer>15</integer>
+	<key>KeepAlive</key>
+	<false/>
+	<key>Label</key>
+	<string>local.nullarc.boot</string>
+	<key>LaunchOnlyOnce</key>
+	<true/>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>/Library/Application Support/Nullarc/nullarc-boot-orchestrator.sh</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>/var/log/nullarc-boot.err.log</string>
+	<key>StandardOutPath</key>
+	<string>/var/log/nullarc-boot.out.log</string>
+	<key>UserName</key>
+	<string>root</string>
+</dict>
+</plist>

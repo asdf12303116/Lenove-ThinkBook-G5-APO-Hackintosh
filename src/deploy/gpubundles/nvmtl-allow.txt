@@ -1,0 +1,5 @@
+!WindowServer
+-Spotlight
+-mediaanalysisd
+-photoanalysisd
+*

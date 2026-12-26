@@ -4,19 +4,21 @@
 
 1. 修改 `versions.lock.json` 中的版本号、URL 和 SHA256；升级 nullarc 时先在其子模块切换到自己的 `fix/display-hidpi-backlight-wake` 分支新提交并推送，再在父仓库更新 `src/kexts/nullarc` 的 gitlink；
 2. 运行 `python3 tools/fetch_deps.py`，确认哈希校验通过；
-3. 重新运行 `git submodule update --init --recursive`，然后运行 `python3 tools/build_kexts.py` 重编本地 kext 与工具到 `build/kexts`、`build/bin`；
+3. 重新运行 `git submodule update --init --recursive`，然后运行 `python3 tools/build_kexts.py --with-phxaccel --with-nvmtl` 重编本地 kext、`PhxAccel.kext`、`NVMTLDriver.bundle` 与工具到 `build/kexts`、`build/nvmtl`、`build/bin`；
 4. 运行 `IASL=/usr/local/bin/iasl python3 tools/build_efi.py` 重新组装 `build/EFI`（从 `templates/EFI` 骨架 + 依赖 + 本地 kext + `src/` 生成）；
 5. 首次生成个人 EFI 用 `python3 tools/personalize.py`（daily → `build/EFI`）或 `python3 tools/personalize.py --profile recovery`（Recovery → `build/EFI-recovery`）。`--keep` 会保留已有个人配置并跳过重建；若需沿用身份，先备份旧 `build/EFI`，重新组装后再把旧配置 `PlatformInfo → Generic` 中的 `SystemProductName`、`SystemSerialNumber`、`MLB`、`SystemUUID`、`ROM` 写回个人配置。勿写入 `src/oc/`、`templates/EFI` 或文档。
-6. 运行 `IASL=/usr/local/bin/iasl ./tools/validate.sh`，必须看到 `No issues found` 和“全部静态校验通过”；
-7. 先在 U 盘测试，确认 Gate 1–4 通过后再提交并打新标签。
+6. 系统侧部署先运行 `python3 tools/deploy.py stage`，把 `build/` 与 `src/deploy/` 准备到 `~/gpu/payload`、`~/gpu/deploy/deploy.py` 和最新版 `~/gpu/tools/nullarc/`；实际 `apply`/`rollback` 见[部署目录](09-deployment.md)。ESP/EFI 不在此部署工具内。
+7. 运行 `IASL=/usr/local/bin/iasl ./tools/validate.sh`，必须看到 `No issues found` 和“全部静态校验通过”；
+8. 先在 U 盘测试，确认 Gate 1–4 通过后再提交并打新标签。
 
 ## 模板、源码与依赖边界
 
-- `src/acpi`、`src/oc`、`src/kexts`、`src/tools`、`src/startup`：可编辑源与本地输入。
+- `src/acpi`、`src/oc`、`src/kexts`、`src/tools`、`src/startup`、`src/deploy`：可编辑源、部署配置模板与本地输入。
 - `templates/EFI`：脱敏静态模板骨架；不保存 `config.plist`、`OC/ACPI/*.aml` 或 kext。
-- `.cache/deps`：由 `versions.lock.json` 校验的依赖，包括 OpenCore、上游 kext、MacKernelSDK、Lilu/VirtualSMC DEBUG SDK、AMD 固件。
+- `.cache/deps`：由 `versions.lock.json` 校验的依赖，包括 OpenCore、上游 kext、MacKernelSDK、Lilu/VirtualSMC DEBUG SDK、AMD 固件、`vulkan_headers` 与 `nullarc_release_v0130`。
 - `src/kexts/nullarc`：nullarc 子模块（自己的 fork 分支）；不要复制其源码到父仓库其他目录。
 - `build/`：全部生成物，禁止提交。
+- `~/gpu`：实际部署管理目录（`deploy/deploy.py`、`payload/`、最新 `tools/nullarc/`、`backups/`、`state/`）；ESP/EFI 不在其管理范围。
 
 ## 升级 OpenCore 时需要人工复核
 

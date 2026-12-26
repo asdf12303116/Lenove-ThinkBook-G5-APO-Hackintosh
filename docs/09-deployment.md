@@ -4,6 +4,13 @@
 
 **2026-12-26 实测配置**　M2 通过 PhxAMDFB 接管内屏，WindowServer 使用 Metal 合成。桌面为 1440×900 HiDPI，渲染尺寸 2880×1800，面板输出 2560×1600、120 Hz。当前保留 `/Users/Shared/gpu/phxdrr-off`，跳过登录时追加 60 Hz 模式的步骤。首次对照启动中亮度和应用窗口正常，自动续期成功。[亮度对照与恢复 60 Hz 的步骤](#登录后背光变暗与桌面空间异常的对照)
 
+**2026-12-26 NullArc 部署整合**　系统侧安装脚本已整合为项目内 `tools/deploy.py`，实际运行目录为 `~/gpu`：`~/gpu/deploy/deploy.py`、`~/gpu/payload/`、最新 `nullarc-ctl`（`~/gpu/tools/nullarc/`）、`~/gpu/backups/` 和 `~/gpu/state/`。ESP/OpenCore EFI 不在该工具管理范围。旧 `~/gpu`（含旧 deploy 脚本、固定 v0.13 `nullarc-ctl`、`build/`、`staging/`、`release/`、`archive/`、`backups/`）完整归档到 `~/project/artifacts/hackintosh/gpu-preconsolidation-20261226/`。
+
+- `NVMTLDriver.bundle` 已纳入当前仓库构建：`python3 tools/build_kexts.py --with-nvmtl` 使用子模块 `src/kexts/nullarc`（`fix/display-hidpi-backlight-wake`，tip `7aad3e24`，含 NVMTL profile 匹配提交）、锁定的 `vulkan_headers`（commit `b32b336a…`）和 `nullarc_release_v0130`（SHA256 `2edd2c41…`）组装 `build/nvmtl/NVMTLDriver.bundle` 与 `build/nvmtl/manifest.json`。本次构建主二进制 SHA256 `ebe1db59886c0ca1e9d559268c55b0afb735a2afd693eacf661d490fdba22c16`、CDHash `46bbdbba37235d00665883aea7ed6e143d4fb226`；live 仍为旧 15bf 构建 `3c302076…`/CDHash `dc2e7535…`，已作为 `nvmtl` 组件待 root 执行 `apply`。
+- 统一工具仅管理 `runtime`、`startup`、`config`、`phxaccel`、`nvmtl` 与 M2 `trial/accept`；`apply`/`rollback` 必须显式 `--apply` 且需要 root，修改前全量预检，失败自动回滚。`phx-vcnstage` 比较时忽略 `LC_UUID`（已用 LLVM 确认 live 与 build 只有 16 字节 UUID 差异）；`nvmtl` 使用最新版 `nullarc-ctl swap --allow-unlisted-cdhash` + `trust-sync --extra-binary <VCN 插件>`，保留 9 个唯一 CDHash，不运行官方 v0.14 全量安装器。
+- 本次只读检查结果（非 root）：`runtime` 7 项 OK（含 `phx-vcnstage` UUID 等价）、`config` 5 项 OK、`phxaccel` OK；`startup` 16 项目录 root-only，非 root 显示 `UNKNOWN`，需 `sudo ~/gpu/deploy/deploy.py check`；`nvmtl` 显示 `DIFF`（`3c302076…` vs staged `ebe1db59…`），待 root `apply nvmtl --apply` 后重启验证 Metal。
+- 本次未触碰 ESP 配置、kext 或 `/System` 下现有文件；live `PhxAccel`、runtime、startup 配置均未改变。
+
 ## 1. 目录映射
 
 | 资产 | 仓库/源 | 目标机位置 | 说明 |
@@ -15,17 +22,19 @@
 | ACPI 源/产物 | `src/acpi/*.dsl` → `build/EFI/OC/ACPI/*.aml` | `/Volumes/ESP/EFI/OC/ACPI/` | 三张 SSDT |
 | 上游 EFI Kexts | `.cache/deps/{lilu,virtualsmc,forgedinvariant,restrictevents,voodoops2,voodooi2c,rtl8111,simplehda,ecenabler,brightnesskeys,airportmtkwlan,applemcereporterdisabler}` | `build/EFI/OC/Kexts/` → ESP | `fetch_deps.py` 下载并校验 |
 | 本地 kext | `src/kexts/WujieXhciIntx` 与 `src/kexts/nullarc` submodule → `build_kexts.py` → `build/kexts` | `build/EFI/OC/Kexts/` | 本地编译；不放在模板目录 |
-| 本地工具与运行时 | `src/tools/phx-vcnstage`、`src/startup`、nullarc submodule `tools/` → `build_efi.py`/`build_kexts.py` | `build/bin/`、`build/runtime/` | 生成物可重建，不依赖 `~/gpu/staging` |
+| 本地工具与运行时 | `src/tools/phx-vcnstage`、`src/startup`、nullarc submodule `tools/` → `build_efi.py`/`build_kexts.py` | `build/bin/`、`build/runtime/`、`~/gpu/payload/` | 生成物可重建；`tools/deploy.py stage` 准备实际部署副本 |
+| NVMTLDriver.bundle | 子模块 `src/nmplugin` + `vulkan_headers` + `nullarc_release_v0130` → `build_kexts.py --with-nvmtl` | `build/nvmtl/NVMTLDriver.bundle`、`~/gpu/payload/nvmtl/` | 15bf profile 匹配本地编译版；主二进制 `ebe1db59…`、CDHash `46bbdbba…`（live 仍为旧 `3c302076…`） |
+| NullArc 部署管理器 | `tools/deploy.py`、`src/deploy/*` | `~/gpu/deploy/deploy.py`、`~/gpu/payload/`、`~/gpu/tools/nullarc/`、`~/gpu/backups/`、`~/gpu/state/` | 统一 stage/check/apply/rollback/m2；ESP/EFI 不在此范围 |
 | 个人化构建产物 | `build/EFI`、`build/EFI-recovery`、`build/SMBIOS*.txt` | — | 已被 `.gitignore` 忽略，不提交 |
-| nullarc 源码 | `src/kexts/nullarc`（`asdf12303116/nullarc` 的 `fix/display-hidpi-backlight-wake`） | — | git submodule；本地维护分支 |
-| nullarc 运维工具 | 固定副本（v0.13.0 source 本地补丁） | `~/gpu/tools/`（`nullarc-ctl`、`nullarc_ctl/`、`security/gen-cdhash-manifest.py`、`phxctl/phx_boot_bringup`） | 不再是指向源树的符号链接 |
-| 官方发布物 | 官方 release tarball/清单 | `~/gpu/release/` | 只保留官方 `nullarc-v0.13.0-macos26-x86_64.tar.gz`、`SHA256SUMS.txt`、`MANIFEST.txt`、`RELEASE_NOTES.md` |
-| 运行时 staging | — | `~/gpu/staging/` → `/Users/Shared/phx-v2/` | `startup/`、`gpu/phxctl/phx_boot_bringup`、`gpu/fw/` |
-| 固件 | `.cache/deps/amdgpu_firmware`（Debian `firmware-amd-graphics`）→ `build/firmware/` | `~/gpu/staging/gpu/fw/` → `/Users/Shared/phx-v2/gpu/fw/` | 9 个启动固件 + `vcn_4_0_2.bin` + `copyright.txt`；VCN 运行时另需 `/Library/Application Support/Nullarc/` |
-| 配置副本 | — | `~/gpu/config/` | `config.daily.plist`、`config.recovery.plist`、`nvmtl-allow.txt`、`local.nullarc.conf` |
-| 备份 | — | `~/gpu/backups/`（含 `pre-clean-20261225-175302/`） | 清理前 ESP 全量、仓库旧 EFI/旧配置、旧布局清单 |
-| 状态记录 | — | `~/gpu/state/` | `deployment.json`、`efi-config-audit-{before,after}.json` |
-| 旧内容归档 | — | `~/gpu/archive/20261225-175302/` 与 `~/gpu/archive/esp-kexts-20261225-175302/` | 源树副本、startup-local、usb-test、手工兼容包、移除的 ESP kext 与 `._*` |
+| nullarc 源码 | `src/kexts/nullarc`（`asdf12303116/nullarc` 的 `fix/display-hidpi-backlight-wake`） | — | git submodule；基于 release `v0.14.0`，tip `7aad3e24` |
+| nullarc 运维工具 | 最新版：子模块 `tools/nullarc-ctl`、`tools/nullarc_ctl/`、`tools/security/`、`src/nmtrust/` | `~/gpu/tools/nullarc/` | 由 `tools/deploy.py stage` 从子模块安装，保持相对目录结构；不再使用旧固定 v0.13 副本 |
+| 官方发布物 | `.cache/deps/nullarc_release_v0130`（`versions.lock.json` 锁定） | 仅作为 `build/nvmtl` 伴生资源来源 | 官方 `nullarc-v0.13.0-macos26-x86_64.tar.gz`（SHA256 `2edd2c41…`）；不运行官方安装器 |
+| 运行时部署快照 | `tools/deploy.py stage` → `~/gpu/payload/`（`build/runtime`、`build/nvmtl`、`build/kexts`、`build/bin`、`build/firmware`、`src/deploy`） | `~/gpu/payload/` → 系统目标（由 deploy.py apply） | 旧 `~/gpu/staging/` 已归档，不再作为来源 |
+| 固件 | `.cache/deps/amdgpu_firmware`（Debian `firmware-amd-graphics`）→ `build/firmware/` | `~/gpu/payload/startup/fw/` 与 `payload/runtime/vcn_4_0_2.bin` → `/Users/Shared/phx-v2/gpu/fw/`、`/Library/Application Support/Nullarc/` | 9 个启动固件 + `vcn_4_0_2.bin` + `copyright.txt` |
+| 配置模板 | `src/deploy/launchd/`、`src/deploy/preferences/`、`src/deploy/gpubundles/` | `~/gpu/payload/config/` → `/Library/LaunchDaemons`、`/Library/Preferences`、`/Library/GPUBundles` | `tools/deploy.py stage` 复制到 payload；当前 live 与模板一致 |
+| 备份 | `tools/deploy.py apply` | `~/gpu/backups/deploy-YYYYMMDD-HHMMSS/` | 含 `manifest.json` 与修改前文件；支持 `rollback --apply`；历史备份在归档目录 |
+| 状态记录 | `tools/deploy.py stage` | `~/gpu/state/staged.json` | 记录 staging 时间、repo/submodule commit、payload manifest SHA256 |
+| 历史 `~/gpu` 归档 | 2026-12-26 清理 | `~/project/artifacts/hackintosh/gpu-preconsolidation-20261226/` | 旧 deploy 脚本、`tools/`、`build/`、`staging/`、`release/`、`archive/`、`backups/`、旧 `state/`/`config/` 完整保留 |
 | 本地实验数据 | — | `~/project/artifacts/hackintosh/` | 从仓库移出的 `bootlog/`、`hwinfo-other/`、`livecd-results/`、`fn-drv/` |
 | 系统驱动 | 官方 release 的 `PhxGPU`、`Library/Extensions`（部分本地修改） | `/System/Library/CoreServices/CoreTypes.bundle/Contents/Library/PhxGPU`、`/Library/GPUBundles`、`/Library/Extensions`、`/Library/KernelCollections/AuxiliaryKernelExtensions.kc` | 系统固定路径；来源差异见下节 |
 | 后台服务 | — | `/Library/LaunchDaemons/local.nullarc.boot.plist`、`/Library/Application Support/Nullarc/nullarc-boot-orchestrator.sh`、`/Library/Preferences/local.nullarc.conf` | 仅 orchestrator 已安装，phase 资产见第 4 节 |
@@ -33,9 +42,10 @@
 ### 1.1 仓库整理与已安装文件来源（2026-12-26）
 
 - 根目录 `EFI/` 已迁移为 `templates/EFI/` 静态骨架；`config.plist`、`OC/ACPI`、`OC/Kexts` 不再提交在模板中，由 `build_efi.py` 生成到 `build/EFI`。
-- `src/kexts/nullarc/` 为 `https://github.com/asdf12303116/nullarc.git` 的 git submodule，固定在 `fix/display-hidpi-backlight-wake` 分支（当前 tip `1f52559e`，5 个本地提交已 rebase 到 upstream release `v0.14.0` / `7de0bfaf`；2026-12-26 历史压缩后的 tip 为 `f71f8238`，压缩前为 `89229c8d`，tree 完全一致）。四个 EFI 本地 kext（`NMTrust`、`PhxBringup`、`PhxCPPC`、`SMCPhxSensor`）由 `build_kexts.py` 调用子模块源码本地编译；`WujieXhciIntx` 由 `src/kexts/WujieXhciIntx` 编译。上游同步只跟踪正式 release tag（当前 `v0.14.0` / `7de0bfaf`），main 中间提交暂不处理。同步后 `build/runtime/Nullarc/nullarc-boot-orchestrator.sh`、`phx_v2_startup.py`、`phx-m2-rearm.sh` 与 live 已安装版本字节一致（SHA256 `117bfbac…`、`9c4c3f61…`、`99288493…`），`PhxAccel` 候选 SHA256 仍为 `fa73783f…`；未运行 v0.14.0 安装器，未改动 live 系统。v0.14.0 installer 的 trust plan 仅覆盖 staged `PhxGPU`，不含 `Library/Video/Plug-Ins` 的 VCN 插件路径，后续执行安装器前需核对 `NMTrustList` CDHash（本机当前 9 个唯一 CDHash 含 VCN 插件）。
-- 依赖统一由 `versions.lock.json` 与 `fetch_deps.py` 管理：除已有 OpenCore/kext/espack/OcBinaryData 外，新增 `mackernelsdk`（固定 commit `3f750085caa17ec3a7880f11c11bf4f48cd6a164`）、`lilu_debug` 1.7.2、`virtualsmc_debug` 1.3.8、`amdgpu_firmware`（Debian `firmware-amd-graphics 20261124-1`）、`airportmtkwlan` 2.4.7（`Arxusion/AirportMtkWlan` 官方 Tahoe WiFi-only 资产）、`applemcereporterdisabler` 1.2（`acidanthera/bugtracker` 附件）。`AirportMtkWlan` 与 `AppleMCEReporterDisabler` 不再作为本地文件跟踪；此前 WiFi 由 pkg/本地副本安装，仓库构建统一改用上游锁定资产。本地编译所需 DEBUG SDK 不再依赖 `/tmp` 临时下载。
-- 本地专属源码：`src/tools/phx-vcnstage/phx-vcnstage.cpp`（selector-125 实现，编译到 `build/bin/phx-vcnstage`）；`src/startup/` 保存 `startup-config.{m2,trial}.json`、`pm-gate.conf` 及对子模块 `tools/phx_v2_startup.py` 的本机几何/控制台补丁（应用后复制到 `build/runtime/startup/`）。
+- `src/kexts/nullarc/` 为 `https://github.com/asdf12303116/nullarc.git` 的 git submodule，固定在 `fix/display-hidpi-backlight-wake` 分支（当前 tip `7aad3e24`：在 `v0.14.0` / `7de0bfaf` 基础上含 6 个本地提交；原 5 个显示/启动提交后追加 `fix(nmplugin): match NVMTL devices by supported GPU profile`；历史压缩 tip 曾为 `f71f8238`）。四个 EFI 本地 kext（`NMTrust`、`PhxBringup`、`PhxCPPC`、`SMCPhxSensor`）由 `build_kexts.py` 调用子模块源码本地编译；`WujieXhciIntx` 由 `src/kexts/WujieXhciIntx` 编译。上游同步只跟踪正式 release tag（当前 `v0.14.0` / `7de0bfaf`），main 中间提交暂不处理。同步后 `build/runtime/Nullarc/nullarc-boot-orchestrator.sh`、`phx_v2_startup.py`、`phx-m2-rearm.sh` 与 live 已安装版本字节一致（SHA256 `117bfbac…`、`9c4c3f61…`、`99288493…`），`PhxAccel` 候选 SHA256 仍为 `fa73783f…`；未运行 v0.14.0 安装器，未改动 live 系统。v0.14.0 installer 的 trust plan 仅覆盖 staged `PhxGPU`，不含 `Library/Video/Plug-Ins` 的 VCN 插件路径；统一部署工具调用最新版 `nullarc-ctl trust-sync` 时显式追加 `--extra-binary /Library/GPUBundles/nvmtl/PhxVcnVideoDecoder.bundle/Contents/MacOS/PhxVcnVideoDecoder`，保留 `NMTrustList` 9 个唯一 CDHash（含 VCN 插件 CDHash `ed3251db…`）。
+- 依赖统一由 `versions.lock.json` 与 `fetch_deps.py` 管理：除已有 OpenCore/kext/espack/OcBinaryData 外，新增 `mackernelsdk`（固定 commit `3f750085caa17ec3a7880f11c11bf4f48cd6a164`）、`lilu_debug` 1.7.2、`virtualsmc_debug` 1.3.8、`amdgpu_firmware`（Debian `firmware-amd-graphics 20261124-1`）、`airportmtkwlan` 2.4.7、`applemcereporterdisabler` 1.2、`vulkan_headers`（commit `b32b336a4e540ca06c830c48deee337b6f5bca20`）与 `nullarc_release_v0130`（官方 v0.13.0 tarball，SHA256 `2edd2c41…`，`fetch_deps.py` 支持 `type: "tar"`）。`AirportMtkWlan` 与 `AppleMCEReporterDisabler` 不再作为本地文件跟踪；此前 WiFi 由 pkg/本地副本安装，仓库构建统一改用上游锁定资产。本地编译所需 DEBUG SDK 不再依赖 `/tmp` 临时下载；`vulkan_headers`、`nullarc_release_v0130` 统一进入 `.cache/deps/`，不再放 `~/gpu`。
+- 本地专属源码：`src/tools/phx-vcnstage/phx-vcnstage.cpp`（selector-125 实现，编译到 `build/bin/phx-vcnstage`）；`src/startup/` 保存 `startup-config.{m2,trial}.json`、`pm-gate.conf` 及对子模块 `tools/phx_v2_startup.py` 的本机几何/控制台补丁（应用后复制到 `build/runtime/startup/`）；`src/deploy/` 保存部署配置模板和 `~/gpu/README.md` 模板。
+- `NVMTLDriver.bundle` 主二进制由 `build_kexts.py --with-nvmtl` 使用子模块 `src/nmplugin`、`vulkan_headers` 与 `nullarc_release_v0130` 的伴生库/Info.plist/air-runtime 重编并签名到 `build/nvmtl/NVMTLDriver.bundle`；`build/nvmtl/manifest.json` 记录 executable SHA256、CDHash、源提交及全部文件 hash。`~/gpu/payload/nvmtl/` 是 `tools/deploy.py stage` 复制的部署候选。
 - 根目录 `LICENSES/` 已移除；第三方组件说明保留在 `THIRD_PARTY_NOTICES.md`，许可证随上游包保留在 `.cache/deps/`。
 - 本地现场数据（`bootlog/`、`hwinfo/other/`、`.cache/livecd-results/`、`.cache/fn-drv/`）已移至 `~/project/artifacts/hackintosh/`，对应路径加入 `.gitignore`。
 
@@ -102,8 +112,9 @@
 
 ## 5. 回滚
 
-- ESP 配置/kext：从 `~/gpu/backups/pre-clean-20261225-175302/ESP/EFI/` 复制回 `/Volumes/ESP/EFI/` 对应位置。
-- `~/gpu` 旧目录：`~/gpu/archive/20261225-175302/` 保留原 `nullarc-0.13.0/`、`startup-local/`、旧 `tools` 符号链接、手工兼容包与 source tarball。
+- ESP 配置/kext：仍按原手工/备份流程恢复；本次统一部署工具不触碰 ESP。
+- 当前 NullArc 系统侧回滚：使用 `sudo ~/gpu/deploy/deploy.py rollback ~/gpu/backups/deploy-<时间> --apply`；备份清单位于备份目录 `manifest.json`。
+- 2026-12-26 整合前的旧 `~/gpu` 全量归档在 `~/project/artifacts/hackintosh/gpu-preconsolidation-20261226/`（包含旧 ESP 备份、旧 `tools/`、`build/`、`staging/`、`release/`、`archive/`、`backups/`、旧状态与配置）。需要恢复历史部署脚本或 15bf/PhxAccel 旧备份时从该目录取用。
 
 ## 6. 2026-12-25 20:20 更新：M2/零拷贝、EDID 路径与 VCN
 
@@ -166,29 +177,40 @@
 
 ### 部署与验收
 
-以下命令使用目标机 `~/gpu/deploy/` 下的本地安装器和配套脚本。已完成验收且日志显示本次启动 `M2 REARM OK` 的机器可直接核对[亮度和窗口状态](#登录后背光变暗与桌面空间异常的对照)。
+以下命令使用目标机 `~/gpu/deploy/deploy.py`（由 `python3 tools/deploy.py stage` 安装）。它统一管理 runtime/startup/config/phxaccel/nvmtl 与 M2 操作；ESP/EFI 不在此工具范围。已完成验收且日志显示本次启动 `M2 REARM OK` 的机器可直接核对[亮度和窗口状态](#登录后背光变暗与桌面空间异常的对照)。
 
-1. 在本机终端安装匹配的三个用户态脚本。安装器检查在用版和候选版摘要，打印备份目录，逐个原子替换，失败时还原。
+1. 先确认 staged payload 与 live 一致（只读；root-only 的 startup 需 sudo）：
 
    ```bash
-   sudo /usr/bin/python3 -I -B ~/gpu/deploy/install-m2-handoff.py --apply
+   ~/gpu/deploy/deploy.py status
+   sudo ~/gpu/deploy/deploy.py check
+   ```
+
+   如提示 `runtime`、`startup` 或 `config` 漂移，执行统一应用（逐文件原子替换并写备份清单；失败自动回滚）：
+
+   ```bash
+   sudo ~/gpu/deploy/deploy.py apply runtime startup config --apply
    ```
 
 2. 安装后先从固件桌面启动，确认可以登录、内屏和指针正常。2026-12-26 00:43 已观察到 `firmware desktop`，系统仅提供 2560×1600 原生 1× 模式。`phxfbhires`、`phxfbhidpitrial=1` 均已传入，PhxAMDFB 在启动时还会检查一次性变量 `phxfb-boot`。
-3. 在固件桌面进入单次 M2 试验。`--trial` 会核对三个脚本的版本和本次启动状态，暂停续期，把 `phxboot-m2` 改名为 `phxboot-m2.trial` 或沿用已暂停的标记，写入并核验 `phxfb-boot=1`。看到 `M2 TRIAL READY` 后手动重启。
+3. 在固件桌面进入单次 M2 试验。`m2 trial` 会核对已安装 runtime/startup 版本和本次启动状态，暂停续期，把 `phxboot-m2` 改名为 `phxboot-m2.trial` 或沿用已暂停的标记，写入并核验 `phxfb-boot=1`。看到 `M2 TRIAL READY` 后手动重启。
 
    ```bash
-   sudo /usr/bin/python3 -I -B ~/gpu/deploy/install-m2-handoff.py --trial
+   sudo ~/gpu/deploy/deploy.py m2 trial
    ```
 
 4. M2 登录后确认内屏、鼠标和窗口响应正常。在系统设置的“显示器”中确认 HiDPI 缩放，必要时选回此前的 1440×900。在这次试启会话中执行下面的命令，看到采样提示时连续拖动普通窗口 3 秒。
 
    ```bash
-   sudo /usr/bin/python3 -I -B ~/gpu/deploy/install-m2-handoff.py --accept
+   sudo ~/gpu/deploy/deploy.py m2 accept
    ```
 
-5. `--accept` 在采样前后检查 HiDPI 和主屏上可见的普通窗口。`--verify-2d` 核对 Metal 合成调用栈和新增帧。异步缩放时，只有两次读数都仅发布 head 0，才使用异步完成计数。缩放锁存计数也必须增加。`INCONCLUSIVE` 表示证据不足，可在桌面有活动时重新采样。通过后由已安装的续期脚本连续观察 15 秒，核验 NVRAM 写入成功后恢复 `phxboot-m2` 并打印 `M2 ACCEPTED`。
-6. 单次变量由驱动在启动时消耗，验收前自动续期处于暂停状态。单次启动黑屏时，若系统未自动回退，重新开机预期回到固件桌面。需要恢复安装前的脚本时，执行 `sudo /usr/bin/python3 -I -B ~/gpu/deploy/install-m2-handoff.py --restore 备份目录`。
+5. `m2 accept` 在采样前后检查 HiDPI 和主屏上可见的普通窗口，并沿用 `phx-m2-rearm.sh` 的连续健康检查；核验 NVRAM 写入成功后恢复 `phxboot-m2` 并打印 `M2 ACCEPTED`。
+6. 单次变量由驱动在启动时消耗，验收前自动续期处于暂停状态。单次启动黑屏时，若系统未自动回退，重新开机预期回到固件桌面。需要恢复安装前的文件时，使用统一回滚命令或从旧归档取回：
+
+   ```bash
+   sudo ~/gpu/deploy/deploy.py rollback ~/gpu/backups/deploy-<时间> --apply
+   ```
 
 ### 菜单栏切换但应用窗口没有出现
 

@@ -33,13 +33,15 @@ src/                               # 可编辑源和本地构建输入
   kexts/nullarc/                   # nullarc git submodule（自己的 fix/display-hidpi-backlight-wake 分支）
   tools/phx-vcnstage/              # 本地 selector-125 staging 工具源码
   startup/                         # phx_v2_startup 本地补丁与启动配置模板
+  deploy/                          # NullArc 部署配置模板（LaunchDaemon/Preferences/allow-list）
 templates/EFI/                     # 脱敏静态模板骨架（BOOT、OpenCore、Drivers、Tools、Resources）
-tools/                             # 下载、构建 kext/EFI、个性化、校验、Ventoy 镜像
+tools/                             # 下载、构建 kext/NVMTL/EFI、部署、个性化、校验、Ventoy 镜像
 hwinfo/                            # 脱敏硬件摘要与原始 ACPI 反编译
 docs/                              # 硬件、ACPI、启动、输入、测试、部署、nullarc
 versions.lock.json                 # 上游依赖版本、URL、SHA256
 build/                             # 所有生成物（gitignored）
-  kexts/                           # 本地编译/暂存 kext
+  kexts/                           # 本地编译/暂存 kext（含 --with-phxaccel）
+  nvmtl/                           # --with-nvmtl 生成的 NVMTLDriver.bundle 与 manifest.json
   bin/                             # phx-vcnstage、phx_boot_bringup
   firmware/                        # AMD 启动固件与 vcn_4_0_2.bin
   runtime/                         # Nullarc 脚本与 startup 配置
@@ -48,7 +50,7 @@ build/                             # 所有生成物（gitignored）
   OpenCore-EFI.img                 # Ventoy 镜像
 ```
 
-`templates/EFI` 只保留脱敏静态骨架；ACPI、config、kext 均由 `tools/build_efi.py` 从 `src/`、`.cache/deps/`、`build/kexts/` 生成到 `build/EFI`。所有本地编译和生成物都留在 `build/` 与 `.cache/`，不提交到 Git。
+`templates/EFI` 只保留脱敏静态骨架；ACPI、config、kext 均由 `tools/build_efi.py` 从 `src/`、`.cache/deps/`、`build/kexts/` 生成到 `build/EFI`。所有本地编译和生成物都留在 `build/` 与 `.cache/`，不提交到 Git。实际系统侧部署管理目录为 `~/gpu`：`tools/deploy.py stage` 生成 `~/gpu/payload`、`~/gpu/deploy/deploy.py` 和最新 `nullarc-ctl`（`~/gpu/tools/nullarc/`），ESP/EFI 不在此工具范围内。
 
 ## 快速开始
 
@@ -61,14 +63,17 @@ build/                             # 所有生成物（gitignored）
 ```bash
 git submodule update --init --recursive
 python3 tools/fetch_deps.py
-python3 tools/build_kexts.py
+python3 tools/build_kexts.py --with-phxaccel --with-nvmtl
 IASL=/usr/local/bin/iasl python3 tools/build_efi.py
 python3 tools/personalize.py                       # daily → build/EFI
 python3 tools/personalize.py --profile recovery    # Recovery → build/EFI-recovery
 IASL=/usr/local/bin/iasl ./tools/validate.sh
+python3 tools/deploy.py stage                      # → ~/gpu/payload、~/gpu/deploy、~/gpu/tools/nullarc
 ```
 
-`fetch_deps.py` 会下载并校验上游 kext（含 AirportMtkWlan、AppleMCEReporterDisabler、SimpleHDA、BrightnessKeys 等）、MacKernelSDK、Lilu/VirtualSMC DEBUG SDK 以及 Debian AMD 固件到 `.cache/deps/`；`build_kexts.py` 编译 `NMTrust`、`PhxBringup`、`PhxCPPC`、`SMCPhxSensor`、`WujieXhciIntx`、`phx-vcnstage`、`phx_boot_bringup`；`build_efi.py` 从 `templates/EFI` 骨架、依赖和本地构建结果组装 `build/EFI`，并生成 `build/runtime`、`build/firmware`、`build/bin`。
+`fetch_deps.py` 会下载并校验上游 kext（含 AirportMtkWlan、AppleMCEReporterDisabler、SimpleHDA、BrightnessKeys 等）、MacKernelSDK、Lilu/VirtualSMC DEBUG SDK、`vulkan_headers`、官方 `nullarc_release_v0130` tarball 以及 Debian AMD 固件到 `.cache/deps/`；`build_kexts.py --with-phxaccel --with-nvmtl` 编译 `NMTrust`、`PhxBringup`、`PhxCPPC`、`SMCPhxSensor`、`WujieXhciIntx`、`phx-vcnstage`、`phx_boot_bringup`，并额外生成系统侧 `PhxAccel.kext` 与 `NVMTLDriver.bundle`（`build/nvmtl/`）；`build_efi.py` 从 `templates/EFI` 骨架、依赖和本地构建结果组装 `build/EFI`，并生成 `build/runtime`、`build/firmware`、`build/bin`。
+
+系统侧部署统一使用 `~/gpu/deploy/deploy.py`（源码 `tools/deploy.py`）：`status`、sudo `check`、sudo `apply ... --apply`、sudo `rollback <backup> --apply`、`m2 trial`/`m2 accept`。`stage` 只管理 NullArc 系统侧 payload、工具与备份；ESP/EFI 仍需按[部署目录](docs/09-deployment.md)单独同步。
 
 `build/EFI`（daily）是写入内置 ESP 的日常目录；`build/EFI-recovery` 用于 Recovery/Ventoy 介质。**`build/` 和 `SMBIOS*.txt` 含个人机器标识，已被忽略，不要提交或公开分享。**
 
